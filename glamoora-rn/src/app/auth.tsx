@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
 import { C } from '../theme';
@@ -25,132 +26,130 @@ export default function AuthScreen() {
     else router.replace('/');
   };
   const doRegister = () => {
-    const e = app.register({
-      role: regRole, name, email, phone, pass, biz, bio,
-      area: 'Bukit Bintang, KL',
-      cats: Object.keys(cats).filter((k) => cats[k]),
-    });
+    const e = app.register({ role: regRole, name, email, phone, pass, biz, bio, area: 'Bukit Bintang, KL', cats: Object.keys(cats).filter((k) => cats[k]) });
     if (e) setErr(e);
     else router.replace('/');
   };
 
-  const inputStyle = {
-    borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white,
-    padding: 11, paddingHorizontal: 13, fontSize: 14.5, color: C.ink,
-  } as const;
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ height: 240, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={require('../../assets/images/logo-full.png')} style={{ height: 160, width: 'auto' }} />
-          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12.5, letterSpacing: 1.4, textTransform: 'uppercase', fontWeight: '600', marginTop: 8 }}>
-            Discover · Book · Glow
-          </Text>
-        </View>
-        <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 12, padding: 3, gap: 3, marginBottom: 16 }}>
-            {(['login', 'signup'] as const).map((t) => (
-              <Pressable key={t} onPress={() => { setTab(t); setErr(null); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: tab === t ? C.white : 'transparent', alignItems: 'center' }}>
-                <Text style={{ color: tab === t ? C.plum : C.ink2, fontWeight: '700', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          {err ? (
-            <View style={{ backgroundColor: C.redBg, borderRadius: 10, padding: 10, marginBottom: 12 }}>
-              <Text style={{ color: C.red, fontSize: 13 }}>{err}</Text>
+        <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <LinearGradient colors={[C.plum, C.brand700, C.brand600]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={hero}>
+            <View style={heroGlowOne} />
+            <View style={heroGlowTwo} />
+            <View style={logoFrame}>
+              <Image source={require('../../assets/images/logo-full.png')} resizeMode="contain" style={{ width: 220, height: 154 }} />
             </View>
-          ) : null}
-
-          {tab === 'login' ? (
-            <View>
-              <Text style={lbl}>Email</Text>
-              <TextInput style={inputStyle} value={email} onChangeText={setEmail} placeholder="you@email.com" placeholderTextColor={C.ink3} autoCapitalize="none" keyboardType="email-address" />
-              <Text style={lbl}>Password</Text>
-              <TextInput style={inputStyle} value={pass} onChangeText={setPass} placeholder="••••••••" secureTextEntry />
-              <Pressable style={primaryBtn} onPress={() => doLogin(email, pass)}>
-                <Text style={{ color: C.white, fontWeight: '700', fontSize: 14 }}>Log in</Text>
-              </Pressable>
-              <View style={{ marginTop: 18 }}>
-                <Text style={{ textAlign: 'center', fontSize: 10.5, color: C.ink3, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 10 }}>
-                  One-tap demo accounts
-                </Text>
-                <DemoBtn icon="person-outline" label="Maya — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
-                <DemoBtn icon="brush-outline" label="Aina — Beauty Professional" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
-                <DemoBtn icon="shield-checkmark-outline" label="Admin" sub="admin@glamoora.my" onPress={() => doLogin('admin@glamoora.my', 'demo123')} />
-              </View>
+            <View style={taglinePill}>
+              <Ionicons name="sparkles" size={13} color={C.goldBg} />
+              <Text style={tagline}>Discover. Book. Glow.</Text>
             </View>
-          ) : (
-            <View>
-              <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 12, padding: 3, gap: 3, marginBottom: 14 }}>
-                {(['customer', 'provider'] as const).map((r) => (
-                  <Pressable key={r} onPress={() => setRegRole(r)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: regRole === r ? C.white : 'transparent', alignItems: 'center' }}>
-                    <Text style={{ color: regRole === r ? C.plum : C.ink2, fontWeight: '700', fontSize: 12.5 }}>
-                      {r === 'customer' ? 'I am a customer' : 'I am a professional'}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={lbl}>Name</Text>
-              <TextInput style={inputStyle} value={name} onChangeText={setName} placeholder="Your full name" placeholderTextColor={C.ink3} />
-              <Text style={lbl}>Email</Text>
-              <TextInput style={inputStyle} value={email} onChangeText={setEmail} placeholder="you@email.com" placeholderTextColor={C.ink3} autoCapitalize="none" keyboardType="email-address" />
-              <Text style={lbl}>Phone</Text>
-              <TextInput style={inputStyle} value={phone} onChangeText={setPhone} placeholder="+60 12-000 0000" placeholderTextColor={C.ink3} keyboardType="phone-pad" />
-              <Text style={lbl}>Password</Text>
-              <TextInput style={inputStyle} value={pass} onChangeText={setPass} placeholder="Min. 6 characters" secureTextEntry />
-              {regRole === 'provider' ? (
-                <View>
-                  <Text style={lbl}>Business / display name</Text>
-                  <TextInput style={inputStyle} value={biz} onChangeText={setBiz} placeholder="e.g. Aina Lash Studio" placeholderTextColor={C.ink3} />
-                  <Text style={lbl}>Bio</Text>
-                  <TextInput style={[inputStyle, { minHeight: 64, textAlignVertical: 'top' }]} value={bio} onChangeText={setBio} placeholder="Tell customers about your craft" placeholderTextColor={C.ink3} multiline />
-                  <Text style={lbl}>Categories you offer</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-                    {app.db.categories.map((c) => (
-                      <Pressable
-                        key={c.id}
-                        onPress={() => setCats((s) => ({ ...s, [c.id]: !s[c.id] }))}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, backgroundColor: cats[c.id] ? C.brand : C.white, borderColor: cats[c.id] ? C.brand : C.line2 }}
-                      >
-                        <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={13} color={cats[c.id] ? C.white : C.brand700} />
-                        <Text style={{ fontSize: 12, fontWeight: '600', color: cats[c.id] ? C.white : C.ink2 }}>{c.name}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
+          </LinearGradient>
+
+          <View style={sheet}>
+            <View style={{ alignItems: 'center', marginBottom: 18 }}>
+              <Text style={sheetTitle}>{tab === 'login' ? 'Welcome back' : 'Start your glow story'}</Text>
+              <Text style={sheetSubtitle}>{tab === 'login' ? 'Your next beauty appointment is a few taps away.' : 'Join Glamoora to discover, book, and grow.'}</Text>
+            </View>
+
+            <View style={tabBar}>
+              {(['login', 'signup'] as const).map((t) => (
+                <Pressable key={t} onPress={() => { setTab(t); setErr(null); }} style={[tabButton, tab === t && tabButtonActive]}>
+                  <Text style={{ color: tab === t ? C.plum : C.ink2, fontWeight: '700', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {err ? <View style={{ backgroundColor: C.redBg, borderRadius: 12, padding: 11, marginBottom: 12 }}><Text style={{ color: C.red, fontSize: 13 }}>{err}</Text></View> : null}
+
+            {tab === 'login' ? (
+              <View>
+                <Text style={lbl}>Email</Text>
+                <AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
+                <Text style={lbl}>Password</Text>
+                <AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="Enter your password" secureTextEntry />
+                <Pressable style={primaryBtn} onPress={() => doLogin(email, pass)}>
+                  <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
+                </Pressable>
+                <View style={{ marginTop: 20 }}>
+                  <View style={demoHeading}><View style={demoLine} /><Text style={demoLabel}>Explore the demo</Text><View style={demoLine} /></View>
+                  <DemoBtn icon="person-outline" label="Maya — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
+                  <DemoBtn icon="brush-outline" label="Aina — Beauty Professional" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
+                  <DemoBtn icon="shield-checkmark-outline" label="Admin" sub="admin@glamoora.my" onPress={() => doLogin('admin@glamoora.my', 'demo123')} />
                 </View>
-              ) : null}
-              <Pressable style={primaryBtn} onPress={doRegister}>
-                <Text style={{ color: C.white, fontWeight: '700', fontSize: 14 }}>
-                  {regRole === 'provider' ? 'Create professional account' : 'Create account'}
-                </Text>
-              </Pressable>
-              <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 10 }}>
-                Hackathon build: payments are mock. No real payment data is collected.
-              </Text>
-            </View>
-          )}
+              </View>
+            ) : (
+              <View>
+                <View style={[tabBar, { marginBottom: 2 }]}>
+                  {(['customer', 'provider'] as const).map((r) => (
+                    <Pressable key={r} onPress={() => setRegRole(r)} style={[tabButton, regRole === r && tabButtonActive]}>
+                      <Text style={{ color: regRole === r ? C.plum : C.ink2, fontWeight: '700', fontSize: 12.5 }}>{r === 'customer' ? 'I am a customer' : 'I am a professional'}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={lbl}>Name</Text><AuthInput icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" />
+                <Text style={lbl}>Email</Text><AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
+                <Text style={lbl}>Phone</Text><AuthInput icon="call-outline" value={phone} onChangeText={setPhone} placeholder="+60 12-000 0000" keyboardType="phone-pad" />
+                <Text style={lbl}>Password</Text><AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="At least 6 characters" secureTextEntry />
+                {regRole === 'provider' ? (
+                  <View>
+                    <Text style={lbl}>Business / display name</Text><AuthInput icon="storefront-outline" value={biz} onChangeText={setBiz} placeholder="e.g. Aina Lash Studio" />
+                    <Text style={lbl}>Bio</Text><AuthInput icon="sparkles-outline" value={bio} onChangeText={setBio} placeholder="Tell customers about your craft" multiline style={{ minHeight: 76, textAlignVertical: 'top', paddingTop: 12 }} />
+                    <Text style={lbl}>Categories you offer</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+                      {app.db.categories.map((c) => (
+                        <Pressable key={c.id} onPress={() => setCats((s) => ({ ...s, [c.id]: !s[c.id] }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, backgroundColor: cats[c.id] ? C.brand : C.white, borderColor: cats[c.id] ? C.brand : C.line2 }}>
+                          <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={13} color={cats[c.id] ? C.white : C.brand700} />
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: cats[c.id] ? C.white : C.ink2 }}>{c.name}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                <Pressable style={primaryBtn} onPress={doRegister}>
+                  <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
+                </Pressable>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 11, textAlign: 'center' }}>Hackathon build: payments are mock. No real payment data is collected.</Text>
+              </View>
+            )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 13, marginBottom: 8,
-        backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderStyle: 'dashed', opacity: pressed ? 0.8 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={18} color={C.plum} />
-      <Text style={{ flex: 1, fontWeight: '600', fontSize: 13, color: C.plum }}>{label}</Text>
-      <Text style={{ fontSize: 11, color: C.ink3 }}>{sub}</Text>
-    </Pressable>
-  );
+function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap }) {
+  return <View style={inputWrap}><Ionicons name={icon} size={18} color={C.brand700} /><TextInput {...props} placeholderTextColor={C.ink3} style={[input, style]} /></View>;
 }
-const lbl: TextStyle = { fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 12 };
-const primaryBtn: ViewStyle = { backgroundColor: C.plum, borderRadius: 13, paddingVertical: 13, alignItems: 'center', marginTop: 16 };
+
+function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
+  return <Pressable onPress={onPress} style={({ pressed }) => [demoButton, { opacity: pressed ? 0.8 : 1 }]}>
+    <View style={demoIcon}><Ionicons name={icon} size={17} color={C.plum} /></View><Text style={{ flex: 1, fontWeight: '700', fontSize: 13, color: C.plum }}>{label}</Text><Text style={{ fontSize: 11, color: C.ink3 }}>{sub}</Text>
+  </Pressable>;
+}
+
+const lbl: TextStyle = { fontSize: 11, fontWeight: '800', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 13 };
+const hero: ViewStyle = { minHeight: 280, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 26 };
+const heroGlowOne: ViewStyle = { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: 'rgba(255,255,255,0.09)', top: -116, left: -95 };
+const heroGlowTwo: ViewStyle = { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,211,220,0.12)', bottom: -112, right: -42 };
+const logoFrame: ViewStyle = { width: 236, height: 166, alignItems: 'center', justifyContent: 'center' };
+const taglinePill: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7, marginTop: -2 };
+const tagline: TextStyle = { color: C.white, fontSize: 11, letterSpacing: 1.1, textTransform: 'uppercase', fontWeight: '800' };
+const sheet: ViewStyle = { backgroundColor: C.bg, marginTop: -20, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 24, minHeight: 440 };
+const sheetTitle: TextStyle = { fontSize: 25, fontWeight: '700', color: C.plum, fontFamily: 'serif' };
+const sheetSubtitle: TextStyle = { fontSize: 12.5, color: C.ink3, textAlign: 'center', marginTop: 5 };
+const tabBar: ViewStyle = { flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 14, padding: 4, gap: 4, marginBottom: 16 };
+const tabButton: ViewStyle = { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' };
+const tabButtonActive: ViewStyle = { backgroundColor: C.white, boxShadow: '0 3px 8px rgba(74,50,56,0.13)' };
+const inputWrap: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: C.line2, borderRadius: 14, backgroundColor: C.white, paddingHorizontal: 13, minHeight: 48 };
+const input: TextStyle = { flex: 1, paddingVertical: 12, fontSize: 14.5, color: C.ink };
+const primaryBtn: ViewStyle = { backgroundColor: C.plum, borderRadius: 14, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18, boxShadow: '0 8px 18px rgba(74,50,56,0.22)' };
+const primaryText: TextStyle = { color: C.white, fontWeight: '800', fontSize: 14 };
+const arrow: TextStyle = { position: 'absolute', right: 16 };
+const demoHeading: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 11 };
+const demoLine: ViewStyle = { height: 1, backgroundColor: C.line2, flex: 1 };
+const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' };
+const demoButton: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, marginBottom: 8, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100 };
+const demoIcon: ViewStyle = { width: 32, height: 32, borderRadius: 10, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' };

@@ -4,6 +4,7 @@ import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { repo } from '../db';
+import { useApp } from '../store';
 import { C } from '../theme';
 
 export function TopBar({
@@ -16,6 +17,7 @@ export function TopBar({
   right?: React.ReactNode;
 }) {
   const path = usePathname();
+  const app = useApp();
   const u = repo.me();
   const inThread = path.startsWith('/chat') || path === '/messages';
   const unreadMsgs = u ? repo.unreadMessages(u.id) : 0;
@@ -59,6 +61,17 @@ export function TopBar({
         )}
       </Pressable>
     ) : null;
+  const signOut = () =>
+    u ? (
+      <Pressable
+        onPress={() => { app.logout(); router.replace('/auth'); }}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Ionicons name="log-out-outline" size={19} color={C.red} />
+      </Pressable>
+    ) : null;
   return (
     <SafeAreaView edges={['top']} style={{ backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
@@ -72,7 +85,7 @@ export function TopBar({
         ) : brand ? (
           <Pressable onPress={() => router.replace('/')}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Image source={require('../../assets/images/logo-mark.png')} style={{ height: 30, width: 'auto' }} />
+              <Image source={require('../../assets/images/logo-mark.png')} resizeMode="contain" style={{ height: 30, width: 30 }} />
               <Text style={{ fontFamily: 'serif', letterSpacing: 2.2, fontSize: 13.5, color: C.plum, fontWeight: '600' }}>GLAMOORA</Text>
             </View>
           </Pressable>
@@ -88,6 +101,7 @@ export function TopBar({
         {right}
         {chat()}
         {u && path !== '/notifications' && bell()}
+        {signOut()}
       </View>
     </SafeAreaView>
   );
