@@ -41,3 +41,31 @@ export const GRADS: Record<string, [string, string]> = {
   g6: ['#C4A0AB', '#7E4F5C'],
 };
 export const AV_COLORS = ['#A87182', '#8A5A66', '#B98A3E', '#6E5A63', '#96626F', '#7E4F5C'];
+
+// ---------- Warm Glass Hybrid tokens ----------
+export const GLASS = {
+  // Card surface: soft warm-white with hint of blush
+  cardBg: 'rgba(255,251,252,0.82)',
+  cardBorder: 'rgba(255,255,255,0.72)',
+  cardInnerGlow: 'rgba(255,255,255,0.88)',
+
+  // Navigation & topbar frosted surfaces
+  navBg: 'rgba(253,250,251,0.80)',
+  navBorder: 'rgba(240,225,228,0.70)',
+
+  // Chip tint
+  chipBg: 'rgba(242,228,231,0.75)',
+  chipBorder: 'rgba(255,255,255,0.60)',
+
+  // Elevated shadow — warm rosy glow beneath cards
+  cardShadow: '0 2px 0 rgba(255,255,255,0.88) inset, 0 8px 24px rgba(168,113,130,0.18), 0 1px 3px rgba(74,50,56,0.08)',
+  navShadow: '0 -1px 0 rgba(255,255,255,0.70) inset, 0 -8px 24px rgba(168,113,130,0.10)',
+
+  // Hero glass panel overlay (auth / splash)
+  heroPanel: 'rgba(255,255,255,0.13)',
+  heroPanelBorder: 'rgba(255,255,255,0.30)',
+
+  // Stat box glass
+  statBg: 'rgba(255,251,252,0.78)',
+  statBorder: 'rgba(255,255,255,0.65)',
+};

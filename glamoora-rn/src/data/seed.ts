@@ -100,14 +100,14 @@ export function seed(): DB {
   mkUser('ufarah', 'provider', 'farah@glamoora.my', 'Farah Aziz', '+60 12-887 3345', 'Mont Kiara, KL');
   mkUser('uzul', 'provider', 'zul@glamoora.my', 'Zulaikha Omar', '+60 11-556 7789', 'Subang Jaya, SY');
 
-  mkProfile('p1', 'uaina', 'Aina Lash Studio', 'Senior lash & brow artist with 8+ years of experience. Soft, expressive, made-for-you designs — never cookie-cutter. Certified in Russian volume and ombré powder brows.', 'Bukit Bintang, KL', 15, 'verified', 4.9, 128, ['c1', 'c2']);
-  mkProfile('p2', 'umelissa', 'Tan Nails & Spa', 'Hygiene-obsessed nail studio in Bangsar. Gel, acrylic, spa pedicure and massage. Walk-ins welcome, bookings prioritised.', 'Bangsar, KL', 10, 'verified', 4.8, 96, ['c4', 'c3']);
-  mkProfile('p3', 'upriya', "Priya's Saree Atelier", 'Second-generation drape artist. I bring the drape, the pins and the patience — weddings, engagement days, office styling and everything in between.', 'Damansara, KL', 30, 'verified', 5.0, 61, ['c5', 'c7']);
-  mkProfile('p4', 'usarah', 'Glow Skin & Wax', 'Gentle, precise hair removal with premium hard wax. Skin-first approach: prep, wax, soothe. Private studio, one client at a time.', 'KLCC, KL', 8, 'pending', 4.7, 43, ['c6', 'c2']);
-  mkProfile('p5', 'unurul', 'Huda Hair Studio', 'Ladies salon specialising in low-porosity hair, balayage and blowouts that survive KL humidity. Walk in messy, leave polished.', 'Cheras, KL', 12, 'verified', 4.6, 88, ['c7', 'c3']);
-  mkProfile('p6', 'umei', 'Chen Nail Art', 'Mobile nail artist — I come to you. Hand-painted art, clean cuts, no chips. Serving PJ, Damansara & surrounding areas.', 'Petaling Jaya, SY', 25, 'unverified', 4.9, 21, ['c4']);
-  mkProfile('p7', 'ufarah', 'Serenity Touch Massage', 'Registered massage therapist. Aromatherapy, deep tissue and reflexology in a quiet one-room studio.', 'Mont Kiara, KL', 20, 'verified', 4.8, 112, ['c3']);
-  mkProfile('p8', 'uzul', 'Zul Brows & Beyond', 'Brow specialist focused on symmetry and soft, feathered results. Also doing classic lashes for a complete look.', 'Subang Jaya, SY', 10, 'unverified', 4.5, 30, ['c2', 'c1']);
+  mkProfile('p1', 'uaina', 'Aina Faridah', 'Senior lash & brow artist with 8+ years of experience. Soft, expressive, made-for-you designs — never cookie-cutter. Certified in Russian volume and ombré powder brows.', 'Bukit Bintang, KL', 15, 'verified', 4.9, 128, ['c1', 'c2']);
+  mkProfile('p2', 'umelissa', 'Melissa Tan', 'Hygiene-obsessed nail studio in Bangsar. Gel, acrylic, spa pedicure and massage. Walk-ins welcome, bookings prioritised.', 'Bangsar, KL', 10, 'verified', 4.8, 96, ['c4', 'c3']);
+  mkProfile('p3', 'upriya', 'Priya Nair', 'Second-generation drape artist. I bring the drape, the pins and the patience — weddings, engagement days, office styling and everything in between.', 'Damansara, KL', 30, 'verified', 5.0, 61, ['c5', 'c7']);
+  mkProfile('p4', 'usarah', 'Sarah Lim', 'Gentle, precise hair removal with premium hard wax. Skin-first approach: prep, wax, soothe. Private studio, one client at a time.', 'KLCC, KL', 8, 'pending', 4.7, 43, ['c6', 'c2']);
+  mkProfile('p5', 'unurul', 'Nurul Huda', 'Ladies salon specialising in low-porosity hair, balayage and blowouts that survive KL humidity. Walk in messy, leave polished.', 'Cheras, KL', 12, 'verified', 4.6, 88, ['c7', 'c3']);
+  mkProfile('p6', 'umei', 'Mei Chen', 'Mobile nail artist — I come to you. Hand-painted art, clean cuts, no chips. Serving PJ, Damansara & surrounding areas.', 'Petaling Jaya, SY', 25, 'unverified', 4.9, 21, ['c4']);
+  mkProfile('p7', 'ufarah', 'Farah Aziz', 'Registered massage therapist. Aromatherapy, deep tissue and reflexology in a quiet one-room studio.', 'Mont Kiara, KL', 20, 'verified', 4.8, 112, ['c3']);
+  mkProfile('p8', 'uzul', 'Zulaikha Omar', 'Brow specialist focused on symmetry and soft, feathered results. Also doing classic lashes for a complete look.', 'Subang Jaya, SY', 10, 'unverified', 4.5, 30, ['c2', 'c1']);
 
   const S = (
     providerId: string, categoryId: string, name: string, desc: string,
@@ -279,8 +279,8 @@ export function seed(): DB {
   NT('uaina', 'booking_new', 'New booking request', 'Maya Wong requested a Classic Lash Set tomorrow at 11:00.', 1, false);
   NT('uaina', 'booking_new', 'New booking request', 'Lina Ahmad requested a Gel Manicure.', -2, false);
   NT('uaina', 'review', 'New review ★ 5', 'Cindy Teo left you a 5-star review.', -1, true);
-  NT('umaya', 'booking_confirmed', 'Booking confirmed', 'Aina Lash Studio confirmed your Russian Volume Lash Set today at 15:00.', -3, false);
-  NT('umaya', 'review_reminder', 'Share your experience', 'Enjoyed your Lash Fill? Leave a quick review for Aina Lash Studio.', -5, false);
+  NT('umaya', 'booking_confirmed', 'Booking confirmed', 'Aina Faridah confirmed your Russian Volume Lash Set today at 15:00.', -3, false);
+  NT('umaya', 'review_reminder', 'Share your experience', 'Enjoyed your Lash Fill? Leave a quick review for Aina Faridah.', -5, false);
   NT('umaya', 'booking_completed', 'Booking completed', 'Your Saree Draping — Ceremony with Priya was marked completed.', -4, true);
 
   /* ================= messaging seed (PRD Phase 13) ================= */

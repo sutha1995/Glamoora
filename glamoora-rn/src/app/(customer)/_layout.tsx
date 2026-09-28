@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { C } from '../../theme';
+import { Platform } from 'react-native';
+import { C, GLASS } from '../../theme';
 
 const TABS = [
   { name: 'home', icon: 'home', label: 'Home' },
@@ -11,12 +12,37 @@ const TABS = [
   { name: 'profile', icon: 'person', label: 'Profile' },
 ] as const;
 
+// Native uses expo-glass-effect via tabBarBackground; web uses backdrop-filter.
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
 export default function CustomerLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: 'rgba(255,255,255,0.97)', borderTopColor: C.line, height: 60 },
+        tabBarStyle: {
+          backgroundColor: isNative ? 'transparent' : GLASS.navBg,
+          borderTopColor: GLASS.navBorder,
+          borderTopWidth: 1,
+          height: 60,
+          // Web frosted glass
+          ...(isNative ? {} : { backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }),
+        },
+        tabBarBackground: isNative
+          ? () => {
+              // eslint-disable-next-line @typescript-eslint/no-var-requires
+              const { GlassView } = require('expo-glass-effect');
+              const { StyleSheet } = require('react-native');
+              return (
+                <GlassView
+                  glassEffectStyle="regular"
+                  tintColor={GLASS.navBg}
+                  colorScheme="light"
+                  style={StyleSheet.absoluteFill}
+                />
+              );
+            }
+          : undefined,
         tabBarActiveTintColor: C.brand700,
         tabBarInactiveTintColor: C.ink3,
         tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },

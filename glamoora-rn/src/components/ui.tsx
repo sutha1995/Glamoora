@@ -4,7 +4,7 @@ import {
   Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   TextInputProps, ViewStyle,
 } from 'react-native';
-import { C, R, SERIF } from '../theme';
+import { C, GLASS, R, SERIF } from '../theme';
 
 /* ---------- Button ---------- */
 export function Btn({
@@ -252,7 +252,17 @@ export function Empty({ icon, title, text, action, onAction }: { icon: keyof typ
 }
 export function StatBox({ value, label, small }: { value: string; label: string; small?: boolean }) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 13, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center' }}>
+    <View style={{
+      flex: 1,
+      backgroundColor: GLASS.statBg,
+      borderWidth: 1,
+      borderColor: GLASS.statBorder,
+      borderRadius: 13,
+      paddingVertical: 10,
+      paddingHorizontal: 6,
+      alignItems: 'center',
+      boxShadow: '0 2px 0 rgba(255,255,255,0.86) inset, 0 4px 12px rgba(168,113,130,0.12)',
+    } as any}>
       <Text style={{ fontFamily: SERIF, fontSize: small ? 13 : 16.5, color: C.plum, fontWeight: '700' }}>{value}</Text>
       <Text style={{ fontSize: 9.5, color: C.ink3, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 2 }}>{label}</Text>
     </View>
@@ -296,11 +306,33 @@ export function LRow({ icon, title, sub, right, style }: { icon?: keyof typeof I
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   flex1: { width: '100%' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 5.5, borderRadius: R.pill, borderWidth: 1, alignSelf: 'flex-start' },
-  card: { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: 14, boxShadow: '0 6px 12px rgba(74,50,56,0.08)' },
+  // Glass chip: translucent blush tint with luminous border
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: 11, paddingVertical: 5.5, borderRadius: R.pill, borderWidth: 1,
+    alignSelf: 'flex-start',
+    backgroundColor: GLASS.chipBg,
+    borderColor: GLASS.chipBorder,
+  },
+  // Warm-glass card: soft inner glow + rosy ambient shadow
+  card: {
+    backgroundColor: GLASS.cardBg,
+    borderWidth: 1,
+    borderColor: GLASS.cardBorder,
+    borderRadius: R.lg,
+    padding: 14,
+    boxShadow: GLASS.cardShadow,
+  },
   label: { fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 },
-  inp: { borderWidth: 1.5, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.white, padding: 11, paddingHorizontal: 13, fontSize: 14.5, color: C.ink },
+  inp: {
+    borderWidth: 1.5, borderColor: C.line2, borderRadius: R.md,
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    padding: 11, paddingHorizontal: 13, fontSize: 14.5, color: C.ink,
+  },
   seg: { flexDirection: 'row', backgroundColor: C.brand100, borderRadius: R.md, padding: 3, gap: 3 },
   segBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 9 },
-  segBtnOn: { backgroundColor: C.white, boxShadow: '0 1px 4px rgba(74,50,56,0.12)' },
+  segBtnOn: {
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 2px 6px rgba(74,50,56,0.12)',
+  },
 });

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { GlassView } from 'expo-glass-effect';
 import { router, usePathname } from 'expo-router';
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { repo } from '../db';
 import { useApp } from '../store';
-import { C } from '../theme';
+import { C, GLASS } from '../theme';
 
 export function TopBar({
   back, title, sub, brand, right,
@@ -72,9 +73,9 @@ export function TopBar({
         <Ionicons name="log-out-outline" size={19} color={C.red} />
       </Pressable>
     ) : null;
-  return (
-    <SafeAreaView edges={['top']} style={{ backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: C.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
+  const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+  const barContent = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
         {back ? (
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
@@ -102,7 +103,37 @@ export function TopBar({
         {chat()}
         {u && path !== '/notifications' && bell()}
         {signOut()}
-      </View>
+    </View>
+  );
+
+  if (isNative) {
+    return (
+      <SafeAreaView edges={['top']} style={{ overflow: 'hidden' }}>
+        <GlassView
+          glassEffectStyle="regular"
+          tintColor={GLASS.navBg}
+          colorScheme="light"
+          style={{ borderBottomWidth: 1, borderBottomColor: GLASS.navBorder }}
+        >
+          {barContent}
+        </GlassView>
+      </SafeAreaView>
+    );
+  }
+
+  // Web fallback — backdrop-filter via style prop
+  return (
+    <SafeAreaView
+      edges={['top']}
+      style={{
+        backgroundColor: GLASS.navBg,
+        borderBottomWidth: 1,
+        borderBottomColor: GLASS.navBorder,
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+      } as any}
+    >
+      {barContent}
     </SafeAreaView>
   );
 }

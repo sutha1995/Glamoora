@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { GlassView } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
-import { C } from '../theme';
+import { C, GLASS } from '../theme';
 
 export default function AuthScreen() {
   const app = useApp();
@@ -38,13 +39,26 @@ export default function AuthScreen() {
           <LinearGradient colors={[C.plum, C.brand700, C.brand600]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={hero}>
             <View style={heroGlowOne} />
             <View style={heroGlowTwo} />
+            <View style={heroGlowThree} />
             <View style={logoFrame}>
               <Image source={require('../../assets/images/logo-full.png')} resizeMode="contain" style={{ width: 220, height: 154 }} />
             </View>
-            <View style={taglinePill}>
-              <Ionicons name="sparkles" size={13} color={C.goldBg} />
-              <Text style={tagline}>Discover. Book. Glow.</Text>
-            </View>
+            {Platform.OS === 'ios' || Platform.OS === 'android' ? (
+              <GlassView
+                glassEffectStyle="regular"
+                tintColor={GLASS.heroPanel}
+                colorScheme="light"
+                style={[taglinePill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+              >
+                <Ionicons name="sparkles" size={13} color={C.goldBg} />
+                <Text style={tagline}>Discover. Book. Glow.</Text>
+              </GlassView>
+            ) : (
+              <View style={taglinePill}>
+                <Ionicons name="sparkles" size={13} color={C.goldBg} />
+                <Text style={tagline}>Discover. Book. Glow.</Text>
+              </View>
+            )}
           </LinearGradient>
 
           <View style={sheet}>
@@ -74,9 +88,9 @@ export default function AuthScreen() {
                 </Pressable>
                 <View style={{ marginTop: 20 }}>
                   <View style={demoHeading}><View style={demoLine} /><Text style={demoLabel}>Explore the demo</Text><View style={demoLine} /></View>
-                  <DemoBtn icon="person-outline" label="Maya — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
-                  <DemoBtn icon="brush-outline" label="Aina — Beauty Professional" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
-                  <DemoBtn icon="shield-checkmark-outline" label="Admin" sub="admin@glamoora.my" onPress={() => doLogin('admin@glamoora.my', 'demo123')} />
+                  <DemoBtn icon="person-outline" label="Maya Wong — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
+                  <DemoBtn icon="brush-outline" label="Aina Faridah — Provider" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
+                  <DemoBtn icon="shield-checkmark-outline" label="Glamoora Admin" sub="admin@glamoora.my" onPress={() => doLogin('admin@glamoora.my', 'demo123')} />
                 </View>
               </View>
             ) : (
@@ -131,25 +145,69 @@ function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.gl
 }
 
 const lbl: TextStyle = { fontSize: 11, fontWeight: '800', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 13 };
-const hero: ViewStyle = { minHeight: 280, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 26 };
-const heroGlowOne: ViewStyle = { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: 'rgba(255,255,255,0.09)', top: -116, left: -95 };
-const heroGlowTwo: ViewStyle = { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: 'rgba(255,211,220,0.12)', bottom: -112, right: -42 };
+const hero: ViewStyle = { minHeight: 290, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 30 };
+// Larger, richer glow orbs for the warm-glass hero
+const heroGlowOne: ViewStyle = { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(255,255,255,0.11)', top: -130, left: -110 };
+const heroGlowTwo: ViewStyle = { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,211,220,0.15)', bottom: -120, right: -50 };
+// Third orb — subtle warm rose at bottom-left for depth
+const heroGlowThree: ViewStyle = { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(200,154,165,0.12)', bottom: 10, left: -60 };
 const logoFrame: ViewStyle = { width: 236, height: 166, alignItems: 'center', justifyContent: 'center' };
-const taglinePill: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7, marginTop: -2 };
-const tagline: TextStyle = { color: C.white, fontSize: 11, letterSpacing: 1.1, textTransform: 'uppercase', fontWeight: '800' };
-const sheet: ViewStyle = { backgroundColor: C.bg, marginTop: -20, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 24, minHeight: 440 };
+// Glass tagline pill — luminous border, strong blur background
+const taglinePill: ViewStyle = {
+  flexDirection: 'row', alignItems: 'center', gap: 6,
+  backgroundColor: GLASS.heroPanel,
+  borderWidth: 1, borderColor: GLASS.heroPanelBorder,
+  borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 4,
+  boxShadow: '0 2px 12px rgba(255,255,255,0.10)',
+} as any;
+const tagline: TextStyle = { color: C.white, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '800' };
+// Glass-surfaced form sheet — elevated inner highlight
+const sheet: ViewStyle = {
+  backgroundColor: GLASS.cardBg,
+  marginTop: -24,
+  borderTopLeftRadius: 32, borderTopRightRadius: 32,
+  paddingHorizontal: 20, paddingTop: 26, minHeight: 440,
+  borderWidth: 1, borderColor: GLASS.cardBorder,
+  boxShadow: '0 -2px 0 rgba(255,255,255,0.72) inset, 0 -12px 32px rgba(168,113,130,0.12)',
+} as any;
 const sheetTitle: TextStyle = { fontSize: 25, fontWeight: '700', color: C.plum, fontFamily: 'serif' };
 const sheetSubtitle: TextStyle = { fontSize: 12.5, color: C.ink3, textAlign: 'center', marginTop: 5 };
 const tabBar: ViewStyle = { flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 14, padding: 4, gap: 4, marginBottom: 16 };
 const tabButton: ViewStyle = { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' };
-const tabButtonActive: ViewStyle = { backgroundColor: C.white, boxShadow: '0 3px 8px rgba(74,50,56,0.13)' };
-const inputWrap: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: C.line2, borderRadius: 14, backgroundColor: C.white, paddingHorizontal: 13, minHeight: 48 };
+const tabButtonActive: ViewStyle = {
+  backgroundColor: 'rgba(255,255,255,0.92)',
+  boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 3px 8px rgba(74,50,56,0.12)',
+} as any;
+// Glass-style input wrap: translucent with luminous border
+const inputWrap: ViewStyle = {
+  flexDirection: 'row', alignItems: 'center', gap: 10,
+  borderWidth: 1.5, borderColor: GLASS.cardBorder,
+  borderRadius: 14,
+  backgroundColor: 'rgba(255,255,255,0.86)',
+  paddingHorizontal: 13, minHeight: 48,
+  boxShadow: '0 1px 0 rgba(255,255,255,0.90) inset',
+} as any;
 const input: TextStyle = { flex: 1, paddingVertical: 12, fontSize: 14.5, color: C.ink };
-const primaryBtn: ViewStyle = { backgroundColor: C.plum, borderRadius: 14, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18, boxShadow: '0 8px 18px rgba(74,50,56,0.22)' };
+// Primary CTA — deep plum with warm glow shadow
+const primaryBtn: ViewStyle = {
+  backgroundColor: C.plum,
+  borderRadius: 14, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18,
+  boxShadow: '0 1px 0 rgba(255,255,255,0.18) inset, 0 8px 22px rgba(74,50,56,0.28)',
+} as any;
 const primaryText: TextStyle = { color: C.white, fontWeight: '800', fontSize: 14 };
 const arrow: TextStyle = { position: 'absolute', right: 16 };
 const demoHeading: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 11 };
 const demoLine: ViewStyle = { height: 1, backgroundColor: C.line2, flex: 1 };
 const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' };
-const demoButton: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, marginBottom: 8, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100 };
-const demoIcon: ViewStyle = { width: 32, height: 32, borderRadius: 10, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' };
+// Glass demo button: frosted blush chip
+const demoButton: ViewStyle = {
+  flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, marginBottom: 8,
+  backgroundColor: GLASS.chipBg,
+  borderWidth: 1, borderColor: GLASS.cardBorder,
+  boxShadow: '0 1px 0 rgba(255,255,255,0.80) inset',
+} as any;
+const demoIcon: ViewStyle = {
+  width: 32, height: 32, borderRadius: 10,
+  backgroundColor: 'rgba(255,255,255,0.88)',
+  alignItems: 'center', justifyContent: 'center',
+};
