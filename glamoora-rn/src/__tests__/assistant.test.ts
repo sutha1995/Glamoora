@@ -109,14 +109,14 @@ export async function assistantTests(): Promise<void> {
   });
 
   it('compares two named studios on the numbers the app holds', () => {
-    const r = askAssistant('compare Aina Lash Studio and Tan Nails & Spa', ctxFor('umaya'));
+    const r = askAssistant('compare Aina Faridah and Melissa Tan', ctxFor('umaya'));
     assertEq(r.intent, 'compare_studios', 'intent');
     assertEq(r.rows!.length, 2, 'one row per studio');
     assert(r.rows!.every((row) => /★/.test(row.value)), 'shows real ratings');
   });
 
   it('describes a studio from its own profile, reviews and services', () => {
-    const r = askAssistant('tell me about Serenity Touch Massage', ctxFor('umaya'));
+    const r = askAssistant('tell me about Farah Aziz', ctxFor('umaya'));
     assertEq(r.intent, 'studio', 'intent');
     const rows = Object.fromEntries(r.rows!.map((x) => [x.label, x.value]));
     assert(/★|No reviews/.test(rows['Rating']), 'rating row');
@@ -271,12 +271,12 @@ export async function assistantTests(): Promise<void> {
       price: 180,
       duration: 90,
       locationType: 'provider',
-      studioName: 'Aina Lash Studio',
+      studioName: 'Aina Faridah',
     });
     assert(text.includes('RM180') || text.includes('180'), 'includes the price');
     assert(/1h 30m/.test(text), 'includes the duration');
     assert(/at the studio/.test(text), 'includes the location setting');
-    assert(text.includes('Aina Lash Studio'), 'includes the studio name');
+    assert(text.includes('Aina Faridah'), 'includes the studio name');
     assert(text.length > 150, 'is a real description, not a stub');
     assert(!/guarantee|cure|medical|treat(s|ment of)? (a )?(condition|disease)/i.test(text), 'makes no medical or absolute claims');
 
@@ -327,7 +327,7 @@ export async function assistantTests(): Promise<void> {
       review(4, 'Lovely work but I waited 20 minutes past my slot.', 3),
       review(2, 'Two lashes fell out after three days, lifting at the corners.', 4),
     ];
-    const s = summariseReviews(reviews, 'Aina Lash Studio');
+    const s = summariseReviews(reviews, 'Aina Faridah');
     assert(s.headline.includes('4.3') || s.headline.includes('4'), 'headline carries the real average');
     assertEq(s.headline.includes('4 reviews'), true, 'headline carries the count');
     assert(s.strengths.some((x) => /hygiene/.test(x)), 'detects hygiene praise');
@@ -341,11 +341,11 @@ export async function assistantTests(): Promise<void> {
   });
 
   it('drafts review replies with the right tone per rating', () => {
-    const happy = draftReplyToReview(review(5, 'Loved it', 1), 'Aina Lash Studio', 'Maya');
+    const happy = draftReplyToReview(review(5, 'Loved it', 1), 'Aina Faridah', 'Maya');
     assert(/thank you, Maya/i.test(happy), 'thanks the customer by name');
-    const mid = draftReplyToReview(review(3, 'It was okay', 2), 'Aina Lash Studio', 'Lina');
+    const mid = draftReplyToReview(review(3, 'It was okay', 2), 'Aina Faridah', 'Lina');
     assert(/message me/i.test(mid), 'invites a conversation');
-    const bad = draftReplyToReview(review(1, 'Terrible', 3), 'Aina Lash Studio', 'Cindy');
+    const bad = draftReplyToReview(review(1, 'Terrible', 3), 'Aina Faridah', 'Cindy');
     assert(/sorry/i.test(bad), 'apologises');
     assert(!/you are wrong|never happened/i.test(bad), 'never argues with the customer');
   });
