@@ -1,0 +1,5 @@
+# Scratch / build intermediate dirs
+tmp/
+
+# Generated xlsx inspection dumps
+*.inspect.ndjson
