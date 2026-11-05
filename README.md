@@ -13,7 +13,6 @@ demo it.
 
 ```
 glamoora-rn/     the Expo app (everything below refers to this folder)
-glamoora/        an earlier single-file prototype, kept for reference
 uploads/         the PRD
 ```
 
