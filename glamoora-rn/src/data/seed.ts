@@ -1,6 +1,9 @@
 import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
+/** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
+export const SEED_VERSION = 8;
+
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
   { name: 'KLCC, KL', lat: 3.1579, lng: 101.7117 },
@@ -33,7 +36,7 @@ function nextWorkDayOffset(pid: string, from: number): number {
 
 export function seed(): DB {
   const db: DB = {
-    v: 4,
+    v: SEED_VERSION,
     session: null,
     categories: [
       { id: 'c1', name: 'Lash Extensions', desc: 'Classic, volume & hybrid lash sets', icon: 'eye', active: true },
@@ -59,6 +62,13 @@ export function seed(): DB {
     reports: [],
     conversations: [],
     messages: [],
+    idDocs: {},
+    applications: [],
+    credentials: [],
+    travelProfiles: [],
+    customerAddresses: [],
+    visits: [],
+    visitEvents: [],
   };
 
   const mkUser = (id: string, role: 'customer' | 'provider' | 'admin', email: string, name: string, phone: string, area: string) => {
@@ -108,6 +118,17 @@ export function seed(): DB {
   mkProfile('p6', 'umei', 'Mei Chen', 'Mobile nail artist — I come to you. Hand-painted art, clean cuts, no chips. Serving PJ, Damansara & surrounding areas.', 'Petaling Jaya, SY', 25, 'unverified', 4.9, 21, ['c4']);
   mkProfile('p7', 'ufarah', 'Farah Aziz', 'Registered massage therapist. Aromatherapy, deep tissue and reflexology in a quiet one-room studio.', 'Mont Kiara, KL', 20, 'verified', 4.8, 112, ['c3']);
   mkProfile('p8', 'uzul', 'Zulaikha Omar', 'Brow specialist focused on symmetry and soft, feathered results. Also doing classic lashes for a complete look.', 'Subang Jaya, SY', 10, 'unverified', 4.5, 30, ['c2', 'c1']);
+
+  // p4 is in the verification queue: give its admin view an identity document.
+  // Placeholder tokens (not real images) — the UI renders an icon tile when the
+  // value is not a data URI.
+  db.idDocs.p4 = {
+    providerId: 'p4',
+    type: 'ic',
+    front: 'demo-id-p4-front',
+    back: 'demo-id-p4-back',
+    submittedAt: Date.now() - 2 * 864e5,
+  };
 
   const S = (
     providerId: string, categoryId: string, name: string, desc: string,
@@ -282,6 +303,100 @@ export function seed(): DB {
   NT('umaya', 'booking_confirmed', 'Booking confirmed', 'Aina Faridah confirmed your Russian Volume Lash Set today at 15:00.', -3, false);
   NT('umaya', 'review_reminder', 'Share your experience', 'Enjoyed your Lash Fill? Leave a quick review for Aina Faridah.', -5, false);
   NT('umaya', 'booking_completed', 'Booking completed', 'Your Saree Draping — Ceremony with Priya was marked completed.', -4, true);
+
+  /* ================= v2 at-home marketplace seed (TDD §3) ================= */
+  const APP = (providerId: string, status: 'draft' | 'submitted' | 'under_review' | 'approved', daysAgo: number) => {
+    const submitted = status === 'draft' ? null : Date.now() - daysAgo * 864e5;
+    const reviewed = status === 'approved' ? Date.now() - (daysAgo - 2) * 864e5 : null;
+    db.applications.push({
+      id: uid('app'), providerId, status,
+      submittedAt: submitted, reviewedAt: reviewed,
+      reviewerId: reviewed ? 'uadmin' : null,
+      decisionReason: '', createdAt: Date.now() - (daysAgo + 1) * 864e5, updatedAt: reviewed || submitted || Date.now(),
+    });
+  };
+  // Verification-consistent: approved applications mirror the verified badge.
+  APP('p1', 'approved', 60); APP('p2', 'approved', 55); APP('p3', 'approved', 50);
+  APP('p4', 'under_review', 2); APP('p5', 'approved', 45); APP('p7', 'approved', 40);
+  APP('p6', 'draft', 1); // Mei is still assembling her application
+
+  // Restricted credential evidence (ARD-PRO-02): metadata only, no raw files.
+  db.credentials.push(
+    {
+      id: uid('cred'), applicationId: db.applications.find((a) => a.providerId === 'p1')!.id,
+      type: 'Lash technician certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2018-4471',
+      expiresAt: dISO(addDays(new Date(), 300)), storageRef: 'evidence://demo/p1/certificate.pdf',
+      reviewStatus: 'approved', reviewedAt: Date.now() - 58 * 864e5, createdAt: Date.now() - 60 * 864e5,
+    },
+    {
+      id: uid('cred'), applicationId: db.applications.find((a) => a.providerId === 'p4')!.id,
+      type: 'Salon licence', issuingAuthority: 'Kementerian Kesihatan', referenceNumber: 'SAL-KL-9920',
+      expiresAt: dISO(addDays(new Date(), 540)), storageRef: 'evidence://demo/p4/licence.pdf',
+      reviewStatus: 'pending', reviewedAt: null, createdAt: Date.now() - 2 * 864e5,
+    }
+  );
+
+  const TP = (providerId: string, mobileEnabled: boolean, radiusKm: number, buffer: number, areas: string[], freeKm = 5, perKmRate = 1.5) => {
+    db.travelProfiles.push({
+      providerId, mobileEnabled, radiusKm, coverageAreas: areas,
+      travelBufferMinutes: buffer, minimumLeadMinutes: 120, surchargePolicy: mobileEnabled ? { freeKm, perKmRate } : null,
+    });
+  };
+  TP('p1', false, 15, 30, []);                        // studio-based lash artist
+  TP('p2', false, 10, 30, []);
+  TP('p3', true, 30, 45, ['Damansara', 'Mont Kiara', 'Bangsar', 'KLCC'], 8, 2);
+  TP('p4', false, 8, 30, []);
+  TP('p5', false, 12, 30, []);
+  TP('p6', true, 25, 30, ['Petaling Jaya', 'Damansara', 'Bangsar']);
+  TP('p7', true, 20, 45, ['Mont Kiara', 'KLCC', 'Bukit Tunku'], 6, 2.5);
+  TP('p8', false, 10, 30, []);
+
+  const ADDR = (customerId: string, label: string, areaName: string, line: string, isDefault: boolean) => {
+    const a = AREAS.find((x) => x.name === areaName) || AREAS[0];
+    db.customerAddresses.push({
+      id: uid('addr'), customerId, label, addressLine: line,
+      lat: a.lat + (Math.random() - 0.5) * 0.004, lng: a.lng + (Math.random() - 0.5) * 0.004,
+      instructions: isDefault ? 'Gate code 4412. Visitor parking at Block B.' : '',
+      isDefault, createdAt: Date.now() - 30 * 864e5,
+    });
+  };
+  ADDR('umaya', 'Home', 'Bukit Bintang, KL', 'Jalan Berangan 12, Bukit Bintang, 50200 Kuala Lumpur', true);
+  ADDR('umaya', 'Office', 'KLCC, KL', 'Level 21, Menara 3, Jalan Ampang, KLCC', false);
+  ADDR('ulina', 'Home', 'KLCC, KL', 'Jalan Kia Peng 3, KLCC, 50450 Kuala Lumpur', true);
+
+  // One live at-home visit for the demo: Mei (mobile nails) tomorrow.
+  {
+    const svc = db.services.find((x) => x.providerId === 'p6' && x.name === 'Mobile Manicure')!;
+    const off2 = nextWorkDayOffset('p6', 1);
+    const date = dISO(addDays(new Date(), off2));
+    const address = db.customerAddresses.find((a) => a.customerId === 'umaya' && a.label === 'Home')!;
+    const hold = { start: '10:30', end: '11:00' };
+    db.bookings.push({
+      id: uid('bkg'), ref: 'GLM-DEMO1',
+      customerId: 'umaya', providerId: 'p6', serviceId: svc.id,
+      date, start: '11:00', end: '12:00', holdStart: hold.start, holdEnd: '12:30',
+      price: svc.price, location: 'Home · Jalan Berangan 12', locType: 'customer',
+      notes: 'Please text when you are nearby — guardhouse needs your plate number.',
+      status: 'confirmed', payment: 'Pay after service', paymentStatus: 'unpaid',
+      createdAt: Date.now() - 36e5, updatedAt: Date.now() - 18e5,
+    });
+    const booking = db.bookings[db.bookings.length - 1];
+    db.visits.push({
+      bookingId: booking.id,
+      addressSnapshot: {
+        customerId: address.customerId, label: address.label, addressLine: address.addressLine,
+        lat: address.lat, lng: address.lng, instructions: address.instructions,
+      },
+      arrivalStart: hold.start, arrivalEnd: '11:00',
+      preparationChecklist: [
+        { id: uid('prep'), label: 'Clear a table near a power outlet', hint: 'For the portable lamp and e-file.', done: true },
+        { id: uid('prep'), label: 'Secure pets in another room', hint: 'Keeps delicate gel work safe.', done: false },
+      ],
+    });
+    db.visitEvents.push(
+      { id: uid('ve'), bookingId: booking.id, type: 'kit_packed', note: 'Gel kit and lamp packed.', actorId: 'umei', occurredAt: Date.now() - 9e5 },
+    );
+  }
 
   /* ================= messaging seed (PRD Phase 13) ================= */
   const CONV = (id: string, customerId: string, providerId: string, bookingId: string | null, hoursAgo: number) => {

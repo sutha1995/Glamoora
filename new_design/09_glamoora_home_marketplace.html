@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora - Luxury At-Home Beauty Booking</title>
+<!-- Material Symbols & Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Script -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ddbece",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "surface": "#fff8f9",
+            "on-surface-variant": "#5b3f47",
+            "surface-container-low": "#fbf1f4",
+            "tertiary": "#b90061",
+            "background": "#fff8f9",
+            "secondary": "#705765",
+            "on-tertiary-container": "#ffffff",
+            "on-secondary-fixed-variant": "#57404d",
+            "primary-container": "#e6007a",
+            "surface-dim": "#e1d8db",
+            "tertiary-container": "#df227a",
+            "on-tertiary-fixed": "#3e001d",
+            "outline-variant": "#e3bdc6",
+            "primary": "#b90061",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#8e0049",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#755b69",
+            "on-surface": "#1f1a1d",
+            "secondary-fixed": "#fbdaea",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "on-secondary-fixed": "#281621",
+            "surface-tint": "#ba0061",
+            "outline": "#8f6f77",
+            "on-background": "#1f1a1d",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#eae0e3",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#eae0e3",
+            "error": "#ba1a1a",
+            "on-primary-container": "#ffffff",
+            "surface-container": "#f5ebee",
+            "inverse-primary": "#ffb1c7",
+            "on-primary-fixed": "#3e001d",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "surface-container-high": "#efe6e9",
+            "primary-fixed": "#ffd9e2",
+            "tertiary-fixed": "#ffd9e2",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#342f31",
+            "surface-bright": "#fff8f9",
+            "primary-fixed-dim": "#ffb1c7",
+            "secondary-container": "#f8d7e7",
+            "inverse-on-surface": "#f8eef1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "margin-lg": "2rem",
+            "gutter-sm": "0.75rem",
+            "gutter-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-xl": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "headline-md": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Hide scrollbar for category & pro horizontal sweeps */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen pb-28 selection:bg-secondary-container selection:text-primary">
+<!-- TopAppBar Component (from Shared Components JSON) -->
+<header class="fixed top-0 left-0 w-full z-40 flex justify-between items-center px-margin py-space-sm bg-surface dark:bg-surface max-w-full shadow-sm">
+<div class="flex items-center space-x-2">
+<!-- Leading Icon -->
+<button aria-label="Current Location" class="flex items-center text-primary hover:text-primary-container transition-colors duration-150 active:scale-95">
+<span class="material-symbols-outlined text-[26px]">location_on</span>
+</button>
+<div class="flex flex-col">
+<span class="text-label-sm font-label-sm text-secondary uppercase tracking-widest leading-none">Deliver to</span>
+<button class="flex items-center gap-1 group text-left">
+<span class="text-label-md font-label-md text-on-surface group-hover:text-primary transition-colors">742 Evergreen Terrace, Apt 4B</span>
+<span class="material-symbols-outlined text-[16px] text-secondary group-hover:text-primary">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Center Brand Logo / Wordmark -->
+<div class="flex items-center justify-center">
+<img alt="Glamoora" class="h-9 w-auto object-contain drop-shadow-sm select-none" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBg_U57vyrB1nd85xU227T7XVxKr1wjRQWMBD0YYXryIf3dljXmLva4EeJsdniInEsnGDrBiqJIXTsOXPYMU8awGnx4ioU72aZtsMBA7kCvr0QJ2LFRIDP2tX9Li-cIGa_dojvbk4vtuQ0pwdDe7YofFokA6UMVlPgmGO96jzuqFMLGoDaRfaStirkTL5LbUbkbzYOAA8Mxcp1ybmi0F4kIeM3ISdrwqcj6bxDNLmHFLcK6GjdGyZe2SA"/>
+</div>
+<!-- Trailing Action -->
+<div class="flex items-center space-x-1">
+<button aria-label="Notifications" class="relative p-2 rounded-full text-on-surface-variant hover:text-primary transition-colors duration-150 active:scale-95">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-primary-container rounded-full ring-2 ring-surface"></span>
+</button>
+</div>
+</header>
+<!-- Main Canvas Container -->
+<main class="pt-20 px-margin max-w-md mx-auto sm:max-w-xl md:max-w-3xl lg:max-w-5xl">
+<!-- Search & Filter Bar -->
+<section class="mt-2 mb-6">
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-secondary">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="w-full pl-10 pr-4 py-3 bg-surface-container-lowest text-on-surface placeholder:text-secondary text-body-md font-body-md rounded-full border border-outline-variant/60 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all shadow-[0_2px_10px_rgba(230,0,122,0.04)]" placeholder="Search at-home services (e.g. Volume Lashes, Gel Nails)..." type="search"/>
+</div>
+<button aria-label="Filters" class="w-12 h-12 flex items-center justify-center rounded-full bg-secondary-container text-primary hover:bg-primary-container hover:text-on-primary transition-all duration-200 shadow-sm active:scale-95 shrink-0">
+<span class="material-symbols-outlined text-[22px]">tune</span>
+</button>
+</div>
+</section>
+<!-- Hero Promotional Banner -->
+<section class="mb-8">
+<div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-secondary-container via-surface-container-low to-primary-fixed p-6 shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08),0_2px_6px_0_rgba(230,0,122,0.12)] border border-outline-variant/50">
+<!-- Ambient Decorative Glow -->
+<div class="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-primary-container/20 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-tertiary-container/15 blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+<div class="max-w-xs sm:max-w-md">
+<!-- Promo Code Badge -->
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest text-primary text-label-sm font-label-sm shadow-sm border border-outline-variant/50 mb-3">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span>CODE: FIRSTHOME20 • 20% OFF</span>
+</div>
+<h1 class="text-headline-lg-mobile md:text-headline-lg font-headline-lg text-on-surface tracking-tight leading-tight">
+              Salon Luxury Brought To Your Doorstep.
+            </h1>
+<p class="mt-2 text-body-sm font-body-sm text-on-surface-variant leading-relaxed">
+              Certified on-demand freelance artists arrive fully equipped. Pamper yourself in the intimacy of home.
+            </p>
+<div class="mt-5 flex items-center gap-3">
+<button class="px-6 py-2.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-all duration-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_4px_14px_rgba(230,0,122,0.35)] active:scale-95 flex items-center gap-1.5">
+<span>Book Instant Pro</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+<div class="flex items-center text-label-sm font-label-sm text-secondary">
+<span class="text-primary font-bold mr-1">✦</span> 100% Insured
+              </div>
+</div>
+</div>
+<!-- Mini Showcase Graphic Pill -->
+<div class="hidden sm:flex flex-col items-center justify-center p-3 bg-surface-container-lowest/80 backdrop-blur-md rounded-2xl border border-outline-variant/40 shadow-sm shrink-0">
+<span class="text-label-sm font-label-sm text-primary tracking-wider uppercase mb-1">Instant Availability</span>
+<div class="flex items-center gap-2">
+<div class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+<span class="text-label-md font-label-md text-on-surface font-semibold">14 Artists Nearby</span>
+</div>
+<span class="text-body-sm font-body-sm text-secondary mt-0.5">Average arrival: 25 mins</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Category Highlights: Services on Wheels -->
+<section class="mb-10">
+<div class="flex items-center justify-between mb-4">
+<div>
+<div class="flex items-center gap-1.5 text-primary text-label-sm font-label-sm tracking-widest uppercase">
+<span>Mobile Suites</span>
+<span class="text-primary font-bold">✦</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface tracking-tight">Services on Wheels</h2>
+</div>
+<button class="text-label-md font-label-md text-primary hover:text-primary-container transition-colors flex items-center gap-0.5">
+<span>View All</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+<!-- Categories Responsive Bento / Asymmetric Grid -->
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+<!-- Lash On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Lash On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCmDZlbwgz3c2mZ_ldGzHFkWWH2ecy81LwdtoxzzafDDjvWMilqRgaLh09vXc3S-K2N7icD1QsAXYaqCI49_OrriUJpK-yaCBG5-ah_SSb1Vt6ducemxO5OSgN4p6bqujs1x4fLhv8TFfc5F6s0VjXFsPBc-Aw3IVtMBQve-SbaYyUXxRxkMY9cz3Tn-iop86XFBZqFhY4GSRlic1beEZP4zXuWns9F7qtwRjsdF1N5hnX-Iw4Xx-rBnA"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Lash On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $55</span>
+</div>
+<!-- Brows On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Brows On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCmDZlbwgz3c2mZ_ldGzHFkWWH2ecy81LwdtoxzzafDDjvWMilqRgaLh09vXc3S-K2N7icD1QsAXYaqCI49_OrriUJpK-yaCBG5-ah_SSb1Vt6ducemxO5OSgN4p6bqujs1x4fLhv8TFfc5F6s0VjXFsPBc-Aw3IVtMBQve-SbaYyUXxRxkMY9cz3Tn-iop86XFBZqFhY4GSRlic1beEZP4zXuWns9F7qtwRjsdF1N5hnX-Iw4Xx-rBnA"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Brows On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $35</span>
+</div>
+<!-- Makeup On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Makeup On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsk4FzCMn38syGPZFYk0Atd5Wf7R5MgpiTiYdd-b0aC2UjHp1Ey2z2v5CbJgfj0fRbJsaEMhXIcu3J6DBTbK5edDhIaEvO_aT3sf6rmHKUPoj_y8Msby4HgEIfwkHRk99W7_l7DSS4cnZooYrVia9USPMcft6PGM7j9aUETOyC-fvWIowy100LGA5Rro0oOTlKFnmoWR3gT85RIMa57E0WNL4duIse2_7d-UpPW5uwiBnN2oDp7UYM8g"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Makeup On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $75</span>
+</div>
+<!-- Nails On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Nails On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYXb8QbihkTA4NNVA8KX2IpEpQImD3--cgQ7rMJRGI-MIIyWAdSpX-17ewj45EHHSjdZvVYK5bNbzLtTD8I8yzQYuiCT7MnGfyuJQSdFAnvmCSrYBEB8ElWHQdAvxTYJPqBdIxnhZwRC0xn2e5dbrC8F4ZT36skGPMco1uKm9OXo_i0TUNyZ9BtQGh_-hPgh61XBjy4I1RIuIe8HaR3WTvfzvL-yBcUuUoOKhGAj7dXFxvoYzsNhSIPQ"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Nails On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $45</span>
+</div>
+<!-- Hair Styling On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Hair Styling On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6k3cr7DXbPl66pEN9dTm4W3yqlUNDMuVDzj0moqYl3ze3AcrUswibCqjwCbxuz355bGYwC8sfhYXMVpvBfWaSqfY-1iczv14-crNfr_zHK5sLgm7mFfgqLU0VTYClyyfzX-Pog3AR5rQLp2K5HwNp0ZPTL8d59szCsjxydual2FGAlymj5fOR3AF7fC5SyvP7BwcEhAJivGIbfK_-if8Q0q_NrCp416J0jNHbNY5b_ss6xJ17HhS92w"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Hair On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $60</span>
+</div>
+<!-- Massage On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Massage On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVsoEq4c5sXIAziaoLczsZQId8Jdf6sipYTYp648TCAGoRCDzGe74qJhQ_wdhSuoQniLfGY7xh9oAQddx7YsZ8CMHmSQFTGXx21pDRct-6wPLVVcZafG0eK5oC3SNluPlik-17w2rmJblhzHcA8vSXLgXcAXZeCYjQFSdqPjyzIxqwCZvoWVYkmKNrWIFj7kSPxbQ2wG_qD0w8n14fNwfQWoa1GnOvHvlrQZ2O1uIj6kU_WwzxBb-EfA"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Massage On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $85</span>
+</div>
+<!-- Henna On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Henna On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEe37TlBrKtu1f7V4LZQcNvzrtIurBlR3znGQEJa4MVIVMajzjHFTbwCGMTXqPDfn7AuBHXIpD_zw_MdB9j2b45Cn3ZJOJbndKsJb_YSp_r62na4n3HcxtMcFz6_IL9VTY500mPq_rhTwiyjDomLPm7Oj-l_nnTKL0u-ZnaXzntfAl9TneLQAJl3nXlquB7jOKJoAyoa2QSodeIQPg0dDJs8QtpehBKS7HS-Si50B9tlGksZm5OT7Okg"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Henna On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $40</span>
+</div>
+<!-- Saree Draping On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Saree Draping On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDUe9CvHKk4-cTpjdE3jE1RUOE_M-Dw1idOsouz8JBIrgXlLsLFZAkNYZP4OPDcHHUnKzqE_0oxa-KEqB4SqIgHfc66TJ9GRzoeDeLkgHSsSDgkn7aUkBwm2gGP4rNJhxYTPxbqYHh4D8Br_h0GUtDOvZ59VkQsiKex34HO1OUbAhA0usgKWRA-BTXHxfQHPEPDB3uLmQrH9ExM9ETWW-EARQX3QzBFXq_CnXkLH4mYTVcaBV9ZTUQ4Ow"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Saree Draping</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $50</span>
+</div>
+<!-- Wax On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Wax On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCuaeovZrCbRyWxu6FSMRPKngepLoIoqPu4zu_8dmjbzjUUvO6oMhSPC_lUubwyVHr4R9AOCuX4CVbphP8Udgj9W_ZmWyHe5n-RF3IiJyL9zkjdcg3lfCPmLWngSK4_Vkww9k_mcnST7caDU3GqDYPoLNQH5ZhF5I5NRsaS6Am1YdZDmkh5tm59WqFOjMr4PyyaXDa6qTI0ewVGIQORWIoVUzve0aYpdVd-Og_ZTnnU_Y2VxsCtuaU43g"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Wax On Wheels</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $30</span>
+</div>
+<!-- Slimming On Wheels -->
+<div class="group relative flex flex-col items-center bg-surface-container-lowest rounded-2xl p-3.5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_20px_-2px_rgba(230,0,122,0.14)] hover:border-primary-container/40 transition-all duration-200 cursor-pointer active:scale-95">
+<div class="w-20 h-20 rounded-2xl bg-secondary-container/40 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform duration-200">
+<img alt="Slimming On Wheels" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtYTOPwgwUg3zi2rtZKeADFeEmnn0BN_H38wAuxkmkDFCIIe6MlYXvY3NcCGcFOk0OEa9zJLg7jsF8N4lpzSO7hJsbT52WdTSD_jOLMlVEiLpGuhVd5_INFPHV9s43d3fGsqOb5uuN-uClr2C3L_gI2Igx3Hmh7TSPCmBaogA0ojMqQzPldrWLRs8RQEdPVt8GDD0OGx278RLSfW_dtfe6wJDjDpm1pj-Luo972IhMIlvWdCu7dSy57w"/>
+</div>
+<h3 class="text-label-md font-label-md text-on-surface text-center line-clamp-1 group-hover:text-primary transition-colors">Slimming Therapy</h3>
+<span class="text-body-sm font-body-sm text-secondary text-center mt-0.5">From $90</span>
+</div>
+</div>
+</section>
+<!-- Quick Booking Filter Chips -->
+<section class="mb-8">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+<button class="px-4 py-2 rounded-full bg-primary-container text-on-primary text-label-md font-label-md shrink-0 shadow-sm">
+          All Specialists
+        </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant/60 text-label-md font-label-md hover:border-primary-container shrink-0 transition-colors">
+          Available in 30m
+        </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant/60 text-label-md font-label-md hover:border-primary-container shrink-0 transition-colors">
+          Top Rated 4.9+
+        </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant/60 text-label-md font-label-md hover:border-primary-container shrink-0 transition-colors">
+          Bridal Certified
+        </button>
+<button class="px-4 py-2 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant/60 text-label-md font-label-md hover:border-primary-container shrink-0 transition-colors">
+          Spa &amp; Wellness
+        </button>
+</div>
+</section>
+<!-- Featured Mobile Pros Section -->
+<section class="mb-12">
+<div class="flex items-center justify-between mb-4">
+<div>
+<div class="flex items-center gap-1.5 text-primary text-label-sm font-label-sm tracking-widest uppercase">
+<span>Verified Talent</span>
+<span class="text-primary font-bold">✦</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface tracking-tight">Top Rated Freelance Artists Near You</h2>
+</div>
+</div>
+<!-- Pro Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Pro Card 1: Lash & Brow Queen -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08)] transition-all duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-start gap-4">
+<!-- Pro Avatar -->
+<div class="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-primary-fixed">
+<img class="w-full h-full object-cover" data-alt="Close up glamorous beauty portrait of a chic female makeup artist with a high retro ponytail, winged black eyeliner, and glossy berry lips in a bright pink vintage studio setting with high-key lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZ-8tzfa-TON6fgF8DdxS7GQv4gRXcULJ1E7rnJArevu-hn9iURgAGzAuvw_HcHNkdIWaPtlJXSgtQ8A3LTQnDdEiwfkyPOqW8X9MoOs_cfLCcvH9BleTTT2UzRlJ131nFA8qD6ZnEQJzZXoCTV7DsRBw1l8TmiPRA1IpdvpAfr8c5_cXaFOuzxTXujElKDyry38GbBeLV-p8ElLMpSLPQn1rSf0tN7Ez3e6iDZE6d"/>
+<div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white"></div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<h3 class="text-headline-sm font-headline-sm text-on-surface truncate">Camille Dupont</h3>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-primary text-label-sm font-label-sm shrink-0">✦ Mobile Pro</span>
+</div>
+<p class="text-body-sm font-body-sm text-secondary">Master Lash &amp; Brow Artist</p>
+<!-- Ratings & Distance Meta -->
+<div class="flex items-center gap-3 mt-1.5 text-body-sm font-body-sm">
+<div class="flex items-center text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[16px] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>4.9</span>
+<span class="text-secondary font-normal ml-0.5">(148)</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] mr-0.5">near_me</span>
+<span>1.2 miles away</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Service tags -->
+<div class="flex flex-wrap gap-1.5 mt-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Russian Volume</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Brow Lamination</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Lash Lift</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-5 pt-4 border-t border-outline-variant/30">
+<div>
+<span class="text-body-sm font-body-sm text-secondary block leading-none">Starting from</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold">$55</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-all duration-150 active:scale-95 shadow-sm">
+              Book At-Home
+            </button>
+</div>
+</div>
+<!-- Pro Card 2: Editorial Makeup & Hair -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08)] transition-all duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-start gap-4">
+<!-- Pro Avatar -->
+<div class="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-primary-fixed">
+<img class="w-full h-full object-cover" data-alt="Elegant smiling beauty specialist with styled hair holding makeup brushes in a soft focus blush pink aesthetic salon dressing room illuminated with bright ring light and subtle magenta ambient glow." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfPLXaSInhtSIDVH_TGdB6tclMwz21AcGAmzzbK9SkrY0pTjxOq237Y2F6N8JW3c2rYLfO8rQSdsDL20zseCtQxUA5hvwtZL7zU5lCSvEwzy9CmiXL2IsBKKf0mkV2IJwjfYtTwQVN8009xRBuS76Iv22rrI8wz4tYkSq6Kzo4IljRF7lTuZkFcyDyLLVQmoC2k-q6-emljjaOa25RywqR8VE_WctQcqPvKL2Hk9YV"/>
+<div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white"></div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<h3 class="text-headline-sm font-headline-sm text-on-surface truncate">Seraphina Sterling</h3>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-primary text-label-sm font-label-sm shrink-0">✦ Celebrity Pro</span>
+</div>
+<p class="text-body-sm font-body-sm text-secondary">Bridal &amp; Glam Makeup Stylist</p>
+<!-- Ratings & Distance Meta -->
+<div class="flex items-center gap-3 mt-1.5 text-body-sm font-body-sm">
+<div class="flex items-center text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[16px] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>5.0</span>
+<span class="text-secondary font-normal ml-0.5">(210)</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] mr-0.5">near_me</span>
+<span>1.8 miles away</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Service tags -->
+<div class="flex flex-wrap gap-1.5 mt-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Red Carpet Glam</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Airbrush Base</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Hollywood Waves</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-5 pt-4 border-t border-outline-variant/30">
+<div>
+<span class="text-body-sm font-body-sm text-secondary block leading-none">Starting from</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold">$75</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-all duration-150 active:scale-95 shadow-sm">
+              Book At-Home
+            </button>
+</div>
+</div>
+<!-- Pro Card 3: Mobile Nail Couturier -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08)] transition-all duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-start gap-4">
+<!-- Pro Avatar -->
+<div class="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-primary-fixed">
+<img class="w-full h-full object-cover" data-alt="Professional nail technician with delicate jewelry smiling warmly while displaying intricately painted pink and gold gel manicure tips in an intimate bright luxury boutique beauty setup." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiS3x2KF6HWempJsW_HKzYjJTAGbEXhQ-Cr3MQW_l4CwTtZd1tASPELwLoUMC-0Vi-IICdcadnyu3sbaCYc-FJAsBWIkrZLx7dmw5Bj6f4i8MHZe-tsfalE80T1iw9iABKCHsTpTUBrkKmeyFsFD32zuWoqvrBNFSdk8WJCLFDvG-AVSKHmtJZMrj6WO5H3Ou2dFrlGNeTTVeU7w7aAesS5n_nrwKgUB68E_DeH427"/>
+<div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white"></div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<h3 class="text-headline-sm font-headline-sm text-on-surface truncate">Aria Vance</h3>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-primary text-label-sm font-label-sm shrink-0">✦ Fast Arrival</span>
+</div>
+<p class="text-body-sm font-body-sm text-secondary">Gel-X &amp; Russian Manicure Specialist</p>
+<!-- Ratings & Distance Meta -->
+<div class="flex items-center gap-3 mt-1.5 text-body-sm font-body-sm">
+<div class="flex items-center text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[16px] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>4.9</span>
+<span class="text-secondary font-normal ml-0.5">(92)</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] mr-0.5">near_me</span>
+<span>2.4 miles away</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Service tags -->
+<div class="flex flex-wrap gap-1.5 mt-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Russian Manicure</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Gel-X Extensions</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">3D Chrome Art</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-5 pt-4 border-t border-outline-variant/30">
+<div>
+<span class="text-body-sm font-body-sm text-secondary block leading-none">Starting from</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold">$45</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-all duration-150 active:scale-95 shadow-sm">
+              Book At-Home
+            </button>
+</div>
+</div>
+<!-- Pro Card 4: Mobile Spa Therapist -->
+<div class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/60 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08)] transition-all duration-200 flex flex-col justify-between">
+<div>
+<div class="flex items-start gap-4">
+<!-- Pro Avatar -->
+<div class="relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-primary-fixed">
+<img class="w-full h-full object-cover" data-alt="Licensed wellness and massage therapist in crisp white linen uniform in a serene zen sanctuary with aromatherapy bottles and soft rose petal decor softly illuminated with candle glow." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJoyPXCBfIwPdNaNjXOJXOh__HZqes6pct4LKo7cSbMxvlGelhLXUlTI4wRvkIuIjdV7cavDpufTollWf3hZ42C2y046AyjqNsFrBcQ5MYzhd2wC1FldihmMQeQSCe5X7D69MEb_XMRRo6dAdrJNtm4PQU9YuolEgONz4F5VWG_08eCnYo86fkVbkoP1GmuWLtmv6PxG8HJ1TpCiyrJR7xkrI-xc2YeYTfIBiM2j8O"/>
+<div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white"></div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1">
+<h3 class="text-headline-sm font-headline-sm text-on-surface truncate">Nadia Thorne</h3>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-primary text-label-sm font-label-sm shrink-0">✦ Certified LMT</span>
+</div>
+<p class="text-body-sm font-body-sm text-secondary">Deep Tissue &amp; Lymphatic Drainage</p>
+<!-- Ratings & Distance Meta -->
+<div class="flex items-center gap-3 mt-1.5 text-body-sm font-body-sm">
+<div class="flex items-center text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[16px] mr-0.5" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>4.9</span>
+<span class="text-secondary font-normal ml-0.5">(174)</span>
+</div>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] mr-0.5">near_me</span>
+<span>3.1 miles away</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Service tags -->
+<div class="flex flex-wrap gap-1.5 mt-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Swedish Massage</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Hot Stone Suite</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-label-sm font-label-sm border border-outline-variant/40">Wood Sculpting</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-5 pt-4 border-t border-outline-variant/30">
+<div>
+<span class="text-body-sm font-body-sm text-secondary block leading-none">Starting from</span>
+<span class="text-headline-sm font-headline-sm text-on-surface font-bold">$85</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-all duration-150 active:scale-95 shadow-sm">
+              Book At-Home
+            </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Pinup Glamour VIP Concierge Card -->
+<section class="mb-6">
+<div class="bg-gradient-to-r from-on-surface via-inverse-surface to-on-surface rounded-3xl p-6 text-inverse-on-surface flex flex-col sm:flex-row items-center justify-between gap-5 shadow-[0_8px_24px_-4px_rgba(26,9,20,0.2)]">
+<div class="space-y-1 text-center sm:text-left">
+<div class="flex items-center justify-center sm:justify-start gap-1.5 text-primary-fixed text-label-sm font-label-sm tracking-wider uppercase">
+<span>Special Occasions</span>
+<span>✦</span>
+</div>
+<h3 class="text-headline-md font-headline-md text-white">Need a Full Glam Squad?</h3>
+<p class="text-body-sm font-body-sm text-outline-variant max-w-sm">
+            Weddings, baby showers, or bachelorette parties. We send coordinated pros in synchronized arrivals.
+          </p>
+</div>
+<button class="px-6 py-3 rounded-full bg-primary-container text-on-primary text-label-md font-label-md hover:bg-tertiary transition-transform active:scale-95 shrink-0 shadow-lg">
+          Inquire Bridal / Squad
+        </button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar Component (from Shared Components JSON) -->
+<!-- Active Destination Logic: Home is the active destination for this marketplace screen -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-space-xs bg-surface dark:bg-surface pb-safe shadow-[0_-4px_16px_-2px_rgba(230,0,122,0.06)]">
+<!-- Destination 1: Home (ACTIVE) -->
+<a aria-label="Home" class="flex flex-col items-center justify-center text-primary dark:text-primary-container font-bold hover:text-primary transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">spa</span>
+<span class="text-label-sm font-label-sm mt-0.5">Home</span>
+</a>
+<!-- Destination 2: Bookings (INACTIVE) -->
+<a aria-label="Bookings" class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[24px]">calendar_today</span>
+<span class="text-label-sm font-label-sm mt-0.5">Bookings</span>
+</a>
+<!-- Destination 3: Messages (INACTIVE) -->
+<a aria-label="Messages" class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90" href="#">
+<div class="relative">
+<span class="material-symbols-outlined text-[24px]">chat_bubble</span>
+<span class="absolute -top-1 -right-1 w-2 h-2 bg-primary-container rounded-full"></span>
+</div>
+<span class="text-label-sm font-label-sm mt-0.5">Messages</span>
+</a>
+<!-- Destination 4: Profile (INACTIVE) -->
+<a aria-label="Profile" class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="text-label-sm font-label-sm mt-0.5">Profile</span>
+</a>
+</nav>
+</body></html>

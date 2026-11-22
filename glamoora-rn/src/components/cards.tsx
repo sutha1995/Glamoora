@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { activeServicesOf, catOf, isFav, me, minPrice, profileOf, serviceOf, toggleFavourite } from '../db/core';
 import { C, GRADS, R } from '../theme';
 import { fmtRM, haversine } from '../utils';
@@ -143,7 +143,7 @@ export function PortfolioTile({ item, onPress }: { item: { grad: string; art: st
       >
         <Ionicons name={ART_ICON[item.art] || 'sparkles-outline'} size={52} color="rgba(255,255,255,0.92)" />
         {item.caption ? (
-          <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, backgroundColor: 'rgba(40,22,27,0.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+          <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, backgroundColor: 'rgba(31,26,29,0.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
             <Text style={{ color: C.white, fontSize: 10.5, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>
               {item.caption}
             </Text>

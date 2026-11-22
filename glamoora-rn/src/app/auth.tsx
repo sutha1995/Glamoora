@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { GlassView } from 'expo-glass-effect';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
@@ -36,12 +35,13 @@ export default function AuthScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <LinearGradient colors={[C.plum, C.brand700, C.brand600]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={hero}>
+          {/* Brand hero — flat brand pink so the logo's own field blends seamlessly */}
+          <View style={[hero, { backgroundColor: '#F9BCDB' }]}>
             <View style={heroGlowOne} />
             <View style={heroGlowTwo} />
             <View style={heroGlowThree} />
             <View style={logoFrame}>
-              <Image source={require('../../assets/images/logo-full.png')} resizeMode="contain" style={{ width: 220, height: 154 }} />
+              <Image source={require('../../assets/images/logo-full.png')} resizeMode="contain" style={{ width: 250, height: 250 }} />
             </View>
             {Platform.OS === 'ios' || Platform.OS === 'android' ? (
               <GlassView
@@ -50,16 +50,16 @@ export default function AuthScreen() {
                 colorScheme="light"
                 style={[taglinePill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
               >
-                <Ionicons name="sparkles" size={13} color={C.goldBg} />
+                <Ionicons name="sparkles" size={13} color={C.plum} />
                 <Text style={tagline}>Discover. Book. Glow.</Text>
               </GlassView>
             ) : (
               <View style={taglinePill}>
-                <Ionicons name="sparkles" size={13} color={C.goldBg} />
+                <Ionicons name="sparkles" size={13} color={C.plum} />
                 <Text style={tagline}>Discover. Book. Glow.</Text>
               </View>
             )}
-          </LinearGradient>
+          </View>
 
           <View style={sheet}>
             <View style={{ alignItems: 'center', marginBottom: 18 }}>
@@ -145,13 +145,13 @@ function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.gl
 }
 
 const lbl: TextStyle = { fontSize: 11, fontWeight: '800', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 13 };
-const hero: ViewStyle = { minHeight: 290, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 30 };
+const hero: ViewStyle = { minHeight: 330, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 30 };
 // Larger, richer glow orbs for the warm-glass hero
 const heroGlowOne: ViewStyle = { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(255,255,255,0.11)', top: -130, left: -110 };
-const heroGlowTwo: ViewStyle = { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,211,220,0.15)', bottom: -120, right: -50 };
-// Third orb — subtle warm rose at bottom-left for depth
-const heroGlowThree: ViewStyle = { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(200,154,165,0.12)', bottom: 10, left: -60 };
-const logoFrame: ViewStyle = { width: 236, height: 166, alignItems: 'center', justifyContent: 'center' };
+const heroGlowTwo: ViewStyle = { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.22)', bottom: -120, right: -50 };
+// Third orb — soft hot-pink for depth
+const heroGlowThree: ViewStyle = { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(230,0,122,0.10)', bottom: 10, left: -60 };
+const logoFrame: ViewStyle = { width: 250, height: 250, alignItems: 'center', justifyContent: 'center' };
 // Glass tagline pill — luminous border, strong blur background
 const taglinePill: ViewStyle = {
   flexDirection: 'row', alignItems: 'center', gap: 6,
@@ -160,7 +160,7 @@ const taglinePill: ViewStyle = {
   borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 4,
   boxShadow: '0 2px 12px rgba(255,255,255,0.10)',
 } as any;
-const tagline: TextStyle = { color: C.white, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '800' };
+const tagline: TextStyle = { color: C.plum, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '800' };
 // Glass-surfaced form sheet — elevated inner highlight
 const sheet: ViewStyle = {
   backgroundColor: GLASS.cardBg,
@@ -168,7 +168,7 @@ const sheet: ViewStyle = {
   borderTopLeftRadius: 32, borderTopRightRadius: 32,
   paddingHorizontal: 20, paddingTop: 26, minHeight: 440,
   borderWidth: 1, borderColor: GLASS.cardBorder,
-  boxShadow: '0 -2px 0 rgba(255,255,255,0.72) inset, 0 -12px 32px rgba(168,113,130,0.12)',
+  boxShadow: '0 -2px 0 rgba(255,255,255,0.72) inset, 0 -12px 32px rgba(185,0,97,0.12)',
 } as any;
 const sheetTitle: TextStyle = { fontSize: 25, fontWeight: '700', color: C.plum, fontFamily: 'serif' };
 const sheetSubtitle: TextStyle = { fontSize: 12.5, color: C.ink3, textAlign: 'center', marginTop: 5 };
@@ -176,7 +176,7 @@ const tabBar: ViewStyle = { flexDirection: 'row', backgroundColor: C.brand100, b
 const tabButton: ViewStyle = { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' };
 const tabButtonActive: ViewStyle = {
   backgroundColor: 'rgba(255,255,255,0.92)',
-  boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 3px 8px rgba(74,50,56,0.12)',
+  boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 3px 8px rgba(31,26,29,0.10)',
 } as any;
 // Glass-style input wrap: translucent with luminous border
 const inputWrap: ViewStyle = {
@@ -188,11 +188,11 @@ const inputWrap: ViewStyle = {
   boxShadow: '0 1px 0 rgba(255,255,255,0.90) inset',
 } as any;
 const input: TextStyle = { flex: 1, paddingVertical: 12, fontSize: 14.5, color: C.ink };
-// Primary CTA — deep plum with warm glow shadow
+// Primary CTA — hot pink with the wireframe glow (DESIGN.md §2.3)
 const primaryBtn: ViewStyle = {
-  backgroundColor: C.plum,
+  backgroundColor: C.act,
   borderRadius: 14, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18,
-  boxShadow: '0 1px 0 rgba(255,255,255,0.18) inset, 0 8px 22px rgba(74,50,56,0.28)',
+  boxShadow: '0 1px 0 rgba(255,255,255,0.25) inset, 0 8px 22px rgba(230,0,122,0.35)',
 } as any;
 const primaryText: TextStyle = { color: C.white, fontWeight: '800', fontSize: 14 };
 const arrow: TextStyle = { position: 'absolute', right: 16 };

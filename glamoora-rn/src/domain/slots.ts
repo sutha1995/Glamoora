@@ -94,6 +94,20 @@ export function clashes(
 }
 
 /**
+ * Travel-buffer hold range for an at-home booking (TDD §5).
+ *
+ * The customer sees an arrival window; the hold range is the conflict-
+ * prevention source of truth: the specialist's travel time is reserved on
+ * both sides of the execution window. Clamped at midnight.
+ */
+export function holdRange(start: string, end: string, bufferMinutes: number): TimeRange {
+  const b = Math.max(0, Math.round(bufferMinutes));
+  const s = Math.max(0, timeToMin(start) - b);
+  const e = timeToMin(end) + b;
+  return { start: minToTime(s), end: minToTime(e) };
+}
+
+/**
  * Write-time guard: would a new appointment at [start,end) collide with
  * appointments that still hold their slot?
  */

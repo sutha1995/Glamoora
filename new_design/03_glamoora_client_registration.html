@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora - Client Registration</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fff8f9",
+            "secondary-fixed": "#fbdaea",
+            "on-primary-fixed": "#3e001d",
+            "secondary-fixed-dim": "#ddbece",
+            "on-secondary-container": "#755b69",
+            "on-error": "#ffffff",
+            "on-primary-container": "#ffffff",
+            "tertiary-fixed": "#ffd9e2",
+            "on-surface-variant": "#5b3f47",
+            "primary-container": "#e6007a",
+            "tertiary": "#b90061",
+            "outline": "#8f6f77",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#fff8f9",
+            "on-background": "#1f1a1d",
+            "surface-variant": "#eae0e3",
+            "inverse-primary": "#ffb1c7",
+            "primary-fixed": "#ffd9e2",
+            "on-tertiary-fixed": "#3e001d",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#342f31",
+            "on-surface": "#1f1a1d",
+            "tertiary-container": "#df227a",
+            "error-container": "#ffdad6",
+            "secondary": "#705765",
+            "on-secondary-fixed-variant": "#57404d",
+            "surface": "#fff8f9",
+            "on-secondary-fixed": "#281621",
+            "surface-container-high": "#efe6e9",
+            "inverse-on-surface": "#f8eef1",
+            "surface-dim": "#e1d8db",
+            "surface-container-highest": "#eae0e3",
+            "surface-container": "#f5ebee",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "on-error-container": "#93000a",
+            "surface-container-low": "#fbf1f4",
+            "on-tertiary-container": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-tint": "#ba0061",
+            "secondary-container": "#f8d7e7",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "outline-variant": "#e3bdc6",
+            "primary-fixed-dim": "#ffb1c7",
+            "on-primary-fixed-variant": "#8e0049",
+            "primary": "#b90061",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin-lg": "2rem",
+            "gutter-sm": "0.75rem",
+            "margin": "1.25rem",
+            "gutter-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Playfair Display"],
+            "label-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Playfair Display"],
+            "headline-xl": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Luxury inner glow and highlights */
+    .btn-glam-primary {
+      background-color: #e6007a;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 8px 20px -4px rgba(230, 0, 122, 0.35);
+    }
+    .btn-glam-primary:active {
+      transform: scale(0.98);
+    }
+    .card-elevated {
+      background-color: #ffffff;
+      border: 1px solid #f8d7e7;
+      box-shadow: 0 4px 16px -2px rgba(230, 0, 122, 0.06);
+    }
+    /* Smooth focus rings */
+    .input-glam:focus {
+      outline: none;
+      border-color: #e6007a;
+      box-shadow: 0 0 0 3px rgba(230, 0, 122, 0.15);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen selection:bg-secondary-fixed selection:text-on-secondary-fixed flex justify-center">
+<!-- Mobile Screen Container (4-column mobile layout constrained to standard max mobile width) -->
+<div class="w-full max-w-md bg-background min-h-screen relative flex flex-col pb-12 shadow-2xl">
+<!-- 1. Dedicated Top Bar (Sub-page linear flow: Back, Logo Anchor, Sign In) -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-md px-margin py-space-sm flex items-center justify-between shadow-sm">
+<button aria-label="Go Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<!-- Centered Vintage Logo Anchor -->
+<div class="flex items-center gap-1.5">
+<span class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center text-primary shadow-xs">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">spa</span>
+</span>
+<span class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight">Glamoora</span>
+</div>
+<!-- Top Right Action -->
+<a class="font-label-md text-label-md text-primary font-bold hover:underline transition-all" href="#signin">
+        Sign In
+      </a>
+</header>
+<!-- Main Scrollable Form Body -->
+<main class="px-margin flex-1 flex flex-col pt-space-md">
+<!-- 2. Header Section -->
+<section class="mb-space-md">
+<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm uppercase mb-2">
+<span>✦ Luxury Doorstep Beauty</span>
+</div>
+<h1 class="font-headline-xl-mobile text-headline-xl-mobile text-on-background tracking-tight mb-1.5">
+          Create Your Glam Account
+        </h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          Luxury in-home beauty, custom curated for your doorstep.
+        </p>
+<!-- Welcome Incentive Badge -->
+<div class="mt-space-sm p-3 rounded-xl bg-surface-container-low border border-secondary-container flex items-start gap-2.5 shadow-sm">
+<span class="text-primary text-base select-none mt-0.5">✨</span>
+<p class="font-body-sm text-body-sm text-on-surface">
+<strong class="font-label-md text-primary font-bold">Get 20% OFF</strong> your first mobile appointment with code <span class="bg-secondary-fixed text-on-secondary-fixed font-mono px-1.5 py-0.5 rounded text-[11px] font-bold tracking-wider">FIRSTHOME20</span>
+</p>
+</div>
+</section>
+<!-- 3. Fast Registration Options -->
+<section class="space-y-space-xs mb-space-md">
+<!-- Apple Button -->
+<button class="w-full h-12 rounded-full bg-[#1A0914] text-white font-label-lg text-label-lg flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all shadow-sm" type="button">
+<svg class="w-4 h-4 fill-current" viewbox="0 0 24 24">
+<path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.93-2.85-.9.04-1.99.6-2.63 1.35-.57.65-1.07 1.72-.94 2.74 1 .08 2.02-.49 2.64-1.24z"></path>
+</svg>
+<span>Sign Up with Apple</span>
+</button>
+<!-- Google Button -->
+<button class="w-full h-12 rounded-full card-elevated text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2.5 hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+<svg class="w-4 h-4" viewbox="0 0 24 24">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+</svg>
+<span>Sign Up with Google</span>
+</button>
+<!-- Divider -->
+<div class="relative py-2 flex items-center justify-center">
+<div class="w-full border-t border-outline-variant/40"></div>
+<span class="absolute bg-background px-3 font-label-sm text-label-sm text-on-surface-variant font-medium">
+            or register with email
+          </span>
+</div>
+</section>
+<!-- Registration Form -->
+<form class="space-y-5" onsubmit="event.preventDefault();">
+<!-- 4. Personal Information Form Fields -->
+<div class="card-elevated rounded-2xl p-4 space-y-3.5">
+<div class="flex items-center gap-2 pb-1 border-b border-secondary-container">
+<span class="material-symbols-outlined text-primary text-[18px]">person</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Client Profile</h2>
+</div>
+<!-- Full Name -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="fullName">Full Name</label>
+<div class="relative">
+<input class="input-glam w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="fullName" placeholder="Cecilia Laurent" type="text" value="Cecilia Laurent"/>
+<span class="material-symbols-outlined absolute right-3.5 top-3.5 text-outline text-[18px]">badge</span>
+</div>
+</div>
+<!-- Email Address -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="email">Email Address</label>
+<div class="relative">
+<input class="input-glam w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="email" placeholder="cecilia.laurent@gmail.com" type="email" value="cecilia.laurent@gmail.com"/>
+<span class="material-symbols-outlined absolute right-3.5 top-3.5 text-outline text-[18px]">mail</span>
+</div>
+</div>
+<!-- Phone Number with Country Flag -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="font-label-md text-label-md text-on-surface-variant" for="phone">Phone Number</label>
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">sms</span> Live SMS Alerts
+              </span>
+</div>
+<div class="flex gap-2">
+<div class="flex items-center gap-1.5 h-12 px-3 rounded-xl bg-surface-container-low border border-secondary-container text-on-surface font-body-md text-body-md shrink-0">
+<span class="text-base">🇺🇸</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">+1</span>
+<span class="material-symbols-outlined text-[16px] text-outline">expand_more</span>
+</div>
+<input class="input-glam flex-1 h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="phone" placeholder="(415) 890-2341" type="tel" value="(415) 890-2341"/>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Needed for your traveling specialist's live arrival notifications.</p>
+</div>
+<!-- Create Password -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="password">Create Password</label>
+<div class="relative">
+<input class="input-glam w-full h-12 px-3.5 pr-11 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="password" type="password" value="VogueGlam2024!"/>
+<button aria-label="Toggle password visibility" class="absolute right-3 top-3.5 text-outline hover:text-primary" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+<!-- Strength Indicator -->
+<div class="mt-2 space-y-1">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Password Strength</span>
+<span class="text-primary font-bold">Strong</span>
+</div>
+<div class="grid grid-cols-4 gap-1.5 h-1.5">
+<div class="rounded-full bg-primary-container"></div>
+<div class="rounded-full bg-primary-container"></div>
+<div class="rounded-full bg-primary-container"></div>
+<div class="rounded-full bg-secondary-container"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. Service Location & Access Details -->
+<div class="card-elevated rounded-2xl p-4 space-y-3.5">
+<div class="flex items-center justify-between pb-1 border-b border-secondary-container">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">home_pin</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Service Address</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">In-Home Visit</span>
+</div>
+<!-- Default Home Address -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1" for="address">Default Home / Visit Address</label>
+<div class="relative">
+<input class="input-glam w-full h-12 pl-10 pr-3.5 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="address" placeholder="742 Evergreen Terrace, Apt 4B, San Francisco, CA" type="text" value="742 Evergreen Terrace, Apt 4B, San Francisco, CA"/>
+<span class="material-symbols-outlined absolute left-3 top-3.5 text-primary text-[20px]">location_on</span>
+</div>
+</div>
+<!-- Building Type Selector -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5">Building Type</label>
+<div class="grid grid-cols-3 gap-2">
+<label class="cursor-pointer">
+<input checked="" class="peer sr-only" name="building_type" type="radio"/>
+<div class="p-2.5 rounded-xl text-center border border-secondary-container bg-surface-container-low peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all">
+<span class="material-symbols-outlined block text-[20px] mb-0.5">apartment</span>
+<span class="font-label-sm text-label-sm block truncate">Apartment</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" name="building_type" type="radio"/>
+<div class="p-2.5 rounded-xl text-center border border-secondary-container bg-surface-container-low peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all">
+<span class="material-symbols-outlined block text-[20px] mb-0.5">cottage</span>
+<span class="font-label-sm text-label-sm block truncate">House</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" name="building_type" type="radio"/>
+<div class="p-2.5 rounded-xl text-center border border-secondary-container bg-surface-container-low peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all">
+<span class="material-symbols-outlined block text-[20px] mb-0.5">hotel</span>
+<span class="font-label-sm text-label-sm block truncate">Hotel / Suite</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Gate / Entry Notes -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="font-label-md text-label-md text-on-surface-variant" for="entryNotes">Gate / Entry Instructions</label>
+<span class="font-body-sm text-body-sm text-outline">Optional</span>
+</div>
+<input class="input-glam w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-secondary-container text-on-surface font-body-md text-body-md placeholder:text-outline-variant" id="entryNotes" placeholder="e.g., Gate Code #1044, Elevator on left" type="text" value="Gate Code #1044, Elevator on left, Ring Apt 4B"/>
+</div>
+</div>
+<!-- 6. Personalize Your Beauty Routine -->
+<div class="card-elevated rounded-2xl p-4 space-y-3.5">
+<div class="flex items-center gap-2 pb-1 border-b border-secondary-container">
+<span class="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Beauty Routine</h2>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant mb-2">Select your go-to services:</p>
+<div class="flex flex-wrap gap-2">
+<!-- Service Chips -->
+<label class="cursor-pointer">
+<input checked="" class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>Lash Extensions</span>
+<span class="text-xs">✦</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>Brow Lamination</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input checked="" class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>Nails &amp; Gel-X</span>
+<span class="text-xs">✦</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input checked="" class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>Makeup &amp; Bridal</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>Hair Styling</span>
+</div>
+</label>
+<label class="cursor-pointer">
+<input class="peer sr-only" type="checkbox"/>
+<div class="px-3 py-1.5 rounded-full border border-secondary-container bg-surface-container-low text-on-surface font-label-md text-label-md peer-checked:bg-primary-container peer-checked:text-white peer-checked:border-primary-container transition-all shadow-xs flex items-center gap-1.5">
+<span>At-Home Massage</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Pet In Home Toggle -->
+<div class="pt-2 border-t border-secondary-container">
+<label class="flex items-start gap-3 cursor-pointer select-none">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary-container border-2 border-primary-container focus:ring-primary-container" type="checkbox"/>
+<div>
+<span class="font-label-md text-label-md text-on-surface block font-bold">I have pets at home 🐾</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Notifies mobile specialists in advance for allergy &amp; setup preparation.</span>
+</div>
+</label>
+</div>
+</div>
+<!-- 7. Legal & Consent -->
+<div class="space-y-3 px-1">
+<!-- Terms Checkbox -->
+<label class="flex items-start gap-3 cursor-pointer select-none">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary-container border-2 border-primary-container focus:ring-primary-container" required="" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">
+              I agree to Glamoora's <a class="text-primary font-semibold underline" href="#terms">Client Terms of Service</a>, <a class="text-primary font-semibold underline" href="#safety">In-Home Safety Standards</a> &amp; <a class="text-primary font-semibold underline" href="#privacy">Privacy Policy</a>.
+            </span>
+</label>
+<!-- VIP Marketing Checkbox -->
+<label class="flex items-start gap-3 cursor-pointer select-none">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary-container border-2 border-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+              Send me VIP artist availability alerts &amp; exclusive doorstep promotions via SMS &amp; email.
+            </span>
+</label>
+</div>
+<!-- 8. Primary Action Button -->
+<div class="pt-2">
+<button class="btn-glam-primary w-full h-14 rounded-full text-white font-label-lg text-label-lg flex items-center justify-center gap-2 tracking-wide transition-all shadow-lg active:scale-95" type="submit">
+<span>Complete Registration &amp; Claim 20% Off</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</form>
+<!-- 9. Bottom Trust Footer -->
+<footer class="mt-8 pt-6 border-t border-outline-variant/30 text-center space-y-4">
+<!-- Trust Row -->
+<div class="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 text-on-surface-variant font-label-sm text-label-sm">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+            100% Verified Traveling Pros
+          </span>
+<span class="text-outline-variant">•</span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary">security</span>
+            Background Checked
+          </span>
+<span class="text-outline-variant">•</span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary">lock</span>
+            Secure In-App Payment
+          </span>
+</div>
+<!-- Pro Recruiter CTA -->
+<div class="p-3 rounded-xl bg-surface-container border border-secondary-container">
+<p class="font-body-sm text-body-sm text-on-surface">
+            Are you a licensed beauty professional?
+          </p>
+<a class="font-label-md text-label-md text-primary font-bold inline-flex items-center gap-1 hover:underline mt-0.5" href="#pro-apply">
+<span>Apply to become a Glamoora Pro</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</a>
+</div>
+<p class="font-label-sm text-label-sm text-outline pb-2">
+          © 2025 Glamoora Mobile Beauty Technologies Inc. All rights reserved.
+        </p>
+</footer>
+</main>
+</div>
+</body></html>

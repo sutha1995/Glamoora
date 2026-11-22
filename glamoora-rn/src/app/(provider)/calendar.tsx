@@ -19,7 +19,6 @@ export default function CalendarScreen() {
     const day = (d.getDay() + 6) % 7;
     d.setDate(d.getDate() - day + offset * 7);
     return d;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offset]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)), [monday]);
 

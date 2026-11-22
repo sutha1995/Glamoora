@@ -85,10 +85,7 @@ export function TopBar({
           </Pressable>
         ) : brand ? (
           <Pressable onPress={() => router.replace('/')}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Image source={require('../../assets/images/logo-mark.png')} resizeMode="contain" style={{ height: 30, width: 30 }} />
-              <Text style={{ fontFamily: 'serif', letterSpacing: 2.2, fontSize: 13.5, color: C.plum, fontWeight: '600' }}>GLAMOORA</Text>
-            </View>
+            <Image source={require('../../assets/images/logo-word.png')} resizeMode="contain" style={{ height: 30, width: 81 }} />
           </Pressable>
         ) : null}
         {title ? (

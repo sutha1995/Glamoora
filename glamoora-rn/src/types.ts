@@ -2,6 +2,12 @@ export type Role = 'customer' | 'provider' | 'admin';
 export type Verification = 'unverified' | 'pending' | 'verified' | 'suspended';
 export type BookingStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed' | 'no_show';
 export type LocationType = 'provider' | 'customer' | 'both';
+/**
+ * Identity documents accepted for specialist applications (PRD-03).
+ * Malaysian applicants upload MyKad (IC) front + back; non-Malaysians
+ * upload a single passport data page.
+ */
+export type IdDocType = 'ic' | 'passport';
 
 export interface User {
   id: string;
@@ -61,6 +67,21 @@ export interface PortfolioItem {
   caption: string;
 }
 
+/**
+ * Restricted identity evidence (PRD-03, PRD §7). Stored outside
+ * `ProviderProfile` so public profile objects never carry identity images.
+ * `front`/`back` are image data URIs; demo seed data uses placeholder tokens.
+ */
+export interface IdDoc {
+  providerId: string;
+  type: IdDocType;
+  /** IC front, or the single passport page. */
+  front: string;
+  /** IC back only — passports must not carry one. */
+  back: string | null;
+  submittedAt: number;
+}
+
 export interface Availability {
   id: string;
   providerId: string;
@@ -106,6 +127,13 @@ export interface Booking {
   payment: string;
   /** Mock payment state machine (PRD Phase 14): unpaid -> mock_paid -> refunded. */
   paymentStatus: PaymentStatus;
+  /**
+   * Travel-buffer hold range for at-home bookings (TDD §5): the specialist's
+   * travel time is reserved around the execution window. Null for studio
+   * bookings, where they mirror `start`/`end`.
+   */
+  holdStart?: string | null;
+  holdEnd?: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -136,6 +164,97 @@ export interface Notif {
   createdAt: number;
 }
 
+/* ================= v2 at-home marketplace (TDD §3) ================= */
+
+/** Specialist application lifecycle (PRD-04). */
+export type ApplicationStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'changes_requested' | 'rejected';
+
+export interface SpecialistApplication {
+  id: string;
+  providerId: string;
+  status: ApplicationStatus;
+  submittedAt: number | null;
+  reviewedAt: number | null;
+  reviewerId: string | null;
+  decisionReason: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type CredentialReviewStatus = 'pending' | 'approved' | 'rejected';
+
+/** Restricted evidence metadata (ARD-PRO-02). Raw files stay in private storage. */
+export interface CredentialEvidence {
+  id: string;
+  applicationId: string;
+  type: string;
+  issuingAuthority: string;
+  referenceNumber: string;
+  expiresAt: string | null;
+  storageRef: string;
+  reviewStatus: CredentialReviewStatus;
+  reviewedAt: number | null;
+  createdAt: number;
+}
+
+/** Travel readiness for mobile services (ARD-TRAVEL-01). */
+export interface SurchargePolicy {
+  freeKm: number;
+  perKmRate: number;
+}
+
+export interface TravelProfile {
+  providerId: string;
+  mobileEnabled: boolean;
+  radiusKm: number;
+  coverageAreas: string[];
+  travelBufferMinutes: number;
+  minimumLeadMinutes: number;
+  surchargePolicy: SurchargePolicy | null;
+}
+
+/** Customer service address (ARD-CUST-01/03). Private to the customer. */
+export interface CustomerAddress {
+  id: string;
+  customerId: string;
+  label: string;
+  addressLine: string;
+  lat: number;
+  lng: number;
+  instructions: string;
+  isDefault: boolean;
+  createdAt: number;
+}
+
+export interface PrepItem {
+  id: string;
+  label: string;
+  hint: string;
+  /** Customer-controlled; never changes booking state (PRD-12). */
+  done: boolean;
+}
+
+/** Immutable per-booking record for an at-home appointment (ARD-BOOK-01). */
+export interface HomeVisit {
+  bookingId: string;
+  addressSnapshot: Omit<CustomerAddress, 'id' | 'customerId' | 'isDefault' | 'createdAt'> & { customerId: string };
+  arrivalStart: string | null;
+  arrivalEnd: string | null;
+  preparationChecklist: PrepItem[];
+}
+
+export type VisitEventType = 'kit_packed' | 'on_the_way' | 'arrived' | 'in_service' | 'complete';
+
+/** Provider-authored, append-only visit progress (PRD-11). */
+export interface VisitEvent {
+  id: string;
+  bookingId: string;
+  type: VisitEventType;
+  note: string;
+  actorId: string;
+  occurredAt: number;
+}
+
 /* ================= analytics (PRD §16) ================= */
 export type AnalyticsEventName =
   /* customer */
@@ -147,6 +266,10 @@ export type AnalyticsEventName =
   | 'availability_created' | 'booking_received' | 'booking_accepted' | 'booking_rejected'
   /* moderation */
   | 'report_filed' | 'report_resolved'
+  | 'id_doc_saved'
+  /* v2 at-home marketplace */
+  | 'address_saved' | 'application_submitted' | 'application_reviewed'
+  | 'travel_profile_updated' | 'visit_event'
   /* ai */
   | 'ai_search' | 'ai_assistant';
 
@@ -221,6 +344,15 @@ export interface DB {
   reports: Report[];
   conversations: Conversation[];
   messages: Message[];
+  /** Restricted evidence, keyed by provider id — owner/admin read only. */
+  idDocs: Record<string, IdDoc>;
+  /* v2 at-home marketplace (TDD §3) */
+  applications: SpecialistApplication[];
+  credentials: CredentialEvidence[];
+  travelProfiles: TravelProfile[];
+  customerAddresses: CustomerAddress[];
+  visits: HomeVisit[];
+  visitEvents: VisitEvent[];
 }
 
 export interface Area {

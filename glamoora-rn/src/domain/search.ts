@@ -98,7 +98,8 @@ export function countOpenSlots(
     .map((b) => ({ s: timeToMin(b.start.slice(11, 16)), e: timeToMin(b.end.slice(11, 16)) }));
   const busy = db.bookings
     .filter((b) => b.providerId === providerId && b.date === dateISO && holdsSlot(b.status) && b.start && b.end)
-    .map((b) => ({ s: timeToMin(b.start!), e: timeToMin(b.end!) }));
+    // At-home bookings hold their travel buffer too (TDD §5).
+    .map((b) => ({ s: timeToMin(b.holdStart || b.start!), e: timeToMin(b.holdEnd || b.end!) }));
 
   const s0 = timeToMin(win.start);
   const e0 = timeToMin(win.end);
@@ -199,10 +200,14 @@ export function searchProviders(db: DB, filters: SearchFilters, center: SearchCe
     if (filters.maxDist && dist > filters.maxDist) return;
 
     /* ---- service type ---- */
+    // Mobile eligibility is real data: a studio only "comes to you" when it
+    // offers a customer-location service AND its travel profile is switched
+    // on (ARD-DISC-01, PRD-07).
+    const travel = db.travelProfiles.find((t) => t.providerId === p.id);
     if (filters.type === 'provider' && !active.some((s) => s.locationType !== 'customer')) return;
-    if (filters.type === 'customer' && !active.some((s) => s.locationType !== 'provider')) return;
+    if (filters.type === 'customer' && !(active.some((s) => s.locationType !== 'provider') && travel?.mobileEnabled)) return;
     const mobile = active.filter((s) => s.locationType !== 'provider');
-    if (filters.comesToYou && !mobile.length) return;
+    if (filters.comesToYou && !(mobile.length && travel?.mobileEnabled)) return;
 
     /* ---- availability ---- */
     const window = { from: filters.timeFrom, to: filters.timeTo };

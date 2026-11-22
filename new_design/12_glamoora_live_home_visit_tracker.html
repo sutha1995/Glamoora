@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora - Live Appointment Tracking</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ddbece",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "surface": "#fff8f9",
+            "on-surface-variant": "#5b3f47",
+            "surface-container-low": "#fbf1f4",
+            "tertiary": "#b90061",
+            "background": "#fff8f9",
+            "secondary": "#705765",
+            "on-tertiary-container": "#ffffff",
+            "on-secondary-fixed-variant": "#57404d",
+            "primary-container": "#e6007a",
+            "surface-dim": "#e1d8db",
+            "tertiary-container": "#df227a",
+            "on-tertiary-fixed": "#3e001d",
+            "outline-variant": "#e3bdc6",
+            "primary": "#b90061",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#8e0049",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#755b69",
+            "on-surface": "#1f1a1d",
+            "secondary-fixed": "#fbdaea",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "on-secondary-fixed": "#281621",
+            "surface-tint": "#ba0061",
+            "outline": "#8f6f77",
+            "on-background": "#1f1a1d",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#eae0e3",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#eae0e3",
+            "error": "#ba1a1a",
+            "on-primary-container": "#ffffff",
+            "surface-container": "#f5ebee",
+            "inverse-primary": "#ffb1c7",
+            "on-primary-fixed": "#3e001d",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "surface-container-high": "#efe6e9",
+            "primary-fixed": "#ffd9e2",
+            "tertiary-fixed": "#ffd9e2",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#342f31",
+            "surface-bright": "#fff8f9",
+            "primary-fixed-dim": "#ffb1c7",
+            "secondary-container": "#f8d7e7",
+            "inverse-on-surface": "#f8eef1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "margin-lg": "2rem",
+            "gutter-sm": "0.75rem",
+            "gutter-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-xl": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "headline-md": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(230, 0, 122, 0.5); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(230, 0, 122, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(230, 0, 122, 0); }
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased font-body-md min-h-screen selection:bg-secondary-container selection:text-primary">
+<!-- Responsive Max Width Container (Mobile First Layout) -->
+<div class="max-w-md mx-auto min-h-screen flex flex-col bg-surface shadow-2xl relative pb-28">
+<!-- Top App Bar Navigation Shell -->
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md px-margin py-space-sm flex justify-between items-center shadow-sm">
+<button aria-label="Back to appointments" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container text-on-surface hover:text-primary active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex flex-col items-center">
+<span class="font-headline-sm text-headline-sm text-primary font-bold tracking-tight">Glamoora</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Booking #GLAM-8921</span>
+</div>
+<button aria-label="Customer Support" class="w-10 h-10 rounded-full flex items-center justify-center bg-secondary-container text-primary hover:bg-primary-container hover:text-on-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-margin pt-space-sm space-y-space-md">
+<!-- Status Hero Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-md shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] relative overflow-hidden">
+<div class="absolute -right-10 -top-10 w-32 h-32 bg-primary-fixed/30 rounded-full blur-2xl pointer-events-none"></div>
+<!-- Live Pulse Pill -->
+<div class="flex items-center justify-between mb-space-sm">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary-container text-primary font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-primary-container custom-pulse-ring"></span>
+<span>PRO ON WHEELS IS EN ROUTE</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-0.5 rounded-full">Live GPS</span>
+</div>
+<!-- ETA Countdown Banner -->
+<div class="my-space-xs">
+<p class="font-body-sm text-body-sm text-on-surface-variant font-medium">Estimated Arrival</p>
+<div class="flex items-baseline gap-2">
+<h1 class="font-headline-xl-mobile text-headline-xl-mobile text-primary font-bold tracking-tight">Arriving in 14 mins</h1>
+<span class="font-label-md text-label-md text-secondary font-semibold">(2:56 PM)</span>
+</div>
+</div>
+<!-- Progress Stepper -->
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/30">
+<div class="grid grid-cols-5 gap-1 items-center text-center">
+<!-- Step 1 -->
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center text-[12px] font-bold shadow-sm">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<span class="font-label-sm text-[9px] text-on-surface font-semibold mt-1">Confirmed</span>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center text-[12px] font-bold shadow-sm">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<span class="font-label-sm text-[9px] text-on-surface font-semibold mt-1">Kit Packed</span>
+</div>
+<!-- Step 3 (Active) -->
+<div class="flex flex-col items-center relative">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center ring-4 ring-secondary-container text-[12px] font-bold shadow-md">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+</div>
+<span class="font-label-sm text-[9px] text-primary font-bold mt-1">On The Way</span>
+</div>
+<!-- Step 4 -->
+<div class="flex flex-col items-center opacity-45">
+<div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center text-[12px] font-medium">
+                4
+              </div>
+<span class="font-label-sm text-[9px] text-on-surface-variant mt-1">In-Service</span>
+</div>
+<!-- Step 5 -->
+<div class="flex flex-col items-center opacity-45">
+<div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center text-[12px] font-medium">
+                5
+              </div>
+<span class="font-label-sm text-[9px] text-on-surface-variant mt-1">Complete</span>
+</div>
+</div>
+<!-- Track bar simulation -->
+<div class="w-full bg-surface-container h-1.5 rounded-full mt-3 overflow-hidden">
+<div class="bg-primary-container h-full w-[58%] rounded-full transition-all duration-700 ease-out"></div>
+</div>
+</div>
+</section>
+<!-- Map & Route Simulation Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl overflow-hidden shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)]">
+<!-- Visual Styled Map Simulation -->
+<div class="relative h-48 w-full bg-surface-container-low overflow-hidden">
+<!-- Stylized road grids and paths -->
+<svg class="absolute inset-0 w-full h-full opacity-60" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="mapGlow" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#f8d7e7"></stop>
+<stop offset="100%" stop-color="#fff8f9"></stop>
+</lineargradient>
+</defs>
+<rect fill="url(#mapGlow)" height="100%" width="100%"></rect>
+<!-- City blocks -->
+<rect fill="#ffffff" height="60" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="70" x="20" y="20"></rect>
+<rect fill="#ffffff" height="70" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="130" x="110" y="15"></rect>
+<rect fill="#ffffff" height="60" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="140" x="260" y="25"></rect>
+<rect fill="#ffffff" height="70" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="120" x="30" y="105"></rect>
+<rect fill="#ffffff" height="65" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="90" x="170" y="110"></rect>
+<rect fill="#ffffff" height="70" rx="8" stroke="#e3bdc6" stroke-width="1.5" width="120" x="280" y="105"></rect>
+<!-- Road trajectory line -->
+<path class="opacity-90" d="M 60 95 C 130 95, 150 140, 220 100 S 320 80, 340 120" fill="none" stroke="#e6007a" stroke-dasharray="6 4" stroke-linecap="round" stroke-width="4"></path>
+</svg>
+<!-- Customer Destination Pin -->
+<div class="absolute right-12 bottom-9 flex flex-col items-center">
+<span class="px-2 py-0.5 rounded-full bg-inverse-surface text-inverse-on-surface font-label-sm text-[10px] shadow-md mb-1">Your Suite</span>
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg border-2 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]">home</span>
+</div>
+</div>
+<!-- Specialist Vehicle Pin with Pink Ambient Glow -->
+<div class="absolute left-24 top-14 flex flex-col items-center">
+<div class="relative">
+<span class="absolute -inset-2 rounded-full bg-primary-container/30 blur-sm"></span>
+<div class="relative w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-lg border-2 border-white">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+</div>
+<span class="mt-1 px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary font-label-sm text-[10px] font-bold border border-outline-variant shadow-sm">
+              2.1 mi away
+            </span>
+</div>
+<!-- Map control floating pill -->
+<div class="absolute top-3 right-3 bg-surface-container-lowest/90 backdrop-blur-sm border border-outline-variant/60 rounded-full px-2.5 py-1 flex items-center gap-1 shadow-sm text-on-surface">
+<span class="material-symbols-outlined text-primary text-[14px]">navigation</span>
+<span class="font-label-sm text-label-sm font-semibold">Live Feed</span>
+</div>
+</div>
+<!-- Vehicle Details Ribbon -->
+<div class="p-space-sm bg-surface-container-low flex items-center justify-between border-t border-outline-variant/40">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">garage</span>
+</div>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface">Elena is driving a White Honda Civic</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant font-medium">Plate: <span class="tracking-widest font-bold text-on-surface">7GLAM92</span> • Lash Suite Mobile Unit</p>
+</div>
+</div>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>
+</div>
+</section>
+<!-- Specialist Mini Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-md shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)]">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-14 h-14 rounded-full object-cover border-2 border-primary-container shadow-sm" data-alt="Close up portrait photograph of Elena Rostova, a glamorous certified master lash technician smiling warmly with polished makeup, soft studio lighting, blush pink background, chic modern beauty salon aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6pWQZdX44DyXv_YpIWhAVcA32k3YkWqe2GgYhzlEhuWpAQq6YNA79Z-K3QGJKAGu_BCcPIv709SkD9pDKDV2qVyPjvpnGoZ8hz1uoXWBOlVnETaTuERsnvf779J-nAQADgVWZtlMx1YS5DooIMZMpd980d58l6-6tZMbws_YA_8350ZOn8duX_I1gkh8maE_Q_z44hdm4cZGLAbpqKcz8R1-FxBaYAJfLqmPd_PKE"/>
+<div class="absolute -bottom-1 -right-1 bg-primary text-on-primary w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shadow-sm" title="Certified Specialist">
+                ✦
+              </div>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Elena Rostova</h3>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-primary font-label-sm text-[10px] font-bold">Top Pro</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-amber-500 fill-1" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-bold text-on-surface">4.98</span>
+<span class="text-secondary">(312 appointments)</span>
+</p>
+</div>
+</div>
+</div>
+<!-- Quick Interaction Actions -->
+<div class="grid grid-cols-3 gap-2 mt-space-md pt-space-sm border-t border-outline-variant/30">
+<button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-surface-container text-primary font-label-md text-label-md font-semibold hover:bg-secondary-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span>Call Pro</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-primary-container text-on-primary font-label-md text-label-md font-bold shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">chat_bubble</span>
+<span>Message</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-full bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-secondary-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">share</span>
+<span>Share ETA</span>
+</button>
+</div>
+</section>
+<!-- Home Prep Checklist for Client -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-md shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)]">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[22px]">checklist_rtl</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Client Prep Checklist</h2>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold bg-secondary-container px-2 py-0.5 rounded-full">2 of 3 Ready</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Help your specialist set up effortlessly upon arrival:</p>
+<ul class="space-y-2.5">
+<!-- Item 1: Checked -->
+<li class="flex items-start gap-3 p-2.5 rounded-lg bg-surface-container-low transition-colors">
+<div class="w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</div>
+<div class="flex-1">
+<p class="font-body-md text-body-md text-on-surface font-medium line-through opacity-70">Clear a 6x4 ft area for portable beauty table</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Bedrooms, living rooms, or private studios work best.</p>
+</div>
+</li>
+<!-- Item 2: Checked -->
+<li class="flex items-start gap-3 p-2.5 rounded-lg bg-surface-container-low transition-colors">
+<div class="w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</div>
+<div class="flex-1">
+<p class="font-body-md text-body-md text-on-surface font-medium line-through opacity-70">Ensure 1 standard electrical outlet is accessible</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Required for ring lighting and sanitizing tools.</p>
+</div>
+</li>
+<!-- Item 3: Pending -->
+<li class="flex items-start gap-3 p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/60 transition-colors">
+<div class="w-5 h-5 rounded-full border-2 border-primary-container flex items-center justify-center mt-0.5 flex-shrink-0">
+</div>
+<div class="flex-1">
+<p class="font-body-md text-body-md text-on-surface font-bold">Pets secured or comfortable</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Keep lashes and delicate glues free from dander &amp; movement.</p>
+</div>
+</li>
+</ul>
+</section>
+<!-- Booking Summary Details Bento Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-md shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Appointment Details</h2>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div class="bg-surface-container-low p-3 rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Service</span>
+<p class="font-body-md text-body-md text-on-surface font-bold mt-0.5">Glam Mega Volume Full Set</p>
+<span class="font-label-sm text-label-sm text-primary font-semibold">120 Minutes</span>
+</div>
+<div class="bg-surface-container-low p-3 rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Scheduled Window</span>
+<p class="font-body-md text-body-md text-on-surface font-bold mt-0.5">Today, 3:00 PM</p>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Arrival by 2:56 PM</span>
+</div>
+</div>
+<div class="flex items-center justify-between p-3 rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">credit_card</span>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface">Total Paid</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Charged via Apple Pay</p>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">$115.00</span>
+</div>
+</section>
+<!-- Auxiliary Concierge & Management Actions -->
+<div class="flex flex-col items-center gap-3 pt-space-xs pb-space-sm text-center">
+<button class="w-full py-3.5 px-space-md rounded-full bg-inverse-surface text-inverse-on-surface font-label-lg text-label-lg font-bold shadow-md hover:bg-black active:scale-98 transition-all flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">support_agent</span>
+<span>Contact Glamoora Concierge</span>
+</button>
+<button class="text-tertiary hover:text-primary font-label-md text-label-md font-bold underline underline-offset-4 active:scale-95 transition-all" type="button">
+          Cancel / Reschedule Booking
+        </button>
+</div>
+</main>
+<!-- BottomNavBar Shared Component -->
+<!-- Destination count: 4, Labels: Home, Bookings, Messages, Profile. Context: Active is 'Bookings' -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-space-xs bg-surface dark:bg-surface pb-safe shadow-[0_-4px_16px_-2px_rgba(230,0,122,0.06)] border-t-0">
+<div class="max-w-md w-full mx-auto flex justify-around items-center">
+<!-- Home -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform" href="#home">
+<span class="material-symbols-outlined text-[22px]">spa</span>
+<span class="font-label-sm text-label-sm mt-0.5">Home</span>
+</a>
+<!-- Bookings (ACTIVE DESTINATION) -->
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary-container font-bold hover:text-primary transition-colors duration-150 active:scale-90 transition-transform" href="#bookings">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">calendar_today</span>
+<span class="font-label-sm text-label-sm mt-0.5">Bookings</span>
+</a>
+<!-- Messages -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform" href="#messages">
+<span class="material-symbols-outlined text-[22px]">chat_bubble</span>
+<span class="font-label-sm text-label-sm mt-0.5">Messages</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform" href="#profile">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="font-label-sm text-label-sm mt-0.5">Profile</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

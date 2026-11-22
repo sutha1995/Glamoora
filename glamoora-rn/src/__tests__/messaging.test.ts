@@ -122,6 +122,10 @@ export async function moderationTests(): Promise<void> {
 
   mod.it('never auto-grants the verified badge on request', () => {
     const p = db.profiles.find((x) => x.verification === 'unverified' && x.bio.length > 20)!;
+    // Identity evidence (PRD-03) is now part of a complete application.
+    repo.setSession(p.userId);
+    const doc = repo.saveIdentityDoc(p.id, 'ic', 'demo-front', 'demo-back');
+    assert(!doc.err, `owner can submit an IC: ${doc.err}`);
     const res = repo.requestVerification(p.id);
     assert(!res.err, `a complete studio should be able to ask: ${res.err}`);
     assertEq(repo.profileOf(p.id)!.verification, 'pending', 'goes to the queue, not to verified');

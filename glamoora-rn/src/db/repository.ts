@@ -20,10 +20,16 @@ import type {
   BookingStatus,
   Category,
   Conversation,
+  CustomerAddress,
+  CredentialEvidence,
   DB,
+  HomeVisit,
+  IdDoc,
+  IdDocType,
   Message,
   PaymentStatus,
   PortfolioItem,
+  PrepItem,
   ProviderProfile,
   Report,
   ReportStatus,
@@ -31,8 +37,14 @@ import type {
   Review,
   Role,
   Service,
+  SpecialistApplication,
+  ApplicationStatus,
+  SurchargePolicy,
+  TravelProfile,
   User,
   Verification,
+  VisitEvent,
+  VisitEventType,
 } from '../types';
 import type { Window } from '../domain/slots';
 
@@ -70,6 +82,56 @@ export interface NewReportInput {
 }
 
 export type ReportAction = 'none' | 'remove_content' | 'suspend_provider' | 'reinstate_provider';
+
+export interface NewAddressInput {
+  label: string;
+  addressLine: string;
+  lat: number;
+  lng: number;
+  instructions: string;
+}
+
+export interface NewCredentialInput {
+  type: string;
+  issuingAuthority: string;
+  referenceNumber: string;
+  expiresAt: string | null;
+  storageRef: string;
+}
+
+export interface NewTravelInput {
+  mobileEnabled?: boolean;
+  radiusKm?: number;
+  coverageAreas?: string[];
+  travelBufferMinutes?: number;
+  minimumLeadMinutes?: number;
+  surchargePolicy?: SurchargePolicy | null;
+}
+
+export interface NewHomeVisitInput {
+  customerId: string;
+  serviceId: string;
+  date: string;
+  start: string;
+  addressId: string;
+  notes: string;
+}
+
+export interface ApplicationReviewInput {
+  applicationId: string;
+  decision: ApplicationStatus;
+  reason: string;
+}
+
+export interface NewVisitEventInput {
+  type: VisitEventType;
+  note: string;
+}
+
+export interface NewPrepItemInput {
+  label: string;
+  hint: string;
+}
 
 export interface Repository {
   /* ---------------- lifecycle ---------------- */
@@ -121,6 +183,8 @@ export interface Repository {
   toggleFavourite(customerId: string, providerId: string): boolean;
 
   /* ---------------- provider catalogue (PRD Phase 4) ---------------- */
+  /** Owner-only edit of the studio's own profile (PRD-05). */
+  updateProfile(providerId: string, patch: Partial<Pick<ProviderProfile, 'displayName' | 'bio' | 'phone' | 'categoryIds'>>): void;
   upsertService(svc: Partial<Service> & { providerId: string }): void;
   deleteService(id: string): void;
   setServiceActive(id: string, active: boolean): void;
@@ -141,6 +205,55 @@ export interface Repository {
    * is only ever granted by an admin.
    */
   requestVerification(providerId: string): Ok<never>;
+
+  /* ---------------- identity documents (PRD-03, PRD §7) ---------------- */
+  /**
+   * Save identity evidence: IC front + back (two images) or a single passport
+   * page. Owner-only write; passports must not carry a back page.
+   */
+  saveIdentityDoc(providerId: string, type: IdDocType, front: string, back?: string | null): Ok<never>;
+  removeIdentityDoc(providerId: string): void;
+  /**
+   * Restricted read (PRD §7): identity images are visible only to the
+   * applicant and reviewing admins — never to customers.
+   */
+  identityDoc(providerId: string): IdDoc | undefined;
+
+  /* ---------------- v2 at-home marketplace (TDD §4) ---------------- */
+  /** Customer service addresses (ARD-CUST-01/03). Owner-only writes. */
+  saveCustomerAddress(customerId: string, input: NewAddressInput): Ok<CustomerAddress>;
+  /** Restricted list: the owner (or an admin) only. */
+  listCustomerAddresses(customerId: string): CustomerAddress[];
+
+  /** Application state machine (PRD-04): draft -> submitted -> decision. */
+  saveApplicationDraft(providerId: string): Ok<SpecialistApplication>;
+  submitApplication(applicationId: string): Ok<SpecialistApplication>;
+  /** Admin-only review action; records reviewer, reason and timestamp. */
+  reviewApplication(input: ApplicationReviewInput): Ok<SpecialistApplication>;
+  /** Latest application for a provider (all statuses). */
+  getApplication(providerId: string): SpecialistApplication | undefined;
+
+  /** Restricted credential evidence (ARD-PRO-02). */
+  saveCredentialEvidence(providerId: string, input: NewCredentialInput): Ok<CredentialEvidence>;
+  listCredentialEvidence(applicationId: string): CredentialEvidence[];
+
+  /** Travel readiness (ARD-TRAVEL-01/04). Owner-only writes. */
+  saveTravelProfile(providerId: string, input: NewTravelInput): Ok<TravelProfile>;
+  getTravelProfile(providerId: string): TravelProfile | undefined;
+
+  /** Travel-buffer-aware at-home booking (TDD §5, ARD-BOOK-01/03). */
+  createHomeVisitBooking(input: NewHomeVisitInput): Ok<Booking>;
+  /** Participants + admin only; address snapshot stays restricted. */
+  homeVisit(bookingId: string): HomeVisit | undefined;
+
+  /** Provider-authored append-only visit events (PRD-11). */
+  appendVisitEvent(bookingId: string, input: NewVisitEventInput): Ok<VisitEvent>;
+  listVisitEvents(bookingId: string): VisitEvent[];
+
+  /** Provider defines prep items on a confirmed at-home booking (PRD-12). */
+  savePreparationItems(bookingId: string, items: NewPrepItemInput[]): Ok<never>;
+  /** Customer-controlled completion; never changes booking state (PRD-12). */
+  togglePreparationItem(bookingId: string, itemId: string): Ok<PrepItem>;
 
   /* ---------------- admin (PRD Phase 15) ---------------- */
   setCategoryActive(id: string, active: boolean): void;

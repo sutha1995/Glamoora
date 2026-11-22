@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora Pro - Specialist Application Approved</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration verbatim from Design System -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#b90061",
+            "tertiary": "#b90061",
+            "on-primary-fixed-variant": "#8e0049",
+            "surface-dim": "#e1d8db",
+            "outline-variant": "#e3bdc6",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "secondary-fixed-dim": "#ddbece",
+            "secondary": "#705765",
+            "on-surface-variant": "#5b3f47",
+            "error": "#ba1a1a",
+            "on-primary-fixed": "#3e001d",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#ffb1c7",
+            "surface-container-low": "#fbf1f4",
+            "on-secondary": "#ffffff",
+            "background": "#fff8f9",
+            "surface-variant": "#eae0e3",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "surface-tint": "#ba0061",
+            "inverse-primary": "#ffb1c7",
+            "tertiary-fixed": "#ffd9e2",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#eae0e3",
+            "on-error": "#ffffff",
+            "primary-fixed": "#ffd9e2",
+            "on-surface": "#1f1a1d",
+            "on-background": "#1f1a1d",
+            "on-secondary-fixed-variant": "#57404d",
+            "secondary-fixed": "#fbdaea",
+            "secondary-container": "#f8d7e7",
+            "surface": "#fff8f9",
+            "inverse-on-surface": "#f8eef1",
+            "outline": "#8f6f77",
+            "inverse-surface": "#342f31",
+            "surface-container-high": "#efe6e9",
+            "surface-bright": "#fff8f9",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#f5ebee",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed": "#281621",
+            "on-primary-container": "#ffffff",
+            "tertiary-container": "#df227a",
+            "on-secondary-container": "#755b69",
+            "primary-container": "#e6007a",
+            "on-tertiary-fixed": "#3e001d",
+            "on-tertiary-container": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter-lg": "1.5rem",
+            "margin-lg": "2rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.25rem",
+            "gutter-sm": "0.75rem",
+            "space-xl": "2.5rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Playfair Display"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Playfair Display"],
+            "headline-sm": ["Playfair Display"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Playfair Display"],
+            "headline-xl": ["Playfair Display"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    
+    .gold-foil {
+      background: linear-gradient(135deg, #FFF1D0 0%, #F5CE7A 45%, #E2A63B 75%, #FBF0D9 100%);
+    }
+
+    .hologram-shimmer {
+      background: linear-gradient(135deg, rgba(255,255,255,0.8) 0%, rgba(255,177,199,0.3) 30%, rgba(230,0,122,0.15) 60%, rgba(255,255,255,0.7) 100%);
+    }
+
+    .sparkle-pulse {
+      animation: sparkle 2.4s ease-in-out infinite;
+    }
+
+    @keyframes sparkle {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen pb-space-xl selection:bg-primary-container selection:text-white">
+<!-- Top Navigation Shell (App Header for Approval Screen) -->
+<header class="sticky top-0 z-40 w-full bg-surface/95 backdrop-blur-md px-margin py-space-sm shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<img alt="Glamoora Wordmark" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUHulb0JMjl4g2JdbCEGE3LxB6W452Lb18d_RHPu29YwMWi1BM5CpRxrM5hKbe9rUN2N3aw22O7GmOA8-MN9n30A04xHk_8MT4iP8ukTnR4TD_QfIOnzH1Gr95uV2mWWG9L6irwh1WwZBlz9NZ96YlE0ACBM-vuBDJaYkal6KsbJ8GQcHZC_FUugS0FQrJJRWRA29O6FJeZ2LmaH4S79al1SczFqnp271Crmg9cZVRb65iOoylBxwAtg"/>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-fixed text-primary text-label-sm font-label-sm border border-outline-variant/50">PRO</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/40 text-on-surface text-label-sm font-label-sm">
+<span class="text-primary text-sm">✦</span>
+<span>VERIFIED PRO SPECIALIST</span>
+</div>
+<button aria-label="Support &amp; Help" class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</header>
+<main class="max-w-xl mx-auto px-margin pt-space-md space-y-space-lg">
+<!-- Celebratory Status Badge Mobile Header -->
+<div class="flex items-center justify-between sm:hidden">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/80 border border-outline-variant/60 text-on-primary-fixed text-label-sm font-label-sm shadow-sm">
+<span class="text-primary text-sm sparkle-pulse">✦</span>
+<span class="tracking-wider">VERIFIED PRO SPECIALIST</span>
+</div>
+<span class="text-label-sm font-label-sm text-secondary">APP ID: #AP-8849-OK</span>
+</div>
+<!-- Hero Congratulatory Title -->
+<section class="text-center space-y-space-xs pt-space-xs">
+<div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary-fixed text-primary mb- space-xs ring-4 ring-primary/10 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.18)]">
+<span class="material-symbols-outlined text-[30px]" data-icon="verified" data-weight="fill" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<h1 class="font-headline-xl-mobile md:font-headline-xl text-headline-xl-mobile md:text-headline-xl text-on-surface tracking-tight leading-tight">
+        Welcome to the <span class="italic text-primary font-bold">Glamoora Pro</span> Network!
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto pt-1 leading-relaxed">
+        Congratulations, <strong class="text-on-surface font-semibold">Elena</strong>! Your license and mobile studio suite have passed board verification. You are officially ready to receive private client bookings.
+      </p>
+</section>
+<!-- Digital Luxury Pro Credential / ID Card -->
+<section class="relative">
+<!-- Glow effect -->
+<div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-primary-container/20 via-tertiary-fixed/30 to-primary/15 blur-lg opacity-80 pointer-events-none"></div>
+<div class="relative bg-surface-container-lowest border border-outline-variant/80 rounded-2xl p-space-md sm:p-space-lg shadow-[0_8px_24px_-4px_rgba(26,9,20,0.08),0_2px_6px_0_rgba(230,0,122,0.12)] overflow-hidden">
+<!-- Top Card Watermark / Vintage Hologram Header -->
+<div class="flex items-center justify-between pb-space-sm border-b border-outline-variant/40">
+<div class="flex items-center gap-2">
+<span class="text-primary font-headline-sm text-headline-sm italic">Glamoora Pro</span>
+<span class="text-[10px] tracking-widest text-secondary font-label-sm uppercase px-1.5 py-0.5 rounded bg-surface-container">OFFICIAL ID</span>
+</div>
+<div class="flex items-center gap-1.5 text-label-sm font-label-sm text-primary font-bold bg-primary-fixed/60 px-2 py-0.5 rounded-full">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            ACTIVE STATUS
+          </div>
+</div>
+<!-- Credential Core Identity -->
+<div class="pt-space-md flex flex-col sm:flex-row items-center sm:items-start gap-space-md">
+<!-- Avatar Frame with Gold/Rose Ring -->
+<div class="relative shrink-0">
+<div class="w-24 h-24 rounded-full p-1 hologram-shimmer shadow-md ring-2 ring-primary/20">
+<img class="w-full h-full object-cover rounded-full" data-alt="Sophisticated portrait of high-fashion beauty specialist Elena Rostova with vintage Hollywood coiffed dark hair, flawless glamorous makeup, and a warm confident smile in a bright luxury studio with soft rose light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj_jrKUahlO73hVrwxHBrLsYRcoa6D9d5Msn_q6LNrgJFuRZNzVtsYmnq3YnvzSAZacDPMeZdi8pK2pvLQO1NjXkTX86uBiITIKVSsI3TG1I28UZgrYodFWr-Ty2MxW3N0pwcepp9pZHW8gFF7uUA0yjUYRBppunfZdavL_Vwc594dYTfeMWIE1_czl0YKloiZz4ydZHINOw3cfKmXc__iAIq1zo0Vb_c-baWaT5yv"/>
+</div>
+<div class="absolute bottom-0 right-0 w-7 h-7 bg-primary text-white rounded-full flex items-center justify-center shadow-md ring-2 ring-white">
+<span class="material-symbols-outlined text-[16px]" data-icon="check" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+</div>
+<!-- Specialist Bio Details -->
+<div class="flex-1 text-center sm:text-left space-y-1.5 w-full">
+<div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Elena Rostova</h2>
+<p class="font-label-md text-label-md text-primary font-bold">Master Lash &amp; Brow Artist</p>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-mono tracking-wider bg-surface-container-low px-2 py-1 rounded inline-block self-center sm:self-start">
+                #GLAM-PRO-8492
+              </span>
+</div>
+<!-- Badges and Coverage -->
+<div class="pt-1 flex flex-wrap justify-center sm:justify-start gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-primary" data-icon="directions_car">directions_car</span>
+                Tier 1 Mobile Suite
+              </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-primary" data-icon="near_me">near_me</span>
+                15 mi Coverage (West LA)
+              </span>
+</div>
+</div>
+</div>
+<!-- Credential Verification Footer Strip -->
+<div class="mt-space-md pt-space-sm border-t border-outline-variant/30 flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant bg-surface-container-low/60 -mx-space-md sm:-mx-space-lg -mb-space-md sm:-mb-space-lg px-space-md sm:px-space-lg py-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="shield">shield</span>
+<span>State Cosmetology Board #CA-67210 Verified</span>
+</div>
+<div class="flex items-center gap-1 text-primary font-semibold">
+<span class="material-symbols-outlined text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+<span>Premier Artist</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Welcome Perks Section -->
+<section class="space-y-space-sm">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Your Pro Network Privileges</h3>
+<span class="font-label-sm text-label-sm text-primary font-bold">ALL INCLUDED</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+<!-- Perk 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-sm flex flex-col justify-between hover:border-primary transition-all duration-150 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.04)]">
+<div class="space-y-1.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="payments">payments</span>
+</div>
+<h4 class="font-label-lg text-label-lg text-on-surface">85% Retained</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Keep 85% of bookings with instant daily payouts direct to your bank.</p>
+</div>
+<span class="pt-2 text-label-sm font-label-sm text-primary font-semibold flex items-center gap-0.5">
+            Instant Deposit On <span class="material-symbols-outlined text-[14px]" data-icon="bolt">bolt</span>
+</span>
+</div>
+<!-- Perk 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-sm flex flex-col justify-between hover:border-primary transition-all duration-150 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.04)]">
+<div class="space-y-1.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="health_and_safety">health_and_safety</span>
+</div>
+<h4 class="font-label-lg text-label-lg text-on-surface">Mobile Insurance</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Full $2,000,000 Hiscox policy coverage for all travel and on-site sessions.</p>
+</div>
+<span class="pt-2 text-label-sm font-label-sm text-secondary font-semibold flex items-center gap-0.5">
+            Policy Active <span class="material-symbols-outlined text-[14px] text-green-700" data-icon="check_circle">check_circle</span>
+</span>
+</div>
+<!-- Perk 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-space-sm flex flex-col justify-between hover:border-primary transition-all duration-150 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.04)]">
+<div class="space-y-1.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="support_agent">support_agent</span>
+</div>
+<h4 class="font-label-lg text-label-lg text-on-surface">Dispatch Concierge</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Dedicated 24/7 route support and VIP client safety coordination.</p>
+</div>
+<a class="pt-2 text-label-sm font-label-sm text-primary font-bold hover:underline flex items-center gap-0.5" href="tel:18004526776">
+            1-800-GLAM-PRO <span class="material-symbols-outlined text-[13px]" data-icon="call">call</span>
+</a>
+</div>
+</div>
+</section>
+<!-- Fast Start Interactive Checklist -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl p-space-md space-y-space-sm shadow-sm">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Launch Checklist</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Complete your 3-step setup to unlock live requests.</p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label-sm font-bold">
+          2 of 3 Done
+        </span>
+</div>
+<!-- Checklist Items -->
+<div class="space-y-2 pt-1">
+<!-- Step 1 -->
+<div class="flex items-start gap-space-sm p-space-sm rounded-xl bg-surface-container-low/80 border border-outline-variant/40">
+<div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="check" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-label-md text-label-md text-on-surface font-semibold">1. Working Hours &amp; Travel Buffers</h4>
+<span class="text-label-sm font-label-sm text-primary font-bold">READY</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tue – Sat, 9:00 AM – 7:00 PM • 30m commute cushion auto-applied.</p>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex items-start gap-space-sm p-space-sm rounded-xl bg-surface-container-low/80 border border-outline-variant/40">
+<div class="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="check" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-label-md text-label-md text-on-surface font-semibold">2. Mobile Sanitation Kit Audit</h4>
+<span class="text-label-sm font-label-sm text-primary font-bold">VERIFIED</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Autoclave certification &amp; sealed disposable lash implements passed.</p>
+</div>
+</div>
+<!-- Step 3 (Pending Action) -->
+<div class="flex items-start gap-space-sm p-space-sm rounded-xl bg-primary-fixed/20 border border-primary-container/40">
+<div class="w-6 h-6 rounded-full border-2 border-primary-container bg-surface flex items-center justify-center shrink-0 mt-0.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-ping"></span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<h4 class="font-label-md text-label-md text-on-surface font-bold">3. Switch On Live Dispatch Radar</h4>
+<span class="text-label-sm font-label-sm text-primary font-bold animate-pulse">ACTION REQUIRED</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Enter your Pro Dashboard and toggle online status to receive clients.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Call to Actions -->
+<section class="space-y-space-sm pt-space-xs">
+<!-- Primary CTA Button -->
+<a class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-primary-container text-white font-label-lg text-label-lg font-bold shadow-[0_8px_20px_-4px_rgba(230,0,122,0.45)] hover:brightness-105 active:scale-95 transition-all duration-150 text-center tracking-wide" href="#pro-dashboard" style="box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), 0 8px 24px -4px rgba(230, 0, 122, 0.45);">
+<span>Enter Pro Dashboard &amp; Go Live</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</a>
+<!-- Secondary Ghost/Luxury Button -->
+<button class="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-transparent border-[1.5px] border-primary-container text-primary font-label-md text-label-md font-bold hover:bg-primary-fixed/20 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="menu_book">menu_book</span>
+<span>Explore Pro Starter Kit &amp; Safety Guidelines</span>
+</button>
+</section>
+<!-- Geographic Coverage & Trust Assurance Note -->
+<footer class="pt-space-xs text-center space-y-1">
+<div class="inline-flex items-center justify-center gap-1.5 text-label-sm font-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="location_on">location_on</span>
+<span>Active Zones: Beverly Hills, Bel-Air, Brentwood &amp; West Hollywood</span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">
+        You are now ready to accept doorstep luxury appointments across West Los Angeles.
+      </p>
+<div class="pt-2 text-[11px] text-outline font-label-sm">
+        Glamoora Pro Network • Terms of Independent Specialist Partnership • 2025
+      </div>
+</footer>
+</main>
+</body></html>

@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
-import { Avatar, Btn, Card, Chip, Empty, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
+import { Avatar, Btn, Card, Chip, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
 import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById } from '../../db/core';
 import { useApp } from '../../store';
 import { C } from '../../theme';
@@ -199,13 +198,13 @@ function StatusPicker({ b }: { b: { id: string; status: BookingStatus } }) {
   const [open, setOpen] = useState(false);
   const opts: BookingStatus[] = ['pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'no_show'];
   return (
-    <View style={{ position: 'relative' }}>
+    <View style={{ position: 'relative', zIndex: 40, elevation: 40 }}>
       <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 1.5, borderColor: C.line2, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.white }}>
         <Text style={{ fontSize: 12, color: C.ink2, fontWeight: '600' }}>{b.status}</Text>
         <Ionicons name="chevron-down" size={13} color={C.ink3} />
       </Pressable>
       {open ? (
-        <View style={{ position: 'absolute', top: 38, left: 0, width: 150, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 30, boxShadow: '0 4px 10px rgba(74,50,56,0.15)' }}>
+        <View style={{ position: 'absolute', top: 38, left: 0, width: 150, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 40, elevation: 40, boxShadow: '0 4px 10px rgba(31,26,29,0.15)' }}>
           {opts.map((o) => (
             <Pressable
               key={o}

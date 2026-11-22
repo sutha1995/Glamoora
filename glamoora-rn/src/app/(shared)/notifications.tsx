@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Btn, Empty } from '../../components/ui';
 import { saveDB } from '../../db/core';

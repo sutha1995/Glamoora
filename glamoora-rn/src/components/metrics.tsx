@@ -43,11 +43,16 @@ export function MetricsPanel() {
   const [logFilter, setLogFilter] = useState<string>('');
   const v = app.version;
 
+  // The store bump counter `v` recomputes these memos: the repo snapshot is a
+  // stable mutated object, so `d` alone would go stale after writes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity, see note above
   const m = useMemo(() => marketplaceMetrics(metricsInputFromDb(d)), [d, v]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity, see note above
   const steps = useMemo(() => funnel(d.events), [d.events, v]);
   const log = useMemo(
     () => (logFilter ? d.events.filter((e) => e.name === logFilter) : d.events).slice(0, 40),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity, see note above
     [d.events, logFilter, v]
   );
 

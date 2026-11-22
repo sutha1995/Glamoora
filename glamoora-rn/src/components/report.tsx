@@ -134,7 +134,7 @@ export function ReportLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, backgroundColor: 'rgba(40,22,27,0.5)' };
+const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, backgroundColor: 'rgba(31,26,29,0.5)' };
 const backdrop: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
 const sheet: ViewStyle = {
   position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg,

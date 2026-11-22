@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
-import { Btn, Card, Chip, Pill, Row, SectionTitle, Sp, StatBox } from '../../components/ui';
-import { activeServicesOf, profileOf, serviceOf, setBookingStatus, userById } from '../../db/core';
+import { Btn, Card, Chip, Pill, Row, SectionTitle, StatBox } from '../../components/ui';
+import { activeServicesOf, serviceOf, setBookingStatus, userById } from '../../db/core';
 import { openThreadForBooking } from '../../components/chat';
 import { useApp } from '../../store';
 import { C } from '../../theme';

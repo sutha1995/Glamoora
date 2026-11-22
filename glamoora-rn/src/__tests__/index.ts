@@ -14,6 +14,9 @@ import { messagingTests, moderationTests } from './messaging.test';
 import { metricsTests } from './metrics.test';
 import { assistantTests } from './assistant.test';
 import { recommendTests } from './recommend.test';
+import { identityTests } from './identity.test';
+import { travelTests } from './travel.test';
+import { applicationTests } from './applications.test';
 
 async function main(): Promise<void> {
   console.log('Glamoora — marketplace rules & offline AI verification');
@@ -27,6 +30,9 @@ async function main(): Promise<void> {
   await runSuite(metricsTests);
   await runSuite(assistantTests);
   await runSuite(recommendTests);
+  await runSuite(identityTests);
+  await runSuite(travelTests);
+  await runSuite(applicationTests);
 
   process.exit(await summary());
 }

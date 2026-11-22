@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
 import { LocBadge } from '../../../components/cards';
 import { TopBar } from '../../../components/topbar';
 import { Btn, Card, Chip, Note, Row } from '../../../components/ui';
@@ -15,6 +15,7 @@ export default function BookScreen() {
   const { id, svc: svcParam } = useLocalSearchParams<{ id: string; svc?: string }>();
   const app = useApp();
   const p = profileOf(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity: the repo snapshot is a stable mutated object
   const svcs = useMemo(() => (p ? activeServicesOf(p.id) : []), [p, app.version]);
   const [serviceId, setServiceId] = useState<string>(svcParam || svcs[0]?.id || '');
   const [date, setDate] = useState<string | null>(null);
@@ -216,23 +217,35 @@ function SumRow({ k, v }: { k: string; v: string }) {
 }
 function AreaPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState({ x: 0, y: 0, w: 0, h: 0 });
+  const trigger = useRef<View>(null);
+  const openList = () => {
+    trigger.current?.measureInWindow((x, y, w, h) => {
+      setAnchor({ x, y, w, h });
+      setOpen(true);
+    });
+  };
   return (
-    <View style={{ position: 'relative' }}>
-      <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 11, paddingHorizontal: 13 }}>
-        <Text style={{ fontSize: 14, color: C.ink }}>{value}</Text>
-        <Ionicons name="chevron-down" size={16} color={C.ink3} />
-      </Pressable>
-      {open ? (
-        <View style={{ position: 'absolute', top: 50, left: 0, right: 0, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 30, maxHeight: 220, boxShadow: '0 4px 10px rgba(74,50,56,0.15)' }}>
-          <ScrollView>
-            {AREAS.map((a) => (
-              <Pressable key={a.name} onPress={() => { onChange(a.name); setOpen(false); }} style={{ paddingHorizontal: 13, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                <Text style={{ fontSize: 13.5, color: C.plum }}>{a.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
+    <View>
+      <View ref={trigger} collapsable={false}>
+        <Pressable onPress={openList} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 11, paddingHorizontal: 13 }}>
+          <Text style={{ fontSize: 14, color: C.ink }}>{value}</Text>
+          <Ionicons name="chevron-down" size={16} color={C.ink3} />
+        </Pressable>
+      </View>
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(31,26,29,0.25)' }} onPress={() => setOpen(false)}>
+          <View style={{ position: 'absolute', top: anchor.y + anchor.h + 6, left: anchor.x, width: anchor.w, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, maxHeight: 220, boxShadow: '0 4px 10px rgba(31,26,29,0.15)' }}>
+            <ScrollView>
+              {AREAS.map((a) => (
+                <Pressable key={a.name} onPress={() => { onChange(a.name); setOpen(false); }} style={{ paddingHorizontal: 13, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                  <Text style={{ fontSize: 13.5, color: C.plum }}>{a.name}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

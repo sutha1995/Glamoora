@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { ProviderCard } from '../../components/cards';
 import { MapCanvas, MapPinCard, type MapPin } from '../../components/mapview';
@@ -49,17 +49,19 @@ export default function DiscoverScreen() {
   const u = app.user;
   const v = app.version;
 
-  /* A natural-language search arriving from the AI assistant. */
-  useEffect(() => {
-    const decoded = decodeFilters(params.ai);
-    if (!decoded) return;
+  /* A natural-language search arriving from the AI assistant.
+     Applied by adjusting state during render when the param changes — the
+     React-recommended alternative to syncing state inside an effect. */
+  const decoded = params.ai ? decodeFilters(params.ai) : null;
+  const [appliedAi, setAppliedAi] = useState('');
+  if (decoded && params.ai !== appliedAi) {
+    setAppliedAi(params.ai!);
     setF(decoded.filters);
     setCenter(decoded.center);
     setAiNote(describeFilters(app.db, decoded.filters, decoded.center).join(' · ') || 'your request');
     setMode('list');
     setSelPin(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.ai]);
+  }
 
   const here: SearchCenter | null = u ? { lat: u.lat, lng: u.lng, label: u.area.split(',')[0] } : null;
   const origin = center || here;
@@ -71,7 +73,6 @@ export default function DiscoverScreen() {
   }, [app.db, f, origin?.lat, origin?.lng, v, u]);
 
   if (!u || !origin) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-
   const pins: MapPin[] = list.map((h) => ({
     id: h.p.id,
     lat: h.p.lat,

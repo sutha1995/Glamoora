@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { C, GLASS } from '../../theme';
 
 const TABS = [
@@ -28,9 +28,10 @@ export default function ProviderLayout() {
         },
         tabBarBackground: isNative
           ? () => {
-              // eslint-disable-next-line @typescript-eslint/no-var-requires
+              // Lazy require: expo-glass-effect is native-only and must never
+              // load in the web bundle.
+              // eslint-disable-next-line @typescript-eslint/no-require-imports -- native-only module, loaded only inside this native-only callback
               const { GlassView } = require('expo-glass-effect');
-              const { StyleSheet } = require('react-native');
               return (
                 <GlassView
                   glassEffectStyle="regular"

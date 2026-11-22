@@ -4,7 +4,10 @@ import {
   Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   TextInputProps, ViewStyle,
 } from 'react-native';
-import { C, GLASS, R, SERIF } from '../theme';
+import { AV_COLORS, C, GLASS, R, SERIF } from '../theme';
+import { hashNum } from '../utils';
+
+/* ---------- Avatar ---------- */
 
 /* ---------- Button ---------- */
 export function Btn({
@@ -19,11 +22,11 @@ export function Btn({
   style?: ViewStyle;
   icon?: keyof typeof Ionicons.glyphMap;
 }) {
-  const bg = { p: C.plum, b: C.brand, o: C.white, d: C.redBg }[variant];
+  const bg = { p: C.act, b: C.brand, o: C.white, d: C.redBg }[variant];
   const fg = { p: C.white, b: C.white, o: C.plum, d: C.red }[variant];
   const pad = { xs: [5, 10] as const, sm: [8, 13] as const, md: [12, 18] as const }[size];
   const fs = { xs: 11.5, sm: 12.5, md: 14 }[size];
-  const rad = { xs: 8, sm: 10, md: 13 }[size];
+  const rad = { xs: 999, sm: 999, md: 999 }[size];
   return (
     <Pressable
       onPress={onPress}
@@ -142,14 +145,14 @@ const PILL: Record<string, { bg: string; fg: string; label: string }> = {
   pending: { bg: C.amberBg, fg: C.amber, label: 'Pending' },
   confirmed: { bg: C.greenBg, fg: C.green, label: 'Confirmed' },
   rejected: { bg: C.redBg, fg: C.red, label: 'Declined' },
-  cancelled: { bg: '#EFE9EA', fg: C.ink3, label: 'Cancelled' },
+  cancelled: { bg: '#EAE0E3', fg: C.ink3, label: 'Cancelled' },
   completed: { bg: C.plum, fg: C.white, label: 'Completed' },
   no_show: { bg: C.redBg, fg: C.red, label: 'No-show' },
   verified: { bg: C.greenBg, fg: C.green, label: 'Verified' },
-  unverified: { bg: '#EFE9EA', fg: C.ink3, label: 'Unverified' },
+  unverified: { bg: '#EAE0E3', fg: C.ink3, label: 'Unverified' },
 };
 export function Pill({ status, label }: { status: string; label?: string }) {
-  const p = PILL[status] || { bg: '#EFE9EA', fg: C.ink3, label: status };
+  const p = PILL[status] || { bg: '#EAE0E3', fg: C.ink3, label: status };
   const L = label || p.label;
   return (
     <View style={{ backgroundColor: p.bg, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3.5, flexDirection: 'row', alignItems: 'center' }}>
@@ -180,10 +183,6 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (n: n
     </View>
   );
 }
-
-/* ---------- Avatar ---------- */
-import { AV_COLORS } from '../theme';
-import { hashNum } from '../utils';
 export function Avatar({ name, size = 46 }: { name: string; size?: number }) {
   const color = AV_COLORS[hashNum(name) % AV_COLORS.length];
   const init = name
@@ -257,11 +256,11 @@ export function StatBox({ value, label, small }: { value: string; label: string;
       backgroundColor: GLASS.statBg,
       borderWidth: 1,
       borderColor: GLASS.statBorder,
-      borderRadius: 13,
+      borderRadius: R.md,
       paddingVertical: 10,
       paddingHorizontal: 6,
       alignItems: 'center',
-      boxShadow: '0 2px 0 rgba(255,255,255,0.86) inset, 0 4px 12px rgba(168,113,130,0.12)',
+      boxShadow: '0 2px 0 rgba(255,255,255,0.86) inset, 0 4px 12px rgba(185,0,97,0.10)',
     } as any}>
       <Text style={{ fontFamily: SERIF, fontSize: small ? 13 : 16.5, color: C.plum, fontWeight: '700' }}>{value}</Text>
       <Text style={{ fontSize: 9.5, color: C.ink3, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 2 }}>{label}</Text>
@@ -333,6 +332,6 @@ const styles = StyleSheet.create({
   segBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 9 },
   segBtnOn: {
     backgroundColor: 'rgba(255,255,255,0.92)',
-    boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 2px 6px rgba(74,50,56,0.12)',
+    boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 2px 6px rgba(31,26,29,0.10)',
   },
 });

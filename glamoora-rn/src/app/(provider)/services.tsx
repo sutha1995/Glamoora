@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { LocBadge } from '../../components/cards';
 import { TopBar } from '../../components/topbar';
-import { Btn, Card, Empty, Pill, SwitchRow } from '../../components/ui';
+import { Btn, Card, Empty, Pill } from '../../components/ui';
 import { catOf, deleteService, setServiceActive, upsertService } from '../../db/core';
 import { useApp } from '../../store';
 import { C } from '../../theme';

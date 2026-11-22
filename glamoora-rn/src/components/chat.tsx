@@ -142,7 +142,11 @@ export function ChatThread({ conversationId, onBack }: { conversationId: string;
   const [err, setErr] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
+  // `v` (the store bump counter) is the re-render trigger: the repo snapshot is
+  // a stable mutated object, so these memos must recompute on every version.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity, see note above
   const conv = useMemo(() => repo.conversationById(conversationId), [conversationId, v]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- version-bump reactivity, see note above
   const messages = useMemo(() => (conv ? repo.messagesOf(conv.id) : []), [conv, v]);
 
   useEffect(() => {

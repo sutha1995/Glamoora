@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { PGrid, PortfolioTile, ServiceRow, VerifiedTick } from '../../../components/cards';
+import { PGrid, PortfolioTile, ServiceRow } from '../../../components/cards';
 import { ReportLink, ReportSheet, type ReportRequest } from '../../../components/report';
 import { openThread } from '../../../components/chat';
 import { TopBar } from '../../../components/topbar';

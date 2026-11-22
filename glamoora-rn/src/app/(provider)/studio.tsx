@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { PGrid } from '../../components/cards';
+import { DocTile } from '../../components/iddoc';
 import { TopBar } from '../../components/topbar';
-import { Avatar, Btn, Card, LRow, Pill } from '../../components/ui';
-import { addPortfolioItem, catOf, removePortfolioItem, serviceOf, saveDB } from '../../db/core';
+import { Btn, Card, Pill } from '../../components/ui';
+import { addPortfolioItem, catOf, identityDoc, removePortfolioItem, requestVerification, saveIdentityDoc, serviceOf, saveDB, updateProfile } from '../../db/core';
 import { draftCaption } from '../../ai/assistant';
 import { useApp } from '../../store';
 import { C } from '../../theme';
+import type { IdDocType } from '../../types';
 
 export default function StudioScreen() {
   const app = useApp();
@@ -23,20 +26,73 @@ export default function StudioScreen() {
   });
   const [portSvc, setPortSvc] = useState('');
   const [caption, setCaption] = useState('');
+  // Identity document draft (PRD-03): seeded from any already-saved evidence.
+  const [docType, setDocType] = useState<IdDocType>(() => identityDoc(p?.id || '')?.type || 'ic');
+  const [docFront, setDocFront] = useState(() => identityDoc(p?.id || '')?.front || '');
+  const [docBack, setDocBack] = useState(() => identityDoc(p?.id || '')?.back || '');
   const u = app.user;
   if (!p || !u) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const svcs = app.db.services.filter((s) => s.providerId === p.id && s.active);
   const port = app.db.portfolio.filter((x) => x.providerId === p.id);
+  const savedDoc = identityDoc(p.id);
+  const docLocked = !!savedDoc && (p.verification === 'pending' || p.verification === 'verified');
 
   const saveProfile = () => {
-    p.displayName = biz.trim() || p.displayName;
-    p.bio = bio.trim();
-    p.phone = phone.trim();
-    const chosen = Object.keys(cats).filter((k) => cats[k]);
-    if (chosen.length) p.categoryIds = chosen;
+    // The repository owns all row mutation; rerenders go through `app.bump()`.
+    updateProfile(p.id, {
+      ...(biz.trim() ? { displayName: biz.trim() } : {}),
+      bio: bio.trim(),
+      phone: phone.trim(),
+      ...(chosenCatIds().length ? { categoryIds: chosenCatIds() } : {}),
+    });
     void saveDB();
     app.bump();
     app.showToast('Profile saved');
+  };
+
+  const chosenCatIds = () => Object.keys(cats).filter((k) => cats[k]);
+
+  const pickDoc = async (side: 'front' | 'back') => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        app.showToast('Allow photo access to upload your document');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        base64: true,
+        quality: 0.5,
+        allowsEditing: false,
+        exif: false,
+      });
+      if (res.canceled || !res.assets.length) return;
+      const asset = res.assets[0];
+      const uri = asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
+      if (docType === 'passport' || side === 'front') {
+        setDocFront(uri);
+        if (docType === 'passport') setDocBack('');
+      } else {
+        setDocBack(uri);
+      }
+    } catch {
+      app.showToast('Could not open your photo library');
+    }
+  };
+
+  const switchDocType = (t: IdDocType) => {
+    setDocType(t);
+    if (t === 'passport') setDocBack('');
+  };
+
+  const saveDoc = () => {
+    const r = saveIdentityDoc(p.id, docType, docFront, docBack);
+    if (r.err) {
+      app.showToast(r.err);
+      return;
+    }
+    app.bump();
+    app.showToast('Identity document saved');
   };
 
   return (
@@ -86,6 +142,93 @@ export default function StudioScreen() {
               style={{ marginTop: 8 }}
               onPress={() => router.push({ pathname: '/assistant', params: { tool: 'score' } })}
             />
+          </Card>
+
+          <Text style={{ fontFamily: 'serif', fontSize: 16.5, color: C.plum, fontWeight: '600', marginBottom: 10 }}>
+            Identity document <Text style={{ fontFamily: 'sans-serif', fontSize: 12, color: C.ink3 }}>· required for verification</Text>
+          </Text>
+          <Card style={{ marginBottom: 12 }}>
+            <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 10 }}>
+              Restricted evidence — visible only to you and reviewing Glamoora admins, never shown on
+              your public profile.
+            </Text>
+            {docLocked ? (
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="lock-closed" size={13} color={C.green} />
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.green }}>
+                    Submitted ({savedDoc!.type === 'ic' ? 'MyKad front + back' : 'Passport, 1 page'}) — locked while under review
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <>
+                <View style={{ flexDirection: 'row', gap: 7, marginBottom: 12 }}>
+                  {(['ic', 'passport'] as const).map((t) => (
+                    <Pressable
+                      key={t}
+                      onPress={() => switchDocType(t)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 9,
+                        borderRadius: 999,
+                        borderWidth: 1.5,
+                        alignItems: 'center',
+                        backgroundColor: docType === t ? C.brand : C.white,
+                        borderColor: docType === t ? C.brand : C.line2,
+                      }}
+                    >
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: docType === t ? C.white : C.ink2 }}>
+                        {t === 'ic' ? 'MyKad (IC)' : 'Passport'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
+                  <Pressable onPress={() => void pickDoc('front')} style={{ flex: 1 }}>
+                    <DocTile label={docType === 'ic' ? 'Upload IC front' : 'Passport data page'} uri={docFront || null} />
+                  </Pressable>
+                  {docType === 'ic' ? (
+                    <Pressable onPress={() => void pickDoc('back')} style={{ flex: 1 }}>
+                      <DocTile label="Upload IC back" uri={docBack || null} />
+                    </Pressable>
+                  ) : (
+                    <View style={{ flex: 1, justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 11.5, color: C.ink3 }}>
+                        One page only — the data page that shows your photo and ID number.
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <Btn
+                  label={savedDoc ? 'Update identity document' : 'Save identity document'}
+                  variant="b"
+                  size="sm"
+                  block
+                  style={{ marginTop: 10 }}
+                  onPress={saveDoc}
+                />
+                <Text style={{ fontSize: 10.5, color: C.ink3, marginTop: 8, lineHeight: 15 }}>
+                  {docType === 'ic'
+                    ? 'Malaysian applicants upload both IC sides (front and back) before requesting verification.'
+                    : 'Non-Malaysian applicants upload exactly one passport page. A back image is not required.'}
+                </Text>
+                {p.verification === 'unverified' ? (
+                  <Btn
+                    label="Request verification"
+                    variant="p"
+                    size="sm"
+                    block
+                    style={{ marginTop: 10 }}
+                    onPress={() => {
+                      const r = requestVerification(p.id);
+                      app.bump();
+                      app.showToast(r.err || 'Request sent — the Glamoora team will review your studio');
+                    }}
+                  />
+                ) : null}
+              </>
+            )}
           </Card>
 
           <Text style={{ fontFamily: 'serif', fontSize: 16.5, color: C.plum, fontWeight: '600', marginBottom: 10 }}>

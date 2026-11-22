@@ -79,6 +79,8 @@ export const toggleFavourite = (customerId: string, providerId: string) =>
   repo.toggleFavourite(customerId, providerId);
 
 /* ---------------- provider catalogue ---------------- */
+export const updateProfile = (providerId: string, patch: Parameters<typeof repo.updateProfile>[1]) =>
+  repo.updateProfile(providerId, patch);
 export const upsertService = (svc: Parameters<typeof repo.upsertService>[0]) => repo.upsertService(svc);
 export const deleteService = (id: string) => repo.deleteService(id);
 export const setServiceActive = (id: string, active: boolean) => repo.setServiceActive(id, active);
@@ -100,6 +102,16 @@ export const removeBlocked = (id: string) => repo.removeBlocked(id);
 export const setVerification = (providerId: string, v: Parameters<typeof repo.setVerification>[1]) =>
   repo.setVerification(providerId, v);
 export const requestVerification = (providerId: string) => repo.requestVerification(providerId);
+
+/* ---------------- identity documents (PRD-03, PRD §7) ---------------- */
+export const saveIdentityDoc = (
+  providerId: string,
+  type: Parameters<typeof repo.saveIdentityDoc>[1],
+  front: string,
+  back?: string | null
+) => repo.saveIdentityDoc(providerId, type, front, back);
+export const removeIdentityDoc = (providerId: string) => repo.removeIdentityDoc(providerId);
+export const identityDoc = (providerId: string) => repo.identityDoc(providerId);
 export const setCategoryActive = (id: string, active: boolean) => repo.setCategoryActive(id, active);
 
 /* ---------------- analytics ---------------- */

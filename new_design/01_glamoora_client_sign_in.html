@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Glamoora | Client Sign In</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#1f1a1d",
+            "secondary-fixed": "#fbdaea",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#ffffff",
+            "on-primary-fixed": "#3e001d",
+            "on-tertiary-fixed": "#3e001d",
+            "on-secondary-fixed-variant": "#57404d",
+            "secondary": "#705765",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#8e0049",
+            "secondary-fixed-dim": "#ddbece",
+            "primary-container": "#e6007a",
+            "surface": "#fff8f9",
+            "surface-variant": "#eae0e3",
+            "surface-tint": "#ba0061",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "secondary-container": "#f8d7e7",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#eae0e3",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "surface-container": "#f5ebee",
+            "primary": "#b90061",
+            "tertiary-container": "#df227a",
+            "inverse-surface": "#342f31",
+            "on-primary-container": "#ffffff",
+            "tertiary-fixed": "#ffd9e2",
+            "on-surface-variant": "#5b3f47",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#b90061",
+            "on-secondary": "#ffffff",
+            "background": "#fff8f9",
+            "on-error-container": "#93000a",
+            "outline-variant": "#e3bdc6",
+            "inverse-on-surface": "#f8eef1",
+            "outline": "#8f6f77",
+            "primary-fixed": "#ffd9e2",
+            "surface-container-low": "#fbf1f4",
+            "on-surface": "#1f1a1d",
+            "surface-container-high": "#efe6e9",
+            "surface-dim": "#e1d8db",
+            "on-secondary-fixed": "#281621",
+            "primary-fixed-dim": "#ffb1c7",
+            "on-secondary-container": "#755b69",
+            "surface-bright": "#fff8f9",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "inverse-primary": "#ffb1c7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin-lg": "2rem",
+            "space-sm": "0.5rem",
+            "margin-sm": "1rem",
+            "margin": "1.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "0.75rem",
+            "gutter-lg": "1.5rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "body-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-xl": ["Playfair Display"],
+            "headline-sm": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .custom-input-focus:focus {
+      outline: 2px solid #e6007a;
+      box-shadow: 0 0 0 4px rgba(230, 0, 122, 0.15);
+    }
+    .primary-btn-shadow {
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), 0 8px 20px -4px rgba(230, 0, 122, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-full font-body-md text-body-md antialiased selection:bg-secondary-fixed selection:text-primary">
+<!-- Mobile Layout Container with Max Width for Tablet & Responsive Scaling -->
+<main class="w-full max-w-[430px] mx-auto min-h-screen bg-surface flex flex-col justify-between relative shadow-2xl overflow-x-hidden border-x border-outline-variant/20">
+<!-- Ambient Glow Texture Behind Content -->
+<div class="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-primary-container/10 blur-3xl pointer-events-none"></div>
+<div class="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-secondary-fixed/50 blur-3xl pointer-events-none"></div>
+<!-- Top Minimal Utility Bar -->
+<header class="relative z-10 pt-5 px-margin pb-2 flex items-center justify-between">
+<button aria-label="Dismiss sign in" class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:text-primary active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<!-- Micro VIP Concierge status badge -->
+<div class="flex items-center gap-1.5 py-1 px-3 rounded-full bg-surface-container-low border border-outline-variant/40">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider font-bold">Client Suite</span>
+</div>
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1" href="#help">
+<span>Help</span>
+<span class="material-symbols-outlined text-[16px]">help</span>
+</a>
+</header>
+<!-- Main Interactive Canvas -->
+<section class="relative z-10 px-margin pt-2 pb-6 flex-1 flex flex-col">
+<!-- Brand Mark & Identity Anchor -->
+<div class="flex flex-col items-center text-center mt-2 mb-4">
+<div class="w-36 h-20 flex items-center justify-center relative">
+<img alt="Glamoora" class="w-full h-full object-contain filter drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtXSXulchOOyPLff4lC4pJMKnvebJ9xUejqawkth49sbTH05CTHEMPxiPLa-dfo49YKQwznWbPBkHC_g2rCC347gS4Iq5PCxxXLTmdGH7b28iSS_seEnuk5Wj3giH79ekBzRIDznfYuQytTqwMIspgo7rnCQMazxtxiOBVG7sSJw3GcpLy56WMPLwtkyPD5_zgCy_3rIaiNa-7_GF2TJ9WOXee9i-zhNpRF7bIm0GGXpQ7AIskgXaXpw"/>
+</div>
+<p class="font-headline-sm text-headline-sm italic text-on-surface-variant mt-1 max-w-[280px]">
+          Salon luxury delivered straight to your doorstep.
+        </p>
+</div>
+<!-- Role Switcher Segmented Control -->
+<div aria-label="Account Type" class="p-1 rounded-full bg-surface-container border border-outline-variant/40 flex items-center mb-6 shadow-sm" role="tablist">
+<!-- Client Tab (Active) -->
+<button aria-selected="true" class="flex-1 py-2 px-3 rounded-full bg-surface-container-lowest text-on-surface shadow-sm font-label-md text-label-md flex items-center justify-center gap-1.5 transition-all" role="tab" type="button">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span>Book Glam (Client)</span>
+</button>
+<!-- Pro Tab (Inactive) -->
+<a aria-selected="false" class="flex-1 py-2 px-3 rounded-full text-on-surface-variant hover:text-primary font-label-md text-label-md flex items-center justify-center gap-1 transition-all" href="#pro-portal" role="tab">
+<span class="material-symbols-outlined text-[15px]">brush</span>
+<span>Glamoora Pro</span>
+</a>
+</div>
+<!-- Fast Auth / Social Buttons -->
+<div class="flex flex-col gap-2.5 mb-5">
+<!-- Apple Authentication -->
+<button class="w-full h-12 rounded-full bg-on-background text-surface-container-lowest flex items-center justify-center gap-3 font-label-lg text-label-lg active:scale-[0.98] transition-all hover:bg-black shadow-sm" type="button">
+<svg class="w-4 h-4 fill-current mb-0.5" viewbox="0 0 170 170">
+<path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.41-6.08-3.69-3.04-7.69-7.85-12-14.43-6-9.12-10.7-19.46-14.1-31.02-3.41-11.55-5.12-22.39-5.12-32.51 0-14.54 3.79-26.68 11.37-36.43 7.58-9.75 17.2-14.77 28.86-15.06 4.34 0 9.29 1.14 14.86 3.42 5.56 2.29 9.38 3.51 11.45 3.69 1.74-.18 5.76-1.46 12.06-3.85 6.3-2.39 11.39-3.32 15.28-2.79 12.83 1.09 23.01 6.13 30.54 15.13-11.08 6.74-16.53 16.08-16.32 28.02.22 9.34 3.91 17.28 11.07 23.8 7.17 6.52 15.76 10.22 25.79 11.1-2.18 6.53-4.9 12.72-8.15 18.59zM119.22 33.55c0-7.39 2.61-14.4 7.83-21.03 5.22-6.63 11.85-11.08 19.89-13.36 1.09 7.82-1.3 14.99-7.17 21.51-5.87 6.52-12.72 10.81-20.55 12.88z"></path>
+</svg>
+<span>Continue with Apple</span>
+</button>
+<!-- Google Authentication -->
+<button class="w-full h-12 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-on-surface flex items-center justify-center gap-3 font-label-lg text-label-lg active:scale-[0.98] transition-all hover:bg-surface-container-low shadow-[0_2px_8px_-2px_rgba(26,9,20,0.06)]" type="button">
+<svg class="w-4 h-4" viewbox="0 0 24 24">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+</svg>
+<span>Continue with Google</span>
+</button>
+</div>
+<!-- Divider -->
+<div class="relative flex items-center justify-center my-2 mb-5">
+<div class="border-t border-outline-variant/50 w-full"></div>
+<span class="bg-surface px-3 text-body-sm font-body-sm text-on-surface-variant font-medium">or sign in with email</span>
+</div>
+<!-- Credential Form -->
+<form class="flex flex-col gap-3.5" onsubmit="event.preventDefault();">
+<!-- Identifier Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="client-identifier">Email Address or Phone Number</label>
+<div class="relative flex items-center">
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline text-body-md font-body-md custom-input-focus transition-all" id="client-identifier" placeholder="e.g. cecilia@glam.com or (555) 019-2834" required="" type="text"/>
+<div class="absolute right-3.5 text-outline pointer-events-none flex items-center">
+<span class="material-symbols-outlined text-[20px]">alternate_email</span>
+</div>
+</div>
+</div>
+<!-- Password Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="client-password">Password</label>
+<div class="relative flex items-center">
+<input class="w-full h-12 pl-4 pr-12 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline text-body-md font-body-md custom-input-focus transition-all" id="client-password" placeholder="Enter your confidential password" required="" type="password"/>
+<button aria-label="Toggle password visibility" class="absolute right-3 text-outline hover:text-primary transition-colors flex items-center justify-center w-8 h-8 rounded-full" id="toggle-pwd" onclick="const p = document.getElementById('client-password'); const i = this.querySelector('span'); if(p.type==='password'){ p.type='text'; i.textContent='visibility_off'; } else { p.type='password'; i.textContent='visibility'; }" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</div>
+<!-- Auxiliary Action Line -->
+<div class="flex items-center justify-between pt-1">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="w-4 h-4 rounded text-primary-container border-outline-variant focus:ring-primary-container focus:ring-offset-0 transition" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">Remember me</span>
+</label>
+<a class="font-label-md text-label-md text-primary hover:text-tertiary-container transition-colors font-semibold" href="#reset-password">
+            Forgot password?
+          </a>
+</div>
+<!-- Primary Action CTA -->
+<div class="pt-2">
+<button class="w-full h-13 py-3.5 px-6 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg primary-btn-shadow flex items-center justify-center gap-2 active:scale-[0.98] transition-transform duration-150 hover:brightness-105" type="submit">
+<span>Sign In to Book</span>
+<span class="material-symbols-outlined text-[20px]">arrow_back_ios_new</span>
+</button>
+</div>
+</form>
+<!-- Trust Badges & Safety Card -->
+<div class="mt-6 p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold">The Glamoora Standard</span>
+</div>
+<div class="grid grid-cols-3 gap-2 pt-1 border-t border-outline-variant/20">
+<div class="flex flex-col items-center text-center gap-1">
+<div class="w-6 h-6 rounded-full bg-secondary-container/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[13px]">verified_user</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Vetted Traveling Pros</span>
+</div>
+<div class="flex flex-col items-center text-center gap-1">
+<div class="w-6 h-6 rounded-full bg-secondary-container/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[13px]">badge</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Background Checked</span>
+</div>
+<div class="flex flex-col items-center text-center gap-1">
+<div class="w-6 h-6 rounded-full bg-secondary-container/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[13px]">sanitizer</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">100% Sterile Kit Guarantee</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer Register Prompt & Legal -->
+<footer class="relative z-10 px-margin pb-6 pt-2 flex flex-col items-center text-center border-t border-outline-variant/20 bg-surface/50 backdrop-blur-sm">
+<div class="flex items-center gap-1.5 mb-2">
+<span class="font-body-md text-body-md text-on-surface-variant">New to Glamoora?</span>
+<a class="font-label-lg text-label-lg text-primary hover:text-primary-container font-bold underline underline-offset-4 decoration-primary/40 hover:decoration-primary transition-all" href="#create-account">
+          Create a Client Account
+        </a>
+</div>
+<p class="font-body-sm text-body-sm text-outline max-w-[320px] leading-relaxed">
+        By continuing, you agree to our 
+        <a class="underline hover:text-on-surface transition-colors" href="#terms">Terms of Service</a> &amp; 
+        <a class="underline hover:text-on-surface transition-colors" href="#privacy">Privacy Policy</a>.
+      </p>
+</footer>
+</main>
+</body></html>

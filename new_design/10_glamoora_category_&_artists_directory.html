@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora - Lash &amp; Brows On Wheels</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#ddbece",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "surface": "#fff8f9",
+            "on-surface-variant": "#5b3f47",
+            "surface-container-low": "#fbf1f4",
+            "tertiary": "#b90061",
+            "background": "#fff8f9",
+            "secondary": "#705765",
+            "on-tertiary-container": "#ffffff",
+            "on-secondary-fixed-variant": "#57404d",
+            "primary-container": "#e6007a",
+            "surface-dim": "#e1d8db",
+            "tertiary-container": "#df227a",
+            "on-tertiary-fixed": "#3e001d",
+            "outline-variant": "#e3bdc6",
+            "primary": "#b90061",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#8e0049",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#755b69",
+            "on-surface": "#1f1a1d",
+            "secondary-fixed": "#fbdaea",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "on-secondary-fixed": "#281621",
+            "surface-tint": "#ba0061",
+            "outline": "#8f6f77",
+            "on-background": "#1f1a1d",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#eae0e3",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#eae0e3",
+            "error": "#ba1a1a",
+            "on-primary-container": "#ffffff",
+            "surface-container": "#f5ebee",
+            "inverse-primary": "#ffb1c7",
+            "on-primary-fixed": "#3e001d",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "surface-container-high": "#efe6e9",
+            "primary-fixed": "#ffd9e2",
+            "tertiary-fixed": "#ffd9e2",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#342f31",
+            "surface-bright": "#fff8f9",
+            "primary-fixed-dim": "#ffb1c7",
+            "secondary-container": "#f8d7e7",
+            "inverse-on-surface": "#f8eef1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "margin-lg": "2rem",
+            "gutter-sm": "0.75rem",
+            "gutter-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-xl": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "headline-md": ["Playfair Display"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+            "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "label-sm": ["10px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700"}],
+            "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+            "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-xl": ["40px", {"lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+            "headline-xl-mobile": ["30px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+            "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700"}],
+            "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600"}],
+            "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+            "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "600"}]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    /* Hide scrollbar for tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen font-body-md antialiased pb-28">
+<!-- Header Navigation -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-md px-margin py-space-sm shadow-sm transition-all">
+<div class="max-w-3xl mx-auto flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container text-on-surface-variant hover:text-primary active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div>
+<div class="flex items-center gap-1.5">
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Lash &amp; Brows On Wheels</h1>
+<span class="material-symbols-outlined text-primary text-[18px] fill-icon">directions_car</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Verified mobile beauty pros in your area</p>
+</div>
+</div>
+<button aria-label="Filters" class="w-10 h-10 rounded-full flex items-center justify-center bg-secondary-container text-primary hover:bg-primary-container hover:text-on-primary active:scale-95 transition-all shadow-sm">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</header>
+<main class="max-w-3xl mx-auto px-margin space-y-space-md pt-space-sm">
+<!-- Quick Location & Timing Bar -->
+<section class="bg-surface-container-lowest rounded-xl p-space-sm border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] flex items-center justify-between">
+<div class="flex items-center gap-3 overflow-hidden">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px] fill-icon">schedule</span>
+</div>
+<div class="truncate">
+<div class="flex items-center gap-1.5 text-on-surface font-label-md text-label-md">
+<span>Today, Any Time</span>
+<span class="text-outline-variant">•</span>
+<span class="text-primary font-bold">Within 5 miles</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Mobile units equipped for on-location glam</p>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm hover:bg-secondary-container transition-colors shrink-0 flex items-center gap-1">
+<span>Edit</span>
+<span class="material-symbols-outlined text-[14px]">edit_calendar</span>
+</button>
+</section>
+<!-- Filter Pills Carousel -->
+<section class="overflow-x-auto no-scrollbar -mx-margin px-margin py-1">
+<div class="flex items-center gap-2 w-max">
+<button class="bg-primary-container text-on-primary rounded-full px-4 py-2 font-label-md text-label-md shadow-sm flex items-center gap-1.5 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] fill-icon">auto_awesome</span>
+<span>All Mobile Pros</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary-container rounded-full px-4 py-2 font-label-md text-label-md active:scale-95 transition-all">
+          Mega Volume
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary-container rounded-full px-4 py-2 font-label-md text-label-md active:scale-95 transition-all">
+          Lash Lift &amp; Tint
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary-container rounded-full px-4 py-2 font-label-md text-label-md active:scale-95 transition-all">
+          Microblading
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary-container rounded-full px-4 py-2 font-label-md text-label-md active:scale-95 transition-all">
+          Brow Lamination
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:text-primary hover:border-primary-container rounded-full px-4 py-2 font-label-md text-label-md active:scale-95 transition-all">
+          Available Today
+        </button>
+</div>
+</section>
+<!-- Professional Listings Stack -->
+<section class="space-y-space-lg">
+<!-- Card 1: Elena Rostova -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-md transition-shadow">
+<div class="p-space-md space-y-space-sm">
+<!-- Top pro profile row -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-14 h-14 rounded-full object-cover border-2 border-primary-container" data-alt="A portrait of Elena, a sophisticated female lash and brow master artist with flawless manicured makeup and glossy hair, warmly smiling in an opulent pink aesthetic salon suite bathed in high-fashion studio lighting, soft rose and magenta glow highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6FfjMtuvlK8qZg7iZoYU9TN-XNd43gmRXuk2dpQtkp67OXOGz5EITjxcvU54TODnxXUjH4l_VvQCdNNYcK4qvAoFHydjv-su418-kViKctHd242ZEhptX2FhTOJlkymBwaUltLRBBx3uJEgNp6x1EFBUnKRUCtiM6JF9ub9EPg_2U-ytioHoUBqDmaQPsgEiHq4YBdMPr6txSGJUI3LhKG1helomJWFM-zsBzG31Z"/>
+<span class="absolute -bottom-1 -right-1 bg-primary text-on-primary w-5 h-5 rounded-full flex items-center justify-center text-[10px] shadow-sm">
+<span class="material-symbols-outlined text-[12px] fill-icon">verified</span>
+</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Elena Rostova</h2>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant">Master Lash &amp; Brow Artist</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary-container text-[14px] fill-icon">star</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">4.98</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(210 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Top Pro Badge -->
+<div class="bg-secondary-container text-primary font-label-sm text-label-sm px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 font-bold">
+<span>✦</span>
+<span>Glamoora Elite Pro</span>
+</div>
+</div>
+<!-- Quick badges & logistics -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">near_me</span>
+<span>12 min travel time</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary">sanitizer</span>
+<span>Mobile kit sanitized</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-primary-fixed text-on-primary-fixed-variant px-2.5 py-1 rounded-full font-label-sm text-label-sm font-bold">
+<span>Free mobile travel within 5 mi</span>
+</span>
+</div>
+<!-- Services Sample Box -->
+<div class="bg-surface-container-low rounded-lg p-space-sm space-y-2">
+<p class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-bold">Featured Mobile Menus</p>
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Classic Lash Extensions</span>
+</span>
+<span class="font-bold text-on-surface">$75</span>
+</div>
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Brow Lamination + Sculpt</span>
+</span>
+<span class="font-bold text-on-surface">$55</span>
+</div>
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Hybrid Full Set</span>
+</span>
+<span class="font-bold text-on-surface">$95</span>
+</div>
+</div>
+</div>
+<!-- Gallery Teaser -->
+<div class="grid grid-cols-3 gap-2 pt-1">
+<img class="h-20 w-full object-cover rounded-lg border border-outline-variant/30" data-alt="Close up photography of dense high-volume eyelash extensions applied flawlessly on a model with glowing dewy skin, luxury chic pink ambient light, editorial beauty magazine quality." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5uBfFTJzOJBps229UTX4jkdlygmXydAYIyEL7mAagI4V4TUttkWldhHFRDLWclgCiwtoCc-9gPipuRk20Lk5KW43sND7FKle6R_PJJiYYobrHsuEmCto4J_BkfxCcBcrgy-MT1dZ5wI7n5I2wEyUd8072Ilyo3vhp0QLF_6UCs4ddrHLU3PLRMtQTFE8hydeTae2fwEgg72ACR_4QLfslji1Xly-0Cc8W-eeQEtQK"/>
+<img class="h-20 w-full object-cover rounded-lg border border-outline-variant/30" data-alt="Macro beauty photography showcasing perfectly sculpted and laminated feathered brows on a clear complexion model, soft blush pink background tones, sharp crisp focus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJZ_Hkm5bqsebCwOqi_xS-0gJlIrUfV9houbJW88o82G-VC3PxR209vZdt0iIFUVcxVh-pR217JUFIKmiulD9RHUrtbVUznuvRxZhBji9Ww4D7y9y2PXGQTbbYhlpqeBfXre80_RfN6Rk6vmbBn6egjmYOhl6MUgSKhO6MdoEgzYL6u3WWkJYCjj_xM7yop0WA7jmQV4wK_cquJ5Vhwaamlz_0pQUGdrQxCyUdc_2N"/>
+<img class="h-20 w-full object-cover rounded-lg border border-outline-variant/30" data-alt="Professional mobile esthetician traveling setup with organized sanitized lash trays, rose gold precision tweezers, and modern mobile LED beauty ring light in a plush home vanity setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCK31yY2SNzMQ6PcvxZimHHAjsLFoTWztSqVDtAsh7EYcAXqBcBo-p32B-AWX54MiQuF1VY9nGu45sxPB3x2l0p2ivmnLe8S4cS4Sic81-XV1PEAHpkjbBpel5Q6yTGE-mk1pqgGnB6KkecLuxjNPqvSXEwmGcAyj-MUwA-n3vW87sW6QHjaYItWj79mK3HDcjf9j85SaRkRpkI0yobynsHgS2zDZIILq0GN9aPGPgl"/>
+</div>
+<!-- Action Button -->
+<div class="pt-2">
+<button class="w-full bg-primary-container text-on-primary font-label-lg text-label-lg py-3 rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 hover:bg-tertiary-container active:scale-[0.98] transition-all">
+<span>View Portfolio &amp; Book</span>
+<span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 2: Kavya Patel -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-md transition-shadow">
+<div class="p-space-md space-y-space-sm">
+<!-- Top pro profile row -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-14 h-14 rounded-full object-cover border-2 border-primary-container" data-alt="Portrait of Kavya, an elegant South Asian bridal beauty and lash stylist, styled professionally with radiant smile against a warm rose-toned editorial studio background, chic modern luxury styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyXywp_6jMspo3xnCmTqcVXyOsqIgzfQZfMJADk1Zs5UpUT-a8IWTwRaJirMgftYTYgcREYJleeZgiKs2Lh0x4rBPwB3d6sQJuUuwofQuFn1Syi6155mCHYsXMSe2hC_FlGX0DBBPh_8nWomYHIVBNYHWE3avw-bn3rU3TMdum9Frr1uRMG6XJ6b9LvkyzZ8_UQq5wMjpUPiId2t_JA2Fl29d_kpV7bEpWpJ7w29db"/>
+<span class="absolute -bottom-1 -right-1 bg-primary text-on-primary w-5 h-5 rounded-full flex items-center justify-center text-[10px] shadow-sm">
+<span class="material-symbols-outlined text-[12px] fill-icon">verified</span>
+</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Kavya Patel</h2>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant">Bridal &amp; Lash Stylist</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary-container text-[14px] fill-icon">star</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">4.95</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(142 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Fast Response Badge -->
+<div class="bg-surface-container text-primary font-label-sm text-label-sm px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 font-bold border border-outline-variant/40">
+<span class="material-symbols-outlined text-[14px] text-tertiary">bolt</span>
+<span>Fast Response</span>
+</div>
+</div>
+<!-- Quick badges & logistics -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">near_me</span>
+<span>20 min travel time</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">diamond</span>
+<span>Bridal Specialist</span>
+</span>
+</div>
+<!-- Services Sample Box -->
+<div class="bg-surface-container-low rounded-lg p-space-sm space-y-2">
+<p class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-bold">Featured Mobile Menus</p>
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Russian Volume Lashes</span>
+</span>
+<span class="font-bold text-on-surface">$110</span>
+</div>
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Henna Brows &amp; Wax</span>
+</span>
+<span class="font-bold text-on-surface">$45</span>
+</div>
+</div>
+</div>
+<!-- Gallery Teaser -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<img class="h-24 w-full object-cover rounded-lg border border-outline-variant/30" data-alt="Dramatic Russian volume lash extensions close up with ultra full fluttery fan look, high key glamour beauty photography, soft magenta ambient studio light reflections." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBR2NDe7zz97KQFUTf2ks0gAhSwENDtKiISqEwMvtjvsU21vm7A0O9RxzV6GdB86ijnc7fOe0f0h_E0n5B0OpKddq-WxMU_y-aGHIiBdO-MqZYbEtTz7_6uhjP2jxDT_1b_Dyqya-Q4Yt5TXgiryvwniwdPD0jsBdSpNBR3abS9mtYQLrNHW41RAHcz91kkU7W-j_T3ewOcBezDfj9UR6jhtOzi4tq25mqpVfE0CYAT"/>
+<img class="h-24 w-full object-cover rounded-lg border border-outline-variant/30" data-alt="Clean architectural henna brow shaping and tinting result on a young woman with natural dewy skin, bright studio light with soft pink blush backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZsroU2emiu4gOjzCoZ4O3U2arj78Dyqs6DAwJ2JwE9qaIJ7-FKtp2d0E8ENGSHiUsy2c7dpEYo7F3To3XTRe2P2ByH-CR4HYNyJmKiItYRhlOfCQ_bA8hPmQIttMp9wien2y5hInbKi3FEbjxkN4pmvcfOUkIbvVJ-P37CbG2faB2oPbuldtmBdF4kNdRRn-ItWmxbrfkUJ_btQ7fI8DYhD5t0spxbrushkyfE5w0"/>
+</div>
+<!-- Action Button -->
+<div class="pt-2">
+<button class="w-full bg-primary-container text-on-primary font-label-lg text-label-lg py-3 rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 hover:bg-tertiary-container active:scale-[0.98] transition-all">
+<span>View Portfolio &amp; Book</span>
+<span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 3: Chloe Moreau -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] hover:shadow-md transition-shadow">
+<div class="p-space-md space-y-space-sm">
+<!-- Top pro profile row -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="relative">
+<img class="w-14 h-14 rounded-full object-cover border-2 border-primary-container" data-alt="Portrait of Chloe, a young French mobile lash artist wearing chic black stylist attire, natural glowing beauty look, warm pastel pink salon interior background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhJELkhVBOfJEoKZb5R4wzj7fyvVN_3w-xNawuJ1yyzZDEFUDqDgDdOE_X7fzNI6PDfTj6BE8FWTAaPEBrzSZNIsMi0wh5vCkll93dSx60pL5hvjKecGDPUyIRbBMglekzCOqL84zOQ5xF07YaAEReU9Gb2rVdzD6AAwpOajyAhuOZpofknbLnsPgMz36FHStgea5MXtu8_TSDMyCHfqJG43NPezQwMc4FcdAyRtZe"/>
+<span class="absolute -bottom-1 -right-1 bg-primary text-on-primary w-5 h-5 rounded-full flex items-center justify-center text-[10px] shadow-sm">
+<span class="material-symbols-outlined text-[12px] fill-icon">verified</span>
+</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Chloe Moreau</h2>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant">Mobile Lash Artist</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary-container text-[14px] fill-icon">star</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">4.91</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(88 reviews)</span>
+</div>
+</div>
+</div>
+<!-- Instant Availability Badge -->
+<div class="bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm px-2.5 py-1 rounded-full flex items-center gap-1 shrink-0 font-bold animate-pulse">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>Available in 1 hr</span>
+</div>
+</div>
+<!-- Quick badges & logistics -->
+<div class="flex flex-wrap items-center gap-2 pt-1">
+<span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">electric_bolt</span>
+<span>Express Setup</span>
+</span>
+<span class="inline-flex items-center gap-1 bg-surface-container px-2.5 py-1 rounded-full font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary">fmd_good</span>
+<span>Downtown &amp; West End</span>
+</span>
+</div>
+<!-- Services Sample Box -->
+<div class="bg-surface-container-low rounded-lg p-space-sm space-y-2">
+<p class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-bold">Popular Services</p>
+<div class="space-y-1.5">
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Natural Wispy Lash Set</span>
+</span>
+<span class="font-bold text-on-surface">$80</span>
+</div>
+<div class="flex items-center justify-between text-on-surface font-body-sm text-body-sm">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span>Keratin Lash Infusion</span>
+</span>
+<span class="font-bold text-on-surface">$65</span>
+</div>
+</div>
+</div>
+<!-- Action Button -->
+<div class="pt-2">
+<button class="w-full bg-primary-container text-on-primary font-label-lg text-label-lg py-3 rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 hover:bg-tertiary-container active:scale-[0.98] transition-all">
+<span>View Portfolio &amp; Book</span>
+<span class="material-symbols-outlined text-[18px]">calendar_add_on</span>
+</button>
+</div>
+</div>
+</article>
+</section>
+<!-- Trust banner / Pinup chic footer callout -->
+<section class="bg-secondary-container rounded-xl p-space-md border border-outline-variant/40 flex items-center gap-4 text-on-secondary-fixed">
+<div class="w-12 h-12 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">Glamoora Mobile Guarantee</h3>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant">All artists arrive fully equipped with portable luxury treatment beds, medical-grade sanitization, and premium adhesives.</p>
+</div>
+</section>
+</main>
+<!-- Docked Shared Component: BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter py-space-xs bg-surface dark:bg-surface shadow-[0_-4px_16px_-2px_rgba(230,0,122,0.06)] pb-safe">
+<!-- Home (Active category / catalog explorer context) -->
+<a class="flex flex-col items-center justify-center text-primary dark:text-primary-container font-bold hover:text-primary transition-colors duration-150 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[24px] fill-icon">spa</span>
+<span class="text-label-sm font-label-sm">Home</span>
+</a>
+<!-- Bookings -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">calendar_today</span>
+<span class="text-label-sm font-label-sm">Bookings</span>
+</a>
+<!-- Messages -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">chat_bubble</span>
+<span class="text-label-sm font-label-sm">Messages</span>
+</a>
+<!-- Profile -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-secondary-fixed-dim hover:text-primary transition-colors duration-150 active:scale-90 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="text-label-sm font-label-sm">Profile</span>
+</a>
+</nav>
+</body></html>

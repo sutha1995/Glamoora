@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Glamoora Pro - Specialist Application &amp; Onboarding</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms and Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#1f1a1d",
+            "on-tertiary-fixed": "#3e001d",
+            "on-surface": "#1f1a1d",
+            "on-secondary-container": "#755b69",
+            "on-surface-variant": "#5b3f47",
+            "tertiary-container": "#df227a",
+            "secondary": "#705765",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#fbf1f4",
+            "primary": "#b90061",
+            "inverse-surface": "#342f31",
+            "error": "#ba1a1a",
+            "secondary-container": "#f8d7e7",
+            "primary-fixed-dim": "#ffb1c7",
+            "tertiary": "#b90061",
+            "on-error": "#ffffff",
+            "on-primary-fixed-variant": "#8e0049",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#ffffff",
+            "surface-container-high": "#efe6e9",
+            "on-primary-fixed": "#3e001d",
+            "tertiary-fixed-dim": "#ffb1c7",
+            "surface": "#fff8f9",
+            "outline": "#8f6f77",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fff8f9",
+            "primary-container": "#e6007a",
+            "surface-container-highest": "#eae0e3",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#ddbece",
+            "on-tertiary-container": "#ffffff",
+            "background": "#fff8f9",
+            "on-error-container": "#93000a",
+            "surface-variant": "#eae0e3",
+            "tertiary-fixed": "#ffd9e2",
+            "surface-container": "#f5ebee",
+            "on-tertiary-fixed-variant": "#8e0049",
+            "on-secondary-fixed": "#281621",
+            "inverse-on-surface": "#f8eef1",
+            "outline-variant": "#e3bdc6",
+            "secondary-fixed": "#fbdaea",
+            "on-secondary-fixed-variant": "#57404d",
+            "surface-dim": "#e1d8db",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#ffd9e2",
+            "surface-tint": "#ba0061",
+            "inverse-primary": "#ffb1c7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-lg": "2rem",
+            "gutter-lg": "1.5rem",
+            "margin-sm": "1rem",
+            "space-lg": "1.5rem",
+            "gutter-sm": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Playfair Display"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Playfair Display"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Playfair Display"],
+            "headline-xl": ["Playfair Display"],
+            "headline-xl-mobile": ["Playfair Display"],
+            "headline-lg": ["Playfair Display"],
+            "body-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-range::-webkit-slider-thumb {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #e6007a;
+      box-shadow: 0 2px 8px rgba(230, 0, 122, 0.4);
+      cursor: pointer;
+      border: 3px solid #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased font-body-md text-body-md selection:bg-secondary-container selection:text-primary">
+<!-- Mobile Screen Container -->
+<main class="w-full max-w-md mx-auto min-h-screen bg-background pb-12 flex flex-col relative shadow-xl">
+<!-- Top Navigation / Application Header (Task-focused: shell suppressed for onboarding canvas flow) -->
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md px-margin py-space-sm flex items-center justify-between shadow-sm">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-secondary-container/40 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<!-- Center Logo -->
+<div class="flex items-center justify-center">
+<img alt="Glamoora Logo" class="h-7 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPHm3M0DPpagR3cmEM594SE_QWsf1Xhg584qGaOlTCJncYLb_Xc91_hmM6gedUAIjMUFjYqZ5vya9x6kfUUv-fpk5jlEJs4SfXTqw3ELVI3flzRuLOYD8m8Zh3CNZmjwF8fD662q4nzSMGuYCE_jO9cEHsnGbQYfY63seQS5BFCcYbiMpPlejJm27GX5knoC6BqbdCMe7goam3_gK2Peb6r0j4nDGjzC-QEj59if7XNnzvtG6CcPXtxQ"/>
+</div>
+<!-- FAQ Concierge Help -->
+<a class="flex items-center gap-1 text-primary hover:text-primary-container font-label-md text-label-md px-space-xs py-1 rounded-full transition-colors" href="#help">
+<span class="material-symbols-outlined text-[18px]">support_agent</span>
+<span>Help</span>
+</a>
+</header>
+<!-- Content Form Container -->
+<div class="px-margin pt-space-md space-y-6">
+<!-- SECTION 1: PRO VALUE PROPOSITION & MULTI-STEP INDICATOR -->
+<section class="space-y-4">
+<!-- Glamoora Pro Network Luxury Badge -->
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-tertiary-fixed font-label-sm text-label-sm tracking-wider uppercase shadow-[0_2px_8px_-2px_rgba(230,0,122,0.15)] border border-outline-variant/60">
+<span class="text-primary font-bold">✦</span> GLAMOORA PRO NETWORK
+          </span>
+<span class="font-label-sm text-label-sm text-primary font-bold bg-surface-container-lowest px-2.5 py-1 rounded-full border border-outline-variant/40 shadow-sm">
+            Step 2 of 4
+          </span>
+</div>
+<!-- Headline & Value Pitch -->
+<div class="space-y-2">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight">
+            Apply as a Traveling Beauty Specialist
+          </h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            Keep <span class="font-semibold text-primary">85% of your earnings</span>, set your own travel radius, and get booked directly by luxury clients.
+          </p>
+</div>
+<!-- Multi-Step Progress Tracker Bar -->
+<div class="bg-surface-container-lowest p-3.5 rounded-xl border border-outline-variant/40 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-2.5">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant line-through opacity-70">1. Basics</span>
+<span class="text-primary font-bold">2. Services &amp; License</span>
+<span class="text-on-surface-variant/60">3. Mobile Kit</span>
+<span class="text-on-surface-variant/60">4. Payouts</span>
+</div>
+<!-- Stepper Segments -->
+<div class="grid grid-cols-4 gap-1.5">
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-primary-container relative overflow-hidden">
+<div class="absolute inset-0 bg-white/30 animate-pulse"></div>
+</div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: PROFESSIONAL DETAILS & SPECIALTIES -->
+<section class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-5">
+<div class="flex items-center gap-2 border-b border-outline-variant/30 pb-3">
+<span class="material-symbols-outlined text-primary text-[22px]">brush</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Professional Details &amp; Specialties</h2>
+</div>
+<!-- Name Inputs -->
+<div class="space-y-3.5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="legal-name">
+              Full Legal Name <span class="text-primary">*</span>
+</label>
+<input class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline text-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="legal-name" placeholder="e.g. Genevieve Laurent" type="text"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="trade-name">
+              Pro Trade Name / Studio Brand
+            </label>
+<input class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline text-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 transition-all" id="trade-name" placeholder="e.g. Glam Noir Lash Lounge Mobile" type="text"/>
+</div>
+</div>
+<!-- Specialties Multi-Select -->
+<div class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface">
+            "Services on Wheels" Primary Offerings <span class="text-primary">*</span>
+</label>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Select all mobile categories you travel with:</p>
+<div class="flex flex-wrap gap-2 pt-1">
+<!-- Active chip -->
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-primary-container text-on-primary-container border border-primary-container shadow-sm flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+              Lash Extensions
+            </button>
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-primary-container text-on-primary-container border border-primary-container shadow-sm flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+              Brow Styling
+            </button>
+<!-- Inactive chips -->
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface text-on-surface border border-outline-variant hover:border-primary/50 transition-all" type="button">
+              + Bridal Makeup
+            </button>
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface text-on-surface border border-outline-variant hover:border-primary/50 transition-all" type="button">
+              + Gel-X &amp; Nail Art
+            </button>
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface text-on-surface border border-outline-variant hover:border-primary/50 transition-all" type="button">
+              + Hair Styling
+            </button>
+<button class="px-3.5 py-2 rounded-full font-label-md text-label-md bg-surface text-on-surface border border-outline-variant hover:border-primary/50 transition-all" type="button">
+              + At-Home Massage
+            </button>
+</div>
+</div>
+<!-- Experience Level Selection -->
+<div class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface">
+            Years of Professional Beauty Experience <span class="text-primary">*</span>
+</label>
+<div class="grid grid-cols-3 gap-2">
+<button class="py-2.5 px-3 rounded-xl border border-outline-variant bg-surface text-on-surface font-label-md text-label-md hover:border-primary/50 transition-all text-center" type="button">
+              1-2 yrs
+            </button>
+<button class="py-2.5 px-3 rounded-xl border-2 border-primary-container bg-secondary-container/40 text-primary font-bold font-label-md text-label-md shadow-sm text-center" type="button">
+              3-5 yrs
+            </button>
+<button class="py-2.5 px-3 rounded-xl border border-outline-variant bg-surface text-on-surface font-label-md text-label-md hover:border-primary/50 transition-all text-center" type="button">
+              5+ yrs
+            </button>
+</div>
+</div>
+</section>
+<!-- SECTION 3: LICENSING, CERTIFICATIONS & INSURANCE -->
+<section class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-5">
+<div class="flex items-center gap-2 border-b border-outline-variant/30 pb-3">
+<span class="material-symbols-outlined text-primary text-[22px]">verified</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Licensing, Certifications &amp; Insurance</h2>
+</div>
+<!-- License inputs -->
+<div class="grid grid-cols-3 gap-3">
+<div class="col-span-1">
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="state-select">
+              State <span class="text-primary">*</span>
+</label>
+<select class="w-full h-12 px-3 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" id="state-select">
+<option selected="">CA</option>
+<option>NY</option>
+<option>FL</option>
+<option>TX</option>
+<option>IL</option>
+</select>
+</div>
+<div class="col-span-2">
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="license-num">
+              License Number <span class="text-primary">*</span>
+</label>
+<input class="w-full h-12 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" id="license-num" placeholder="e.g. Z984128" type="text" value="COSM-849201"/>
+</div>
+</div>
+<!-- Upload Dropzone & Document Verification Preview -->
+<div class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface">
+            Esthetician / Cosmetology License or Certificate <span class="text-primary">*</span>
+</label>
+<!-- Uploaded Document Card / Preview State -->
+<div class="p-3.5 rounded-xl border border-secondary-container bg-surface flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-secondary-container/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">assignment_turned_in</span>
+</div>
+<div class="text-left">
+<p class="font-label-md text-label-md text-on-surface">CA_Cosmetology_License.pdf</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> Verified Board Doc • 2.4 MB
+                </p>
+</div>
+</div>
+<button aria-label="Replace document" class="text-on-surface-variant hover:text-primary p-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">sync</span>
+</button>
+</div>
+<!-- Secondary upload alternative -->
+<button class="w-full py-2.5 px-3 rounded-xl border border-dashed border-outline-variant bg-surface hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2 font-label-md text-label-md text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">add_photo_alternate</span>
+<span>Attach Additional Lash / Permanent Makeup Certs</span>
+</button>
+</div>
+<!-- Liability Insurance Toggle -->
+<div class="p-4 rounded-xl bg-surface border border-outline-variant/60 space-y-3">
+<div class="flex items-start justify-between gap-3">
+<div class="space-y-0.5">
+<span class="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">security</span>
+                General Liability / Mobile Insurance
+              </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Protects you and clients during at-home appointments.
+              </p>
+</div>
+<input checked="" class="mt-1 w-5 h-5 rounded text-primary focus:ring-primary-container border-outline-variant" type="checkbox"/>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/30 font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Policy: Verified Active (Hiscox Beauty Pro)</span>
+<span class="text-primary font-label-sm text-label-sm font-bold">Edit Details</span>
+</div>
+</div>
+</section>
+<!-- SECTION 4: MOBILE STUDIO & SANITATION READINESS -->
+<section class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-5">
+<div class="flex items-center gap-2 border-b border-outline-variant/30 pb-3">
+<span class="material-symbols-outlined text-primary text-[22px]">directions_car</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Mobile Studio &amp; Sanitation Readiness</h2>
+</div>
+<!-- Vehicle Transport -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="vehicle-type">
+            Primary Transportation for Portable Gear <span class="text-primary">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" id="vehicle-type">
+<option selected="">Personal SUV / Crossover (Lash bed &amp; kit capacity)</option>
+<option>Sedan with Trunk Storage Space</option>
+<option>Dedicated Mobile Beauty Van / Rig</option>
+</select>
+<span class="material-symbols-outlined absolute left-3 top-3.5 text-on-surface-variant text-[20px]">commute</span>
+</div>
+</div>
+<!-- Mobile Kit Sanitation Checklist -->
+<div class="space-y-3">
+<label class="block font-label-md text-label-md text-on-surface">
+            Required Mobile Equipment &amp; Protocol Checklist <span class="text-primary">*</span>
+</label>
+<div class="space-y-2.5">
+<!-- Item 1 -->
+<label class="flex items-start gap-3 p-3 rounded-xl bg-surface border border-outline-variant/40 cursor-pointer hover:border-primary/40 transition-colors">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary-container border-outline-variant" type="checkbox"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Portable Treatment Table / Lash Bed ready</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Cleanable vinyl with ergonomic client memory foam pad.</p>
+</div>
+</label>
+<!-- Item 2 -->
+<label class="flex items-start gap-3 p-3 rounded-xl bg-surface border border-outline-variant/40 cursor-pointer hover:border-primary/40 transition-colors">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary-container border-outline-variant" type="checkbox"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Professional Multi-Diode Ring Light &amp; Heavy Duty Cords</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Adjustable color temperature lighting for client bedrooms &amp; suites.</p>
+</div>
+</label>
+<!-- Item 3 -->
+<label class="flex items-start gap-3 p-3 rounded-xl bg-surface border border-outline-variant/40 cursor-pointer hover:border-primary/40 transition-colors">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary-container border-outline-variant" type="checkbox"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Hospital-Grade Disinfectant (Barbicide / Autoclaved Tools)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Individual sealed sanitation pouches for each customer.</p>
+</div>
+</label>
+<!-- Item 4 -->
+<label class="flex items-start gap-3 p-3 rounded-xl bg-surface border border-outline-variant/40 cursor-pointer hover:border-primary/40 transition-colors">
+<input checked="" class="mt-0.5 w-5 h-5 rounded text-primary focus:ring-primary-container border-outline-variant" type="checkbox"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Disposable Single-Use Sanitary Bed Covers &amp; Gloves</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Zero-cross-contamination guarantee for in-home service safety.</p>
+</div>
+</label>
+</div>
+</div>
+</section>
+<!-- SECTION 5: TRAVEL RADIUS & COVERAGE AREA PREFERENCE -->
+<section class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-5">
+<div class="flex items-center gap-2 border-b border-outline-variant/30 pb-3">
+<span class="material-symbols-outlined text-primary text-[22px]">share_location</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Travel Radius &amp; Coverage Area</h2>
+</div>
+<!-- Base Address -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="base-city">
+            Base Departure Location / Zip Code <span class="text-primary">*</span>
+</label>
+<div class="relative">
+<input class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" id="base-city" type="text" value="Beverly Hills, CA 90210"/>
+<span class="material-symbols-outlined absolute left-3 top-3.5 text-primary text-[20px]">location_on</span>
+</div>
+</div>
+<!-- Radius Selector & Chips -->
+<div class="space-y-3">
+<div class="flex justify-between items-center">
+<label class="font-label-md text-label-md text-on-surface" for="radius-slider">
+              Maximum Travel Radius
+            </label>
+<span class="font-label-md text-label-md text-primary font-bold bg-secondary-container px-2.5 py-0.5 rounded-full">
+              15 Miles
+            </span>
+</div>
+<!-- Range slider representation -->
+<input class="w-full custom-range accent-primary-container bg-surface-container-high h-2 rounded-lg cursor-pointer" id="radius-slider" max="30" min="5" type="range" value="15"/>
+<div class="grid grid-cols-4 gap-2 pt-1">
+<button class="py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface-variant font-label-sm text-label-sm text-center" type="button">5 mi</button>
+<button class="py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface-variant font-label-sm text-label-sm text-center" type="button">10 mi</button>
+<button class="py-1.5 rounded-lg border-2 border-primary-container bg-primary-container text-white font-label-sm text-label-sm font-bold text-center shadow-sm" type="button">15 mi</button>
+<button class="py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface-variant font-label-sm text-label-sm text-center" type="button">20 mi</button>
+</div>
+</div>
+<!-- Travel Fee Notice Banner -->
+<div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/60 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[22px]">payments</span>
+<div class="text-body-sm text-body-sm text-on-surface-variant">
+<span class="font-label-md text-label-md text-on-surface block">Automated Travel Surcharge Preview</span>
+            Free within 5 miles radius • <span class="font-semibold text-primary">+$1.50/mile</span> thereafter automatically billed to client.
+          </div>
+</div>
+</section>
+<!-- SECTION 6: DIRECT DEPOSIT & IDENTITY VERIFICATION -->
+<section class="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/50 shadow-[0_4px_16px_-2px_rgba(230,0,122,0.06)] space-y-5">
+<div class="flex items-center gap-2 border-b border-outline-variant/30 pb-3">
+<span class="material-symbols-outlined text-primary text-[22px]">account_balance</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Direct Deposit &amp; Identity Setup</h2>
+</div>
+<!-- Tax ID -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="tax-id">
+            Last 4 Digits of SSN / EIN (For 1099 Payouts) <span class="text-primary">*</span>
+</label>
+<div class="relative">
+<input class="w-full h-12 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md tracking-widest focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" id="tax-id" maxlength="4" placeholder="•••• 8821" type="password" value="8821"/>
+<span class="material-symbols-outlined absolute left-3 top-3.5 text-on-surface-variant text-[20px]">badge</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Encrypted and securely handled via Stripe Connect.</p>
+</div>
+<!-- Payout Method -->
+<div class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface">
+            Payout Frequency &amp; Preference
+          </label>
+<div class="grid grid-cols-2 gap-2">
+<label class="flex items-center gap-2 p-3 rounded-xl border-2 border-primary-container bg-secondary-container/30 cursor-pointer">
+<input checked="" class="text-primary focus:ring-primary-container" name="payout" type="radio"/>
+<span class="font-label-md text-label-md text-on-surface">Instant Debit (Daily)</span>
+</label>
+<label class="flex items-center gap-2 p-3 rounded-xl border border-outline-variant bg-surface cursor-pointer">
+<input class="text-primary focus:ring-primary-container" name="payout" type="radio"/>
+<span class="font-label-md text-label-md text-on-surface">Weekly Direct ACH</span>
+</label>
+</div>
+</div>
+<!-- Background Check Consent Disclosure -->
+<div class="p-3.5 rounded-xl bg-surface border border-outline-variant flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5" style="font-variation-settings: 'FILL' 1;">lock</span>
+<div class="space-y-1">
+<p class="font-label-md text-label-md text-on-surface">Background Check &amp; Trust Guarantee</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
+              By continuing, you consent to standard criminal background and professional license verification powered by Checkr.
+            </p>
+</div>
+</div>
+</section>
+<!-- SECTION 7: BOTTOM ACTION & GUARANTEES -->
+<section class="space-y-4 pt-2">
+<!-- Turnaround Badge -->
+<div class="flex items-center justify-center gap-2 text-center">
+<span class="material-symbols-outlined text-primary text-[18px]">bolt</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">
+            Fast-Track Approval: Most applications verified within <strong class="text-on-surface">24–48 hours</strong>.
+          </span>
+</div>
+<!-- Primary Hot Magenta CTA Button -->
+<button class="w-full py-4 px-6 rounded-full bg-primary-container text-on-primary-container font-label-lg text-label-lg tracking-wide shadow-[0_8px_24px_-4px_rgba(26,9,20,0.18),0_2px_6px_0_rgba(230,0,122,0.3)] hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 border-t border-white/40" type="button">
+<span>Submit Pro Application &amp; Schedule Fast-Track Review</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+<!-- Secondary Save Draft Action -->
+<button class="w-full py-2 text-center font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" type="button">
+          Save Application &amp; Continue Later
+        </button>
+<!-- Pro Support Concierge Callout -->
+<div class="p-4 rounded-2xl bg-surface-container border border-outline-variant/50 text-center space-y-1 shadow-sm" id="help">
+<p class="font-label-md text-label-md text-on-surface">Need help with your application?</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Call our Pro Specialist Concierge at <a class="text-primary font-bold hover:underline" href="tel:18004526776">1-800-GLAM-PRO</a> (Mon-Sat, 8am-8pm PST)
+          </p>
+</div>
+</section>
+<!-- Vintage Glam Signature Footer -->
+<footer class="pt-4 pb-2 text-center text-outline font-label-sm text-label-sm space-y-1">
+<p>© 2025 Glamoora Inc. • The Traveling Salon &amp; Spa Ecosystem</p>
+<p class="flex items-center justify-center gap-3">
+<a class="hover:underline" href="#">Privacy Policy</a> • 
+          <a class="hover:underline" href="#">Pro Partner Terms</a> • 
+          <a class="hover:underline" href="#">Sanitation Code</a>
+</p>
+</footer>
+</div>
+</main>
+</body></html>

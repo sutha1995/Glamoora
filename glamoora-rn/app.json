@@ -7,14 +7,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "glamoora",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#A87182",
+    "backgroundColor": "#F9BCDB",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#A87182",
+        "backgroundColor": "#F9BCDB",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#A87182",
+          "backgroundColor": "#F9BCDB",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 140
         }

@@ -6,7 +6,7 @@ import { Btn, Card, Note } from '../../components/ui';
 import { addBlocked, addBreak, removeBlocked, removeBreak, setAvailability } from '../../db/core';
 import { useApp } from '../../store';
 import { C } from '../../theme';
-import { WEEKDAYS, todayISO } from '../../utils';
+import { WEEKDAYS } from '../../utils';
 
 const TIMES: string[] = (() => {
   const out: string[] = [];
@@ -132,13 +132,13 @@ export default function HoursScreen() {
 function TimePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={{ position: 'relative', flex: 1 }}>
+    <View style={{ position: 'relative', flex: 1, zIndex: 40, elevation: 40 }}>
       <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 9, paddingHorizontal: 10, minWidth: 0 }}>
         <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '600' }}>{value}</Text>
         <Ionicons name="chevron-down" size={14} color={C.ink3} />
       </Pressable>
       {open ? (
-        <View style={{ position: 'absolute', top: 44, left: 0, right: 0, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 40, maxHeight: 190, boxShadow: '0 4px 10px rgba(74,50,56,0.18)' }}>
+        <View style={{ position: 'absolute', top: 44, left: 0, right: 0, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 40, elevation: 40, maxHeight: 190, boxShadow: '0 4px 10px rgba(31,26,29,0.18)' }}>
           <ScrollView>
             {TIMES.map((t) => (
               <Pressable key={t} onPress={() => { onChange(t); setOpen(false); }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>

@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
-import { PortfolioTile, ProviderCard } from '../../components/cards';
+import React, { useMemo, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, TextInput, View, Image, type ViewStyle } from 'react-native';
+import { ProviderCard } from '../../components/cards';
 import { TopBar } from '../../components/topbar';
-import { Avatar, Chip, HScroll, SectionTitle, Stars } from '../../components/ui';
+import { Avatar, HScroll, SectionTitle, Stars } from '../../components/ui';
 import { saveDB } from '../../db/core';
 import { lastViewed, recommendFor, topCategories } from '../../ai/recommend';
 import { AREAS } from '../../data/seed';
@@ -12,11 +12,16 @@ import { useApp } from '../../store';
 import { C, SERIF } from '../../theme';
 import { haversine } from '../../utils';
 
-const AI_EXAMPLES = [
-  'Nail service under RM100 near me this Saturday',
-  'Massage at home tomorrow evening',
-  'What does the verified badge mean?',
-];
+/* Branded "On Wheels" category art (from the Glamoora brand kit). */
+const CAT_IMG: Record<string, number> = {
+  c1: require('../../../assets/images/categories/lash.png'),
+  c2: require('../../../assets/images/categories/brows.png'),
+  c3: require('../../../assets/images/categories/massage.png'),
+  c4: require('../../../assets/images/categories/nails.png'),
+  c5: require('../../../assets/images/categories/saree.png'),
+  c6: require('../../../assets/images/categories/wax.png'),
+  c7: require('../../../assets/images/categories/hair.png'),
+};
 
 export default function HomeScreen() {
   const app = useApp();
@@ -55,18 +60,6 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.db, u, appVersion]);
 
-  const featured = useMemo(
-    () =>
-      app.db.portfolio
-        .filter((pf) => {
-          const p = app.db.profiles.find((x) => x.id === pf.providerId);
-          return p && p.verification === 'verified';
-        })
-        .slice(0, 8),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [app.db, appVersion]
-  );
-
   // Logged out (or session still resolving): the root guard is redirecting.
   if (!u) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
@@ -98,44 +91,6 @@ export default function HomeScreen() {
           >
             <Ionicons name="search" size={18} color={C.white} />
           </Pressable>
-        </View>
-
-        <View style={{ marginTop: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 14, padding: 12 }}>
-          <Pressable
-            onPress={() => {
-              app.track('ai_assistant', { from: 'home', q: q.trim().slice(0, 60) });
-              router.push(q.trim() ? { pathname: '/assistant', params: { q: q.trim() } } : '/assistant');
-            }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Open the AI assistant"
-          >
-            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand100, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="sparkles" size={19} color={C.brand700} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: C.plum }}>Ask in your own words</Text>
-              <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2, lineHeight: 15 }}>
-                {q.trim()
-                  ? `Let the on-device AI read “${q.trim()}”`
-                  : 'On-device AI: budget, distance, date and time become real filters.'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={C.ink3} />
-          </Pressable>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-            {AI_EXAMPLES.map((ex) => (
-              <Chip
-                key={ex}
-                onPress={() => {
-                  app.track('ai_search', { from: 'home', q: ex.slice(0, 60) });
-                  router.push({ pathname: '/assistant', params: { q: ex } });
-                }}
-              >
-                {ex}
-              </Chip>
-            ))}
-          </View>
         </View>
 
         {resume ? (
@@ -221,9 +176,13 @@ export default function HomeScreen() {
                     onPress={() => { app.track('category_view', { cat: c.id, name: c.name }); router.push({ pathname: '/discover', params: { cat: c.id } }); }}
                     style={{ width: '48.5%', marginBottom: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, alignItems: 'center', paddingVertical: 12 }}
                   >
-                    <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: C.brand100, alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
-                      <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={22} color={C.brand700} />
-                    </View>
+                    {CAT_IMG[c.id] ? (
+                      <Image source={CAT_IMG[c.id]} style={{ width: 44, height: 44, borderRadius: 13, marginBottom: 7 }} />
+                    ) : (
+                      <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: C.brand100, alignItems: 'center', justifyContent: 'center', marginBottom: 7 }}>
+                        <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={22} color={C.brand700} />
+                      </View>
+                    )}
                     <Text style={{ fontSize: 11, color: C.plum, fontWeight: '700', textAlign: 'center', paddingHorizontal: 6, lineHeight: 14 }}>{c.name}</Text>
                     <Text style={{ fontSize: 9.5, color: C.ink3, fontWeight: '600', marginTop: 2 }}>{count} pros</Text>
                   </Pressable>
@@ -241,16 +200,6 @@ export default function HomeScreen() {
           </HScroll>
         </View>
 
-        <View style={{ marginTop: 16 }}>
-          <SectionTitle title="Featured work" action="Explore" onAction={() => router.push('/discover')} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-            {featured.map((pf) => (
-              <View key={pf.id} style={{ width: '48.5%', marginBottom: 10 }}>
-                <PortfolioTile item={pf} onPress={() => router.push({ pathname: '/provider/[id]', params: { id: pf.providerId } })} />
-              </View>
-            ))}
-          </View>
-        </View>
       </ScrollView>
     </View>
   );
@@ -258,16 +207,26 @@ export default function HomeScreen() {
 
 function LocationPill() {
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState({ y: 0, h: 0 });
+  const pill = useRef<View>(null);
+  const openSheet = () => {
+    pill.current?.measureInWindow((_x, y, _w, h) => {
+      setAnchor({ y, h });
+      setOpen(true);
+    });
+  };
   return (
-    <View style={{ position: 'relative' }}>
-      <Pressable
-        onPress={() => setOpen((v) => !v)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 }}
-      >
-        <Ionicons name="location" size={14} color={C.brand700} />
-        <Text style={{ fontSize: 12, fontWeight: '700', color: C.plum }}>{useAppName()}</Text>
-      </Pressable>
-      {open ? <AreaSheet onClose={() => setOpen(false)} /> : null}
+    <View>
+      <View ref={pill} collapsable={false}>
+        <Pressable
+          onPress={openSheet}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 }}
+        >
+          <Ionicons name="location" size={14} color={C.brand700} />
+          <Text style={{ fontSize: 12, fontWeight: '700', color: C.plum }}>{useAppName()}</Text>
+        </Pressable>
+      </View>
+      {open ? <AreaSheet onClose={() => setOpen(false)} top={anchor.y + anchor.h + 6} /> : null}
     </View>
   );
 }
@@ -275,40 +234,40 @@ function useAppName() {
   const app = useApp();
   return app.user ? app.user.area.split(',')[0] : '';
 }
-function AreaSheet({ onClose }: { onClose: () => void }) {
+function AreaSheet({ onClose, top }: { onClose: () => void; top: number }) {
   const app = useApp();
   const u = app.user;
   if (!u) return null;
   return (
-    <>
-      <Pressable style={StyleSheet_overlay} onPress={onClose} />
-      <View style={{ position: 'absolute', top: 46, right: 0, width: 252, backgroundColor: C.white, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 6, zIndex: 50, boxShadow: '0 4px 14px rgba(74,50,56,0.18)' }}>
-      {AREAS.map((a) => {
-        const d = haversine(u.lat, u.lng, a.lat, a.lng);
-        return (
-          <Pressable
-            key={a.name}
-            onPress={() => {
-              u.area = a.name;
-              u.lat = a.lat;
-              u.lng = a.lng;
-              void saveDB();
-              app.bump();
-              onClose();
-            }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 10 }}
-          >
-            <Ionicons name="location-outline" size={15} color={C.brand700} />
-            <Text style={{ flex: 1, fontSize: 13, color: C.plum }}>{a.name}</Text>
-            <Text style={{ fontSize: 11, color: C.ink3 }}>{d < 0.05 ? 'current' : d.toFixed(1) + ' km'}</Text>
-          </Pressable>
-        );
-      })}
-      </View>
-    </>
+    <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(31,26,29,0.25)' }} onPress={onClose}>
+        <View style={{ position: 'absolute', top, right: 16, width: 252, backgroundColor: C.white, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 6, boxShadow: '0 4px 14px rgba(74,50,56,0.18)' }}>
+        {AREAS.map((a) => {
+          const d = haversine(u.lat, u.lng, a.lat, a.lng);
+          return (
+            <Pressable
+              key={a.name}
+              onPress={() => {
+                u.area = a.name;
+                u.lat = a.lat;
+                u.lng = a.lng;
+                void saveDB();
+                app.bump();
+                onClose();
+              }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 10 }}
+            >
+              <Ionicons name="location-outline" size={15} color={C.brand700} />
+              <Text style={{ flex: 1, fontSize: 13, color: C.plum }}>{a.name}</Text>
+              <Text style={{ fontSize: 11, color: C.ink3 }}>{d < 0.05 ? 'current' : d.toFixed(1) + ' km'}</Text>
+            </Pressable>
+          );
+        })}
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
-const StyleSheet_overlay: ViewStyle = { position: 'absolute', top: 40, left: 0, right: 0, bottom: 0, zIndex: 40 };
 
 const recCard: ViewStyle = {
   width: 252,

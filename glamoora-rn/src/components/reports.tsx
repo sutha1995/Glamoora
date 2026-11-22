@@ -5,7 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { repo } from '../db';
 import type { ReportAction } from '../db/repository';
 import type { Report } from '../types';
@@ -13,6 +13,7 @@ import { useApp } from '../store';
 import { C, SERIF } from '../theme';
 import { fmtDate, timeAgo } from '../utils';
 import { Avatar, Btn, Card, Chip, Empty, Note, Pill, Row, SectionTitle, Stars } from './ui';
+import { IdDocEvidence } from './iddoc';
 
 const TARGET_ICON: Record<Report['targetType'], keyof typeof Ionicons.glyphMap> = {
   provider: 'person',
@@ -181,23 +182,43 @@ export function VerificationQueue() {
           {pending.length} awaiting verification
         </Text>
       </Row>
-      {pending.map((p) => (
-        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(185,138,62,0.2)' }}>
-          <Avatar name={p.displayName} size={34} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{p.displayName}</Text>
-            <Row style={{ gap: 5 }}>
-              <Stars n={Math.round(p.avg)} size={10} />
-              <Text style={{ fontSize: 11, color: C.ink3 }}>
-                {p.avg.toFixed(1)} · {app.db.services.filter((s) => s.providerId === p.id && s.active).length} services
-              </Text>
+      {pending.map((p) => {
+        const doc = repo.identityDoc(p.id);
+        return (
+          <View key={p.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(185,138,62,0.2)' }}>
+            <Row style={{ gap: 10 }}>
+              <Avatar name={p.displayName} size={34} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{p.displayName}</Text>
+                <Row style={{ gap: 5 }}>
+                  <Stars n={Math.round(p.avg)} size={10} />
+                  <Text style={{ fontSize: 11, color: C.ink3 }}>
+                    {p.avg.toFixed(1)} · {app.db.services.filter((s) => s.providerId === p.id && s.active).length} services
+                  </Text>
+                </Row>
+              </View>
+              <Chip mono onPress={() => { repo.setVerification(p.id, 'verified'); app.bump(); app.showToast(p.displayName + ' verified ✓'); }}>
+                Verify
+              </Chip>
             </Row>
+            <View style={{ marginTop: 8, backgroundColor: C.white, borderRadius: 10, padding: 9 }}>
+              <Row style={{ gap: 5, marginBottom: 7 }}>
+                <Ionicons name="document-text" size={11} color={C.ink3} />
+                <Text style={{ fontSize: 10, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  {doc
+                    ? doc.type === 'ic' ? 'Identity · MyKad front + back' : 'Identity · Passport (1 page)'
+                    : 'Identity · not on file'}
+                </Text>
+              </Row>
+              {doc ? (
+                <IdDocEvidence doc={doc} />
+              ) : (
+                <Text style={{ fontSize: 11.5, color: C.ink3 }}>No identity document was submitted.</Text>
+              )}
+            </View>
           </View>
-          <Chip mono onPress={() => { repo.setVerification(p.id, 'verified'); app.bump(); app.showToast(p.displayName + ' verified ✓'); }}>
-            Verify
-          </Chip>
-        </View>
-      ))}
+        );
+      })}
     </Card>
   );
 }

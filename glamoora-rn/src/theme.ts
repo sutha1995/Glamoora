@@ -1,18 +1,30 @@
 import { Platform } from 'react-native';
 
+/**
+ * Design tokens — see ../docs/DESIGN.md §2 (wireframe Tailwind theme).
+ * Keys are stable app-wide; values follow the approved hot-magenta palette.
+ */
 export const C = {
-  brand: '#A87182',
-  brand600: '#96626F',
-  brand700: '#7E4F5C',
-  brand800: '#5F3A46',
-  brand100: '#F2E4E7',
-  brand50: '#FAF3F5',
-  bg: '#FDFAFB',
-  ink: '#332227',
-  ink2: '#5C464C',
-  ink3: '#93797F',
-  line: '#F0E1E4',
-  line2: '#E5D2D6',
+  /** Primary — brand text, icons, active states (#B90061). */
+  brand: '#B90061',
+  /** Bright pink for pressed/highlight (#DF227A, tertiary container). */
+  brand600: '#DF227A',
+  /** Deep primary for text/icons on light surfaces (#8E0049). */
+  brand700: '#8E0049',
+  /** Darkest primary tone (#3E001D, on-primary-fixed). */
+  brand800: '#3E001D',
+  /** Secondary-fixed soft pink (#FBDAEA). */
+  brand100: '#FBDAEA',
+  /** Secondary-container chips and icon wells (#F8D7E7). */
+  brand50: '#F8D7E7',
+  /** Primary action — main CTAs (#E6007A). One per view. */
+  act: '#E6007A',
+  bg: '#FFF8F9',
+  ink: '#1F1A1D',
+  ink2: '#5B3F47',
+  ink3: '#8F6F77',
+  line: '#EFE6E9',
+  line2: '#E3BDC6',
   white: '#FFFFFF',
   gold: '#B98A3E',
   goldBg: '#F7EEDD',
@@ -20,12 +32,13 @@ export const C = {
   greenBg: '#E4F0E9',
   amber: '#A9761F',
   amberBg: '#F9EFDC',
-  red: '#B04A4A',
-  redBg: '#F7E4E4',
-  plum: '#4A3238',
+  red: '#BA1A1A',
+  redBg: '#FFDAD6',
+  /** Inverse surface — dark headings and high-emphasis dark fills (#342F31). */
+  plum: '#342F31',
 };
 
-export const R = { sm: 9, md: 12, lg: 16, xl: 22, pill: 999 };
+export const R = { sm: 8, md: 12, lg: 12, xl: 16, pill: 999 };
 
 export const SERIF = Platform.select({
   web: "Georgia, 'Times New Roman', serif",
@@ -33,39 +46,39 @@ export const SERIF = Platform.select({
 });
 
 export const GRADS: Record<string, [string, string]> = {
-  g1: ['#A87182', '#7E4F5C'],
-  g2: ['#C99AA5', '#96626F'],
-  g3: ['#8A5A66', '#5F3A46'],
+  g1: ['#B90061', '#8E0049'],
+  g2: ['#DF227A', '#B90061'],
+  g3: ['#C7006B', '#5E0030'],
   g4: ['#B98A3E', '#8A6524'],
-  g5: ['#6E5A63', '#46363E'],
-  g6: ['#C4A0AB', '#7E4F5C'],
+  g5: ['#705765', '#342F31'],
+  g6: ['#F191C2', '#B90061'],
 };
-export const AV_COLORS = ['#A87182', '#8A5A66', '#B98A3E', '#6E5A63', '#96626F', '#7E4F5C'];
+export const AV_COLORS = ['#B90061', '#DF227A', '#B98A3E', '#705765', '#8E0049', '#E6007A'];
 
 // ---------- Warm Glass Hybrid tokens ----------
 export const GLASS = {
-  // Card surface: soft warm-white with hint of blush
-  cardBg: 'rgba(255,251,252,0.82)',
-  cardBorder: 'rgba(255,255,255,0.72)',
-  cardInnerGlow: 'rgba(255,255,255,0.88)',
+  // Card surface: white with a blush outline (outline-variant at low alpha)
+  cardBg: 'rgba(255,255,255,0.85)',
+  cardBorder: 'rgba(227,189,198,0.55)',
+  cardInnerGlow: 'rgba(255,255,255,0.92)',
 
   // Navigation & topbar frosted surfaces
-  navBg: 'rgba(253,250,251,0.80)',
-  navBorder: 'rgba(240,225,228,0.70)',
+  navBg: 'rgba(255,248,249,0.85)',
+  navBorder: 'rgba(227,189,198,0.60)',
 
-  // Chip tint
-  chipBg: 'rgba(242,228,231,0.75)',
-  chipBorder: 'rgba(255,255,255,0.60)',
+  // Chip tint — secondary container at low alpha
+  chipBg: 'rgba(248,215,231,0.55)',
+  chipBorder: 'rgba(255,255,255,0.65)',
 
-  // Elevated shadow — warm rosy glow beneath cards
-  cardShadow: '0 2px 0 rgba(255,255,255,0.88) inset, 0 8px 24px rgba(168,113,130,0.18), 0 1px 3px rgba(74,50,56,0.08)',
-  navShadow: '0 -1px 0 rgba(255,255,255,0.70) inset, 0 -8px 24px rgba(168,113,130,0.10)',
+  // Elevated shadow — soft pink glow beneath cards (DESIGN.md §2.3)
+  cardShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 8px 24px rgba(185,0,97,0.10), 0 1px 3px rgba(31,26,29,0.06)',
+  navShadow: '0 -1px 0 rgba(255,255,255,0.70) inset, 0 -8px 24px rgba(185,0,97,0.08)',
 
-  // Hero glass panel overlay (auth / splash)
-  heroPanel: 'rgba(255,255,255,0.13)',
-  heroPanelBorder: 'rgba(255,255,255,0.30)',
+  // Hero glass panel overlay (auth / splash — sits on the #F9BCDB brand field)
+  heroPanel: 'rgba(255,255,255,0.30)',
+  heroPanelBorder: 'rgba(255,255,255,0.55)',
 
   // Stat box glass
-  statBg: 'rgba(255,251,252,0.78)',
-  statBorder: 'rgba(255,255,255,0.65)',
+  statBg: 'rgba(255,255,255,0.80)',
+  statBorder: 'rgba(255,255,255,0.70)',
 };
