@@ -35,7 +35,7 @@ React Native modules the data layer touches, then runs `src/__tests__` on plain 
 
 ```
 src/app/          routes: (customer) (provider) (admin) (shared) + auth, index, _layout
-src/components/   cards · chat · mapview · metrics · report(s) · topbar · ui
+src/components/   cards · mapview · metrics · report(s) · support · topbar · ui
 src/ai/           nlsearch (words → filters) · assistant (Q&A + provider writing tools)
                   · recommend (explainable suggestions) — all offline and deterministic
 src/domain/       pure rules: slots · search · metrics

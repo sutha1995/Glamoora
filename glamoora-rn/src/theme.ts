@@ -1,44 +1,56 @@
 import { Platform } from 'react-native';
 
 /**
- * Design tokens — see ../docs/DESIGN.md §2 (wireframe Tailwind theme).
- * Keys are stable app-wide; values follow the approved hot-magenta palette.
+ * Design tokens — modern-minimal-luxury system.
+ *
+ * Keys are stable app-wide; values were retuned from the hot-magenta palette to a
+ * warm-ivory base with a single deep-berry accent, a champagne gold highlight and
+ * warm near-black ink. Pink is now reserved for the logo mark only, so surfaces
+ * read calm and expensive instead of monotone.
+ *
+ * See ../docs/DESIGN.md for the rationale and usage rules.
  */
 export const C = {
-  /** Primary — brand text, icons, active states (#B90061). */
-  brand: '#B90061',
-  /** Bright pink for pressed/highlight (#DF227A, tertiary container). */
-  brand600: '#DF227A',
-  /** Deep primary for text/icons on light surfaces (#8E0049). */
-  brand700: '#8E0049',
-  /** Darkest primary tone (#3E001D, on-primary-fixed). */
-  brand800: '#3E001D',
-  /** Secondary-fixed soft pink (#FBDAEA). */
-  brand100: '#FBDAEA',
-  /** Secondary-container chips and icon wells (#F8D7E7). */
-  brand50: '#F8D7E7',
-  /** Primary action — main CTAs (#E6007A). One per view. */
-  act: '#E6007A',
-  bg: '#FFF8F9',
-  ink: '#1F1A1D',
-  ink2: '#5B3F47',
-  ink3: '#8F6F77',
-  line: '#EFE6E9',
-  line2: '#E3BDC6',
+  /** Accent — brand text, icons, active states (deep berry). */
+  brand: '#7A1F42',
+  /** Slightly lifted accent for pressed/highlight states. */
+  brand600: '#94294F',
+  /** Deep accent for text/icons on light surfaces. */
+  brand700: '#5E1732',
+  /** Darkest accent tone, used sparingly. */
+  brand800: '#3A0F20',
+  /** Soft accent tint — chips, wells, quiet fills. */
+  brand100: '#EFE1E5',
+  /** Lightest accent tint. */
+  brand50: '#F6EDEF',
+  /** Primary action — the one high-emphasis CTA per view. */
+  act: '#7A1F42',
+  /** Page base — warm ivory. */
+  bg: '#F7F3EC',
+  /** Primary readable text — warm near-black. */
+  ink: '#1C1815',
+  /** Secondary copy. */
+  ink2: '#5A524A',
+  /** Muted / meta copy (kept ≥4:1 on ivory for small text). */
+  ink3: '#6F665C',
+  /** Hairline dividers. */
+  line: '#ECE5DA',
+  /** Stronger borders. */
+  line2: '#DCD3C5',
   white: '#FFFFFF',
-  gold: '#B98A3E',
-  goldBg: '#F7EEDD',
-  green: '#3E7C59',
-  greenBg: '#E4F0E9',
-  amber: '#A9761F',
-  amberBg: '#F9EFDC',
-  red: '#BA1A1A',
-  redBg: '#FFDAD6',
-  /** Inverse surface — dark headings and high-emphasis dark fills (#342F31). */
-  plum: '#342F31',
+  gold: '#9C7B34',
+  goldBg: '#F3EAD6',
+  green: '#2F6B4F',
+  greenBg: '#E6F0E9',
+  amber: '#8A651F',
+  amberBg: '#F5EDDA',
+  red: '#A32B24',
+  redBg: '#F8E4E1',
+  /** Inverse surface — dark headings and high-emphasis dark fills. */
+  plum: '#241F1A',
 };
 
-export const R = { sm: 8, md: 12, lg: 12, xl: 16, pill: 999 };
+export const R = { sm: 10, md: 14, lg: 18, xl: 24, pill: 999 };
 
 export const SERIF = Platform.select({
   web: "Georgia, 'Times New Roman', serif",
@@ -46,39 +58,39 @@ export const SERIF = Platform.select({
 });
 
 export const GRADS: Record<string, [string, string]> = {
-  g1: ['#B90061', '#8E0049'],
-  g2: ['#DF227A', '#B90061'],
-  g3: ['#C7006B', '#5E0030'],
-  g4: ['#B98A3E', '#8A6524'],
-  g5: ['#705765', '#342F31'],
-  g6: ['#F191C2', '#B90061'],
+  g1: ['#7A1F42', '#3A0F20'],
+  g2: ['#94294F', '#5E1732'],
+  g3: ['#2E5C4A', '#1C1815'],
+  g4: ['#9C7B34', '#6A4E1C'],
+  g5: ['#5A4A55', '#241F1A'],
+  g6: ['#B98A9E', '#7A1F42'],
 };
-export const AV_COLORS = ['#B90061', '#DF227A', '#B98A3E', '#705765', '#8E0049', '#E6007A'];
+export const AV_COLORS = ['#7A1F42', '#8A6A2E', '#2E5C4A', '#5A4A55', '#9C7B34', '#6A2F3E'];
 
-// ---------- Warm Glass Hybrid tokens ----------
+// ---------- Minimal luxe surface tokens ----------
 export const GLASS = {
-  // Card surface: white with a blush outline (outline-variant at low alpha)
-  cardBg: 'rgba(255,255,255,0.85)',
-  cardBorder: 'rgba(227,189,198,0.55)',
-  cardInnerGlow: 'rgba(255,255,255,0.92)',
+  // Card surface: flat white with a warm hairline.
+  cardBg: '#FFFFFF',
+  cardBorder: 'rgba(28,24,21,0.07)',
+  cardInnerGlow: '#FFFFFF',
 
   // Navigation & topbar frosted surfaces
-  navBg: 'rgba(255,248,249,0.85)',
-  navBorder: 'rgba(227,189,198,0.60)',
+  navBg: 'rgba(247,243,236,0.86)',
+  navBorder: 'rgba(28,24,21,0.08)',
 
-  // Chip tint — secondary container at low alpha
-  chipBg: 'rgba(248,215,231,0.55)',
-  chipBorder: 'rgba(255,255,255,0.65)',
+  // Chip tint — quiet neutral by default.
+  chipBg: '#FFFFFF',
+  chipBorder: 'rgba(28,24,21,0.10)',
 
-  // Elevated shadow — soft pink glow beneath cards (DESIGN.md §2.3)
-  cardShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 8px 24px rgba(185,0,97,0.10), 0 1px 3px rgba(31,26,29,0.06)',
-  navShadow: '0 -1px 0 rgba(255,255,255,0.70) inset, 0 -8px 24px rgba(185,0,97,0.08)',
+  // Elevated shadow — soft, neutral, almost paper-like.
+  cardShadow: '0 1px 2px rgba(28,24,21,0.05), 0 10px 24px -16px rgba(28,24,21,0.22)',
+  navShadow: '0 -1px 0 rgba(28,24,21,0.05)',
 
-  // Hero glass panel overlay (auth / splash — sits on the #F9BCDB brand field)
+  // Hero glass panel overlay (auth / splash).
   heroPanel: 'rgba(255,255,255,0.30)',
   heroPanelBorder: 'rgba(255,255,255,0.55)',
 
   // Stat box glass
-  statBg: 'rgba(255,255,255,0.80)',
-  statBorder: 'rgba(255,255,255,0.70)',
+  statBg: '#FFFFFF',
+  statBorder: 'rgba(28,24,21,0.07)',
 };

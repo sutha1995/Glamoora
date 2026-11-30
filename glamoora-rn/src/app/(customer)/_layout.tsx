@@ -24,7 +24,8 @@ export default function CustomerLayout() {
           backgroundColor: isNative ? 'transparent' : GLASS.navBg,
           borderTopColor: GLASS.navBorder,
           borderTopWidth: 1,
-          height: 60,
+          height: 64,
+          paddingTop: 6,
           // Web frosted glass
           ...(isNative ? {} : { backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }),
         },
@@ -46,7 +47,7 @@ export default function CustomerLayout() {
           : undefined,
         tabBarActiveTintColor: C.brand700,
         tabBarInactiveTintColor: C.ink3,
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >

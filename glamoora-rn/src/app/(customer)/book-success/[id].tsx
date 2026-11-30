@@ -6,7 +6,7 @@ import { TopBar } from '../../../components/topbar';
 import { Btn, Card, Note, Pill } from '../../../components/ui';
 import { profileOf, serviceOf } from '../../../db/core';
 import { useApp } from '../../../store';
-import { C } from '../../../theme';
+import { C, SERIF } from '../../../theme';
 import { fmtDateLong, fmtRM } from '../../../utils';
 
 export default function BookSuccessScreen() {
@@ -25,11 +25,11 @@ export default function BookSuccessScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar back title="Booking sent" sub={p?.displayName} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, alignItems: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, alignItems: 'center' , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.greenBg, alignItems: 'center', justifyContent: 'center', marginTop: 24 }}>
           <Ionicons name="checkmark" size={40} color={C.green} />
         </View>
-        <Text style={{ fontFamily: 'serif', fontSize: 21, color: C.plum, fontWeight: '600', marginTop: 16 }}>Booking request sent!</Text>
+        <Text style={{ fontFamily: SERIF, fontSize: 24, color: C.ink, fontWeight: '600', marginTop: 16 }}>Booking request sent!</Text>
         <Text style={{ color: C.ink3, fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 }}>
           {s?.name} · {fmtDateLong(b.date)}, {b.start} – {b.end}
           {'\n'}{b.location}
@@ -44,7 +44,7 @@ export default function BookSuccessScreen() {
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Payment</Text>
-            <Text style={{ color: C.plum, fontWeight: '700', fontSize: 13.5 }}>{fmtRM(b.price)} · after service</Text>
+            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13.5 }}>{fmtRM(b.price)} · after service</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Cancel</Text>

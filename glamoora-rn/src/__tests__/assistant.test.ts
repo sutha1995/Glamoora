@@ -344,7 +344,7 @@ export async function assistantTests(): Promise<void> {
     const happy = draftReplyToReview(review(5, 'Loved it', 1), 'Aina Faridah', 'Maya');
     assert(/thank you, Maya/i.test(happy), 'thanks the customer by name');
     const mid = draftReplyToReview(review(3, 'It was okay', 2), 'Aina Faridah', 'Lina');
-    assert(/message me/i.test(mid), 'invites a conversation');
+    assert(/reply here/i.test(mid), 'invites a conversation');
     const bad = draftReplyToReview(review(1, 'Terrible', 3), 'Aina Faridah', 'Cindy');
     assert(/sorry/i.test(bad), 'apologises');
     assert(!/you are wrong|never happened/i.test(bad), 'never argues with the customer');

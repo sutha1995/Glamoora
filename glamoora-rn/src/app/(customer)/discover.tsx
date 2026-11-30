@@ -20,7 +20,7 @@ import {
 } from '../../domain/search';
 import { decodeFilters } from '../../ai/nlsearch';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R, SERIF } from '../../theme';
 import { addDays, dISO, haversine, todayISO } from '../../utils';
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -119,9 +119,9 @@ export default function DiscoverScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Discover" sub={`${list.length} professional${list.length === 1 ? '' : 's'} ${f.maxDist ? `within ${f.maxDist} km of ${origin.label}` : 'near you'}`} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 13, paddingLeft: 12 }}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, paddingLeft: 12 }}>
             <Ionicons name="search" size={17} color={C.ink3} />
             <TextInput
               style={{ flex: 1, padding: 12, paddingHorizontal: 10, fontSize: 14.5, color: C.ink }}
@@ -137,7 +137,7 @@ export default function DiscoverScreen() {
           </View>
           <Pressable
             onPress={() => router.push('/assistant')}
-            style={{ backgroundColor: C.plum, borderRadius: 13, width: 46, alignItems: 'center', justifyContent: 'center' }}
+            style={{ backgroundColor: C.ink, borderRadius: R.md, width: 46, alignItems: 'center', justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Ask the AI assistant"
           >
@@ -145,19 +145,19 @@ export default function DiscoverScreen() {
           </Pressable>
           <Pressable
             onPress={() => setShowFilters(true)}
-            style={{ backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 13, width: 46, alignItems: 'center', justifyContent: 'center' }}
+            style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, width: 46, alignItems: 'center', justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel="Open filters"
           >
-            <Ionicons name="funnel-outline" size={18} color={C.plum} />
+            <Ionicons name="funnel-outline" size={18} color={C.ink} />
           </Pressable>
         </View>
 
         {aiNote ? (
-          <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.brand50, borderRadius: 12, padding: 11, paddingRight: 8 }}>
-            <Ionicons name="sparkles" size={15} color={C.plum} />
+          <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.brand50, borderRadius: R.md, borderWidth: 1, borderColor: C.brand100, padding: 11, paddingRight: 8 }}>
+            <Ionicons name="sparkles" size={15} color={C.brand700} />
             <Text style={{ flex: 1, fontSize: 12, color: C.ink2, lineHeight: 17 }}>
-              <Text style={{ fontWeight: '800', color: C.plum }}>AI search · </Text>
+              <Text style={{ fontWeight: '800', color: C.brand700 }}>AI search · </Text>
               {aiNote}. Edit any filter below — nothing is locked.
             </Text>
             <Pressable onPress={() => setAiNote(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Dismiss AI note">
@@ -277,15 +277,17 @@ export default function DiscoverScreen() {
               left: 0,
               right: 0,
               backgroundColor: C.bg,
-              borderTopLeftRadius: 22,
-              borderTopRightRadius: 22,
+              borderTopWidth: 1,
+              borderColor: C.line,
+              borderTopLeftRadius: R.xl,
+              borderTopRightRadius: R.xl,
               padding: 18,
               paddingBottom: 30,
               maxHeight: '86%',
             }}
           >
-            <ScrollView>
-              <Text style={{ fontFamily: 'serif', fontSize: 17, color: C.plum, marginBottom: 4 }}>Filters</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 4 }}>Filters</Text>
               <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 14 }}>
                 Distances measured from {origin.label}
                 {center ? ' (set by your AI search)' : ''}.
@@ -408,4 +410,4 @@ function nextWeekend(): string {
 }
 
 const flbl: TextStyle = { fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 };
-const overlayStyle: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(40,22,27,0.5)' };
+const overlayStyle: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(28,24,21,0.45)' };

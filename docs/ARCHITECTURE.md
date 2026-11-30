@@ -45,7 +45,7 @@ Expo app
 | Trust | applications, evidence, verification, moderation | Claims must match the recorded admin decision. |
 | Scheduling | hours, blocks, bookings, travel buffers | One specialist cannot hold overlapping appointment/travel capacity. |
 | Home visit | service addresses, checklists, visit events, consent | Address/location is shared only for the active booking and authorised participant. |
-| Engagement | favourites, messages, notifications, reviews | Actors can access only records they own or participate in. |
+| Engagement | favourites, notifications, reviews | Actors can access only records they own or participate in. |
 | Analytics | event stream and aggregated metrics | Analytics uses redacted/minimised data. |
 
 ## Access-control model

@@ -9,7 +9,7 @@
 
 | Check | Result |
 |---|---|
-| `npm run verify` | Passed: 146/146 marketplace-rule, search, AI, booking, moderation, messaging, analytics, identity, travel and application assertions |
+| `npm run verify` | Passed: 136/136 marketplace-rule, search, AI, booking, moderation, analytics, identity, travel and application assertions |
 | `npx tsc --noEmit` | Passed: strict typecheck completed with exit code 0 |
 | `npm run lint` | Passed: 0 problems |
 | `npx expo export --platform web` | Passed: web bundle created and all static routes exported |
@@ -20,7 +20,7 @@
 | Customer/provider/admin roles and route guard | Implemented | Current layouts and repository session model |
 | Profiles, services, portfolio, search, filters, map-style view | Implemented | Existing customer and provider screens |
 | Availability and double-booking protection | Implemented | `src/domain/slots.ts`, repository write checks and test suites |
-| Booking lifecycle, reviews, favourites, notifications and messaging | Implemented | Existing repository/screen flows |
+| Booking lifecycle, reviews, favourites and notifications (chat removed; support is email-only) | Implemented | Existing repository/screen flows; `src/components/support.tsx` → info@astramartechlab.com |
 | Mock payment, moderation and honest verification | Implemented | Existing local store states and admin flow |
 | Offline deterministic AI tools | Implemented | `src/ai/*` and verification suite |
 | Identity-document upload (IC front+back / passport single page) | Implemented | `src/db/local.ts` `saveIdentityDoc`/`identityDoc`, PRD-03 test suite |

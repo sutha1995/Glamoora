@@ -8,7 +8,7 @@ import { Btn, Card, Chip, Note, Row } from '../../../components/ui';
 import { activeServicesOf, createBooking, providerSlots, profileOf, serviceOf } from '../../../db/core';
 import { AREAS } from '../../../data/seed';
 import { useApp } from '../../../store';
-import { C } from '../../../theme';
+import { C, R, SERIF } from '../../../theme';
 import { addDays, addMin, dISO, fmtDate, fmtDateLong, fmtRM, parseISO } from '../../../utils';
 
 export default function BookScreen() {
@@ -68,7 +68,7 @@ export default function BookScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar back title="Book a service" sub={p.displayName} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
           <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: C.brand }} />
           <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: date ? C.brand : C.line2 }} />
@@ -108,16 +108,16 @@ export default function BookScreen() {
                   disabled={off}
                   onPress={() => { setDate(iso); setStart(null); setErr(null); }}
                   style={{
-                    width: 64, paddingVertical: 9, borderRadius: 13, borderWidth: 1.5, alignItems: 'center',
-                    backgroundColor: date === iso ? C.plum : C.white,
-                    borderColor: date === iso ? C.plum : C.line2,
+                    width: 64, paddingVertical: 9, borderRadius: R.md, borderWidth: 1, alignItems: 'center',
+                    backgroundColor: date === iso ? C.brand : C.white,
+                    borderColor: date === iso ? C.brand : C.line2,
                     opacity: off ? 0.4 : 1,
                   }}
                 >
                   <Text style={{ fontSize: 10, color: date === iso ? 'rgba(255,255,255,0.75)' : C.ink3, fontWeight: '600', textTransform: 'uppercase' }}>
                     {parseISO(iso).toLocaleDateString('en-MY', { weekday: 'short' })}
                   </Text>
-                  <Text style={{ fontSize: 17, color: date === iso ? C.white : C.plum, fontWeight: '800', marginVertical: 2 }}>{d.getDate()}</Text>
+                  <Text style={{ fontSize: 17, color: date === iso ? C.white : C.ink, fontWeight: '700', marginVertical: 2 }}>{d.getDate()}</Text>
                   <Text style={{ fontSize: 10, color: date === iso ? 'rgba(255,255,255,0.75)' : C.ink3 }}>
                     {parseISO(iso).toLocaleDateString('en-MY', { month: 'short' })}
                   </Text>
@@ -131,13 +131,13 @@ export default function BookScreen() {
               {slots.length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {slots.map((t) => (
-                    <Pressable key={t} onPress={() => { setStart(t); setErr(null); }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 11, borderWidth: 1.5, backgroundColor: start === t ? C.brand : C.white, borderColor: start === t ? C.brand : C.line2 }}>
-                      <Text style={{ color: start === t ? C.white : C.plum, fontWeight: '700', fontSize: 13 }}>{t}</Text>
+                    <Pressable key={t} onPress={() => { setStart(t); setErr(null); }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.sm, borderWidth: 1, backgroundColor: start === t ? C.brand : C.white, borderColor: start === t ? C.brand : C.line2 }}>
+                      <Text style={{ color: start === t ? C.white : C.ink, fontWeight: '600', fontSize: 13 }}>{t}</Text>
                     </Pressable>
                   ))}
                 </View>
               ) : (
-                <View style={{ backgroundColor: C.brand50, borderRadius: 12, padding: 14, alignItems: 'center' }}>
+                <View style={{ backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: R.md, padding: 14, alignItems: 'center' }}>
                   <Text style={{ color: C.ink2, fontSize: 13, fontWeight: '600' }}>No slots on this day</Text>
                   <Text style={{ color: C.ink3, fontSize: 12, marginTop: 2 }}>Fully booked or unavailable. Try another day.</Text>
                 </View>
@@ -162,10 +162,10 @@ export default function BookScreen() {
             ) : (
               <View style={{ marginTop: 8 }}>
                 <Text style={flbl}>Where should this happen?</Text>
-                <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 12, padding: 3, gap: 3, marginBottom: 8 }}>
+                <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: R.md, padding: 3, gap: 3, marginBottom: 8 }}>
                   {(['studio', 'home'] as const).map((o) => (
                     <Pressable key={o} onPress={() => setLoc(o)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: loc === o ? C.white : 'transparent', alignItems: 'center' }}>
-                      <Text style={{ color: loc === o ? C.plum : C.ink2, fontWeight: '700', fontSize: 12.5 }}>{o === 'studio' ? 'Their studio' : 'Your location'}</Text>
+                      <Text style={{ color: loc === o ? C.ink : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{o === 'studio' ? 'Their studio' : 'Your location'}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -174,8 +174,8 @@ export default function BookScreen() {
             )}
             <View style={{ marginTop: 10 }}>
               <Text style={flbl}>Notes for the professional (optional)</Text>
-              <TextInput
-                style={{ borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 11, fontSize: 14, minHeight: 74, color: C.ink, textAlignVertical: 'top' }}
+                <TextInput
+                style={{ borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 12, fontSize: 14, minHeight: 74, color: C.ink, textAlignVertical: 'top' }}
                 placeholder="Allergies, preferences, references…"
                 placeholderTextColor={C.ink3}
                 multiline
@@ -184,12 +184,12 @@ export default function BookScreen() {
                 onChangeText={setNotes}
               />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1.5, borderStyle: 'dashed', borderTopColor: C.line2, marginTop: 12, paddingTop: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: C.line2, marginTop: 12, paddingTop: 12 }}>
               <Row style={{ gap: 6 }}>
                 <Ionicons name="wallet-outline" size={15} color={C.ink3} />
                 <Text style={{ color: C.ink3, fontSize: 12 }}>Payment</Text>
               </Row>
-              <Text style={{ fontFamily: 'serif', fontSize: 20, color: C.plum, fontWeight: '700' }}>{fmtRM(svc.price)}</Text>
+              <Text style={{ fontFamily: SERIF, fontSize: 21, color: C.ink, fontWeight: '700' }}>{fmtRM(svc.price)}</Text>
             </View>
             <Note>Pay after the service. Mock payment — no card details collected.</Note>
             {err ? (
@@ -211,7 +211,7 @@ function SumRow({ k, v }: { k: string; v: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, gap: 12 }}>
       <Text style={{ fontSize: 13.5, color: C.ink3 }}>{k}</Text>
-      <Text style={{ fontSize: 13.5, color: C.plum, fontWeight: '700', flexShrink: 1, textAlign: 'right' }}>{v}</Text>
+      <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{v}</Text>
     </View>
   );
 }
@@ -228,18 +228,18 @@ function AreaPicker({ value, onChange }: { value: string; onChange: (v: string) 
   return (
     <View>
       <View ref={trigger} collapsable={false}>
-        <Pressable onPress={openList} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 11, paddingHorizontal: 13 }}>
+        <Pressable onPress={openList} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 12, paddingHorizontal: 14 }}>
           <Text style={{ fontSize: 14, color: C.ink }}>{value}</Text>
           <Ionicons name="chevron-down" size={16} color={C.ink3} />
         </Pressable>
       </View>
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(31,26,29,0.25)' }} onPress={() => setOpen(false)}>
-          <View style={{ position: 'absolute', top: anchor.y + anchor.h + 6, left: anchor.x, width: anchor.w, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, maxHeight: 220, boxShadow: '0 4px 10px rgba(31,26,29,0.15)' }}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(28,24,21,0.35)' }} onPress={() => setOpen(false)}>
+          <View style={{ position: 'absolute', top: anchor.y + anchor.h + 6, left: anchor.x, width: anchor.w, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line, maxHeight: 220, boxShadow: '0 10px 24px -12px rgba(28,24,21,0.28)' }}>
             <ScrollView>
               {AREAS.map((a) => (
                 <Pressable key={a.name} onPress={() => { onChange(a.name); setOpen(false); }} style={{ paddingHorizontal: 13, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                  <Text style={{ fontSize: 13.5, color: C.plum }}>{a.name}</Text>
+                  <Text style={{ fontSize: 13.5, color: C.ink }}>{a.name}</Text>
                 </Pressable>
               ))}
             </ScrollView>

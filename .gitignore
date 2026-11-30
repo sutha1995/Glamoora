@@ -1,5 +1,8 @@
 # Scratch / build intermediate dirs
 tmp/
 
+# Local secrets
+.secrets/
+
 # Generated xlsx inspection dumps
 *.inspect.ndjson

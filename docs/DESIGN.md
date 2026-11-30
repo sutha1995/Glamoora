@@ -1,6 +1,6 @@
 # Glamoora Design Specification
 
-**Version:** 2.0 (wireframe-audited)
+**Version:** 3.0 (modern-minimal-luxury refresh)
 **Reference:** `new_design/01` through `new_design/12`
 **Companion docs:** `PRD.md` (product requirements, traceability table in §9), `ARD.md`
 
@@ -15,40 +15,38 @@ Two recurring brand devices carry the identity:
 
 ## 2. Visual foundation
 
-### 2.1 Colour tokens (from the wireframe Tailwind theme)
+### 2.1 Colour tokens (product palette)
+
+The app moved off the flat hot-magenta field to a **warm-ivory base with one deep-berry accent and a champagne-gold highlight**. Pink is now reserved for the logo mark; surfaces read calm and expensive rather than monotone.
 
 | Token | Value | Use |
 |---|---|---|
-| Background / surface | `#FFF8F9` | Page base |
+| Background / surface | `#F7F3EC` | Page base (warm ivory) |
 | Surface lowest | `#FFFFFF` | Cards, inputs |
-| Surface container | `#F5EBEE` / low `#FBF1F4` / high `#EFE6E9` | Filled chips, wells, secondary tiles |
-| Surface variant | `#EAE0E3` | Dimmed structure |
-| Primary | `#B90061` | Brand text, icons, active nav |
-| Primary container (action) | `#E6007A` | Primary CTAs, active stepper step, live route line |
-| On primary | `#FFFFFF` | Text on primary fills |
-| Secondary | `#705765` | Supporting labels |
-| Secondary container | `#F8D7E7` | Soft pills, badges, pulse chips |
-| Tertiary fixed / primary fixed | `#FFD9E2` / `#FFB1C7` | Ambient glow orbs, map washes |
-| On surface | `#1F1A1D` | Main readable text |
-| On surface variant | `#5B3F47` | Supporting copy |
-| Outline | `#8F6F77`; outline variant `#E3BDC6` | Borders and dividers (borders render at 30–60% opacity) |
-| Inverse surface / on | `#342F31` / `#F8EEF1` | High-emphasis dark CTAs (concierge), destination pins |
-| Error / error container | `#BA1A1A` / `#FFDAD6` | Destructive and error states |
+| Soft tint / wells | `#F6EDEF` (brand50) / `#EFE1E5` (brand100) | Quiet fills, chips, icon wells |
+| Hairline / strong border | `#ECE5DA` / `#DCD3C5` | Borders and dividers |
+| Accent (primary) | `#7A1F42` | Brand text, icons, active nav, primary CTA |
+| Accent deep | `#5E1732` / `#3A0F20` | Emphasis and dark accent fills |
+| Ink | `#1C1815` | Main readable text |
+| Ink secondary | `#5A524A` | Supporting copy |
+| Ink muted | `#6F665C` | Meta labels (≥4:1 on ivory) |
+| Gold | `#9C7B34` | Ratings, awards, premium highlights |
+| Success / warning / error | `#2F6B4F` / `#8A651F` / `#A32B24` | Status states with matching tints |
+| Inverse surface | `#241F1A` | High-emphasis dark fills (near-black) |
 
 ### 2.2 Typography
 
-- **Headlines:** Playfair Display, 500–700, tight tracking (-0.01/-0.02 em). Scale: sm 18/24, md 22/28, lg 32/40, xl 40/48 (mobile headline-lg 24/32).
-- **Body & labels:** Plus Jakarta Sans, 400–700. Scale: body-sm 12/16, body-md 14/20, body-lg 16/24; label-sm 10/14 (+0.06em, 700), label-md 12/16 (+0.04em, 600), label-lg 14/20 (700).
-- Uppercase + wide tracking labels mark section eyebrows and status pills; headlines stay sentence case and italic is reserved for one-line brand poetry (e.g. the sign-in tagline).
+- **Headlines:** platform serif (Georgia on web, native serif on device) at 600, tight tracking (-0.2 to -0.5 px). Sentence case; scale roughly 16/22 section, 23/28, 29/34 hero, 36/41 auth. Italic is reserved for one brand phrase per screen (`at home`, `your door`).
+- **Body & labels:** system sans, 400–700. Body 12–14.5/17–20; labels are small uppercase at 600 with +0.6–0.8 px tracking (never 800). Buttons use 600, not 800.
+- Muted meta copy (`#6F665C`) must clear 4:1 on ivory; never light pink text on white.
 
 ### 2.3 Shape, spacing, elevation, icons
 
-- Radii: `xl` (12 px) cards/inputs/maps, `full` (999 px) pills/CTAs/avatars, small 8–10 px for mini icons wells.
+- Radii: `sm` 10, `md` 14 (inputs/wells), `lg` 18 (cards), `xl` 24 (sheets/hero tiles), `full` 999 (pills/CTAs/avatars).
 - Spacing scale: 4, 8, 12 (gutter-sm), 16 (gutter), 20 (margin), 24 (space-lg), 40 (space-xl).
-- Elevation is soft and pink-tinted: card shadow `0 4px 16px -2px rgba(230,0,122,0.06)`; primary button gets an inner white highlight plus `0 8px 20px -4px rgba(230,0,122,0.35)`. Inputs focus with a 2 px `#E6007A` ring + 15% halo.
-- Ambient blurred glow orbs (`primary-fixed`/`secondary-fixed` at 10–50% opacity) sit behind hero content.
-- Icons: Material Symbols Outlined, 14–22 px, FILL 0 default / FILL 1 for active and verified states.
-- One high-emphasis pink action per view; everything else is outline, soft-pink or inverse-dark.
+- Elevation is near-flat: flat white cards with a warm hairline and a soft neutral shadow `0 1px 2px rgba(28,24,21,0.05), 0 10px 24px -16px rgba(28,24,21,0.22)`. No pink glow, no blurred ambient orbs. Primary CTA is deep berry `#7A1F42`.
+- Icons: Ionicons, 14–22 px, outline by default / filled for active and verified states.
+- One high-emphasis accent action per view; everything else is outline, quiet tint or inverse-dark.
 
 ## 3. Brand assets (updated)
 
@@ -57,7 +55,7 @@ The current logo kit lives in `Glamoora - new logo/` (installed into `glamoora-r
 - **Full lockup:** pop-art heroine applying lipstick + blackletter "Glamoora" wordmark + infinity swirl, on a `#F9BCDB` field. Used for the app icon, splash (field colour matches `app.json` exactly so it blends) and the auth hero (flat `#F9BCDB` hero so the artwork is seamless).
 - **Wordmark:** blackletter lettering with hot-pink outline, alpha-extracted for light surfaces; rendered in the app top bar at ~30 px height. Do not recolour, rotate or restack the blackletter.
 - **Category marks:** nine "On Wheels" tiles (Lash, Brows, Makeup, Nails, Hair, Massage, Henna, Wax, Slimming) in script + condensed caps on per-category pastel fields. The app's seven categories map onto these tiles on the marketplace home grid.
-- Field palette for any new surface that must match the brand: `#F9BCDB` (brand pink field), hot pink `#E6007A`-family accents, near-black lettering.
+- The `#F9BCDB` field and hot-pink `#E6007A` family are retained only **inside the logo/splash/icon artwork**. Product UI surfaces follow the ivory + deep-berry system in §2; never paint a full screen `#F9BCDB` or `#E6007A` anymore.
 
 Remote placeholder portraits/photos inside the static HTML are visual references only; production imagery needs the approved storage, consent and moderation workflow.
 

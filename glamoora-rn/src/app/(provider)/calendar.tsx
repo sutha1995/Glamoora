@@ -5,7 +5,7 @@ import { TopBar } from '../../components/topbar';
 import { Btn, Pill } from '../../components/ui';
 import { removeBlocked, serviceOf, userById } from '../../db/core';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R } from '../../theme';
 import { addDays, dISO, todayISO } from '../../utils';
 
 export default function CalendarScreen() {
@@ -31,14 +31,14 @@ export default function CalendarScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar back title="Calendar" sub={label} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <Pressable onPress={() => setOffset((o) => o - 1)} style={{ backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, width: 40, height: 34, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={16} color={C.plum} />
+          <Pressable onPress={() => setOffset((o) => o - 1)} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, width: 40, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-back" size={16} color={C.ink} />
           </Pressable>
-          <Text style={{ flex: 1, textAlign: 'center', fontWeight: '700', color: C.plum, fontSize: 13.5 }}>{label}</Text>
-          <Pressable onPress={() => setOffset((o) => o + 1)} style={{ backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, width: 40, height: 34, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-forward" size={16} color={C.plum} />
+          <Text style={{ flex: 1, textAlign: 'center', fontWeight: '700', color: C.ink, fontSize: 13.5 }}>{label}</Text>
+          <Pressable onPress={() => setOffset((o) => o + 1)} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, width: 40, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="chevron-forward" size={16} color={C.ink} />
           </Pressable>
         </View>
 
@@ -49,9 +49,9 @@ export default function CalendarScreen() {
           const bl = app.db.blocked.filter((k) => k.providerId === p.id && k.start.slice(0, 10) === iso);
           const w = app.db.availability.find((a) => a.providerId === p.id && a.active && a.day === d.getDay());
           return (
-            <View key={iso} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
+            <View key={iso} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: R.lg, overflow: 'hidden', marginBottom: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: isToday ? C.brand : C.bg, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                <Text style={{ fontWeight: '700', fontSize: 13, color: isToday ? C.white : C.plum }}>
+                <Text style={{ fontWeight: '700', fontSize: 13, color: isToday ? C.white : C.ink }}>
                   {d.toLocaleDateString('en-MY', { weekday: 'long' })} {d.getDate()}
                   {isToday ? ' · Today' : ''}
                 </Text>
@@ -61,7 +61,7 @@ export default function CalendarScreen() {
               </View>
               {bl.map((k) => (
                 <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: '#FBF3F0' }}>
-                  <Text style={{ fontWeight: '800', color: C.plum, width: 44, fontSize: 12 }}>{k.start.slice(11, 16)}</Text>
+                  <Text style={{ fontWeight: '700', color: C.ink, width: 44, fontSize: 12 }}>{k.start.slice(11, 16)}</Text>
                   <Text style={{ flex: 1, color: C.ink2, fontSize: 12.5 }} numberOfLines={1}>
                     Blocked · {k.reason}
                   </Text>
@@ -81,7 +81,7 @@ export default function CalendarScreen() {
                 const cu = userById(b.customerId);
                 return (
                   <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                    <Text style={{ fontWeight: '800', color: C.plum, width: 44, fontSize: 12 }}>{b.start}</Text>
+                    <Text style={{ fontWeight: '700', color: C.ink, width: 44, fontSize: 12 }}>{b.start}</Text>
                     <Text style={{ flex: 1, color: C.ink2, fontSize: 12.5 }} numberOfLines={1}>
                       {s?.name} — {cu?.name}
                     </Text>

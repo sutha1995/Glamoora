@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 're
 import { repo } from '../db';
 import type { ReportTarget } from '../types';
 import { useApp } from '../store';
-import { C, SERIF } from '../theme';
+import { C, R, SERIF } from '../theme';
 import { Btn, Chip, Note } from './ui';
 
 const REASONS: Record<ReportTarget, string[]> = {
@@ -74,17 +74,17 @@ export function ReportSheet({ request, onClose }: { request: ReportRequest; onCl
       <Pressable style={backdrop} onPress={onClose} />
       <View style={sheet}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 4 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 34, height: 34, borderRadius: R.sm, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="flag" size={16} color={C.red} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: SERIF, fontSize: 16.5, color: C.plum, fontWeight: '600' }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600' }}>
               Report {request.targetType === 'provider' ? 'this studio' : request.targetType === 'portfolio' ? 'this artwork' : 'this review'}
             </Text>
             <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>{request.label}</Text>
           </View>
           <Pressable onPress={onClose} style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="close" size={16} color={C.plum} />
+            <Ionicons name="close" size={16} color={C.ink} />
           </Pressable>
         </View>
 
@@ -134,14 +134,14 @@ export function ReportLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, backgroundColor: 'rgba(31,26,29,0.5)' };
+const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 200, backgroundColor: 'rgba(28,24,21,0.45)' };
 const backdrop: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
 const sheet: ViewStyle = {
   position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg,
-  borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30, maxHeight: '85%',
+  borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30, maxHeight: '85%',
 };
 const lbl = { fontSize: 11.5, fontWeight: '700' as const, color: C.ink2, textTransform: 'uppercase' as const, letterSpacing: 0.6, marginBottom: 7, marginTop: 10 };
 const input = {
-  borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white,
-  padding: 11, fontSize: 14, minHeight: 76, color: C.ink, textAlignVertical: 'top' as const,
+  borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.white,
+  padding: 12, fontSize: 14, minHeight: 76, color: C.ink, textAlignVertical: 'top' as const,
 };

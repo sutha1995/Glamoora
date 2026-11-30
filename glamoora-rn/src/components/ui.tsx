@@ -7,39 +7,45 @@ import {
 import { AV_COLORS, C, GLASS, R, SERIF } from '../theme';
 import { hashNum } from '../utils';
 
-/* ---------- Avatar ---------- */
-
 /* ---------- Button ---------- */
 export function Btn({
   label, onPress, variant = 'p', size = 'md', block, disabled, style, icon,
 }: {
   label: string;
   onPress?: () => void;
-  variant?: 'p' | 'b' | 'o' | 'd';
+  variant?: 'p' | 'b' | 'o' | 'd' | 'w';
   size?: 'xs' | 'sm' | 'md';
   block?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
   icon?: keyof typeof Ionicons.glyphMap;
 }) {
-  const bg = { p: C.act, b: C.brand, o: C.white, d: C.redBg }[variant];
-  const fg = { p: C.white, b: C.white, o: C.plum, d: C.red }[variant];
-  const pad = { xs: [5, 10] as const, sm: [8, 13] as const, md: [12, 18] as const }[size];
+  const bg = { p: C.act, b: C.brand, o: C.white, d: C.redBg, w: C.amberBg }[variant];
+  const fg = { p: C.white, b: C.white, o: C.ink, d: C.red, w: C.amber }[variant];
+  const pad = { xs: [5, 10] as const, sm: [8, 14] as const, md: [13, 20] as const }[size];
   const fs = { xs: 11.5, sm: 12.5, md: 14 }[size];
-  const rad = { xs: 999, sm: 999, md: 999 }[size];
+  const outline = variant === 'o';
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
         styles.btn,
-        { backgroundColor: bg, color: fg, paddingVertical: pad[0], paddingHorizontal: pad[1], borderRadius: rad, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
+        {
+          backgroundColor: bg,
+          paddingVertical: pad[0],
+          paddingHorizontal: pad[1],
+          borderRadius: R.pill,
+          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          borderWidth: outline ? 1 : 0,
+          borderColor: C.line2,
+        },
         block && styles.flex1,
         style,
       ]}
     >
       {icon && <Ionicons name={icon} size={fs + 2} color={fg} style={{ marginRight: 6 }} />}
-      <Text style={{ color: fg, fontSize: fs, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: fg, fontSize: fs, fontWeight: '600', letterSpacing: 0.2 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -55,7 +61,7 @@ export function Chip({
   style?: ViewStyle;
 }) {
   const bg = on ? C.brand : mono ? C.white : C.brand50;
-  const fg = on ? C.white : mono ? C.ink2 : C.brand800;
+  const fg = on ? C.white : mono ? C.ink2 : C.brand700;
   const border = on ? C.brand : mono ? C.line2 : C.brand100;
   return (
     <Pressable
@@ -114,7 +120,7 @@ export function Inp(props: TextInputProps) {
 export function ErrBox({ msg }: { msg: string | null }) {
   if (!msg) return null;
   return (
-    <View style={{ backgroundColor: C.redBg, borderRadius: 10, padding: 10, marginBottom: 12 }}>
+    <View style={{ backgroundColor: C.redBg, borderRadius: R.md, padding: 11, marginBottom: 12 }}>
       <Text style={{ color: C.red, fontSize: 13 }}>{msg}</Text>
     </View>
   );
@@ -133,7 +139,7 @@ export function Seg({
     <View style={[styles.seg, style]}>
       {options.map((o) => (
         <Pressable key={o.key} onPress={() => onChange(o.key)} style={[styles.segBtn, value === o.key && styles.segBtnOn]}>
-          <Text style={{ color: value === o.key ? C.plum : C.ink2, fontSize: 13, fontWeight: '700' }}>{o.label}</Text>
+          <Text style={{ color: value === o.key ? C.ink : C.ink2, fontSize: 13, fontWeight: '600' }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -145,14 +151,14 @@ const PILL: Record<string, { bg: string; fg: string; label: string }> = {
   pending: { bg: C.amberBg, fg: C.amber, label: 'Pending' },
   confirmed: { bg: C.greenBg, fg: C.green, label: 'Confirmed' },
   rejected: { bg: C.redBg, fg: C.red, label: 'Declined' },
-  cancelled: { bg: '#EAE0E3', fg: C.ink3, label: 'Cancelled' },
+  cancelled: { bg: '#EAE3D8', fg: C.ink3, label: 'Cancelled' },
   completed: { bg: C.plum, fg: C.white, label: 'Completed' },
   no_show: { bg: C.redBg, fg: C.red, label: 'No-show' },
   verified: { bg: C.greenBg, fg: C.green, label: 'Verified' },
-  unverified: { bg: '#EAE0E3', fg: C.ink3, label: 'Unverified' },
+  unverified: { bg: '#EAE3D8', fg: C.ink3, label: 'Unverified' },
 };
 export function Pill({ status, label }: { status: string; label?: string }) {
-  const p = PILL[status] || { bg: '#EAE0E3', fg: C.ink3, label: status };
+  const p = PILL[status] || { bg: '#EAE3D8', fg: C.ink3, label: status };
   const L = label || p.label;
   return (
     <View style={{ backgroundColor: p.bg, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3.5, flexDirection: 'row', alignItems: 'center' }}>
@@ -196,13 +202,13 @@ export function Avatar({ name, size = 46 }: { name: string; size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.3,
+        borderRadius: size * 0.28,
         backgroundColor: color,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: C.white, fontWeight: '800', fontSize: size * 0.32 }}>{init}</Text>
+      <Text style={{ color: C.white, fontWeight: '700', fontSize: size * 0.34 }}>{init}</Text>
     </View>
   );
 }
@@ -210,8 +216,8 @@ export function Avatar({ name, size = 46 }: { name: string; size?: number }) {
 /* ---------- misc ---------- */
 export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-      <Text style={{ fontFamily: SERIF, fontSize: 16.5, color: C.plum, fontWeight: '600' }}>{title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
+      <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', letterSpacing: -0.2 }}>{title}</Text>
       {action && (
         <Pressable onPress={onAction}>
           <Text style={{ fontSize: 12.5, color: C.brand700, fontWeight: '600' }}>{action}</Text>
@@ -240,8 +246,8 @@ export function HScroll({ children, style }: { children: React.ReactNode; style?
 export function Empty({ icon, title, text, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 44, paddingHorizontal: 20 }}>
-      <Ionicons name={icon} size={40} color={C.line2} />
-      <Text style={{ fontFamily: SERIF, color: C.plum, fontSize: 16, marginTop: 12 }}>{title}</Text>
+      <Ionicons name={icon} size={38} color={C.line2} />
+      <Text style={{ fontFamily: SERIF, color: C.ink, fontSize: 16, marginTop: 12 }}>{title}</Text>
       <Text style={{ color: C.ink3, fontSize: 12.5, textAlign: 'center', marginTop: 4, maxWidth: 260 }}>{text}</Text>
       {action && (
         <Btn label={action} variant="p" size="sm" onPress={onAction} style={{ marginTop: 14 }} />
@@ -257,13 +263,13 @@ export function StatBox({ value, label, small }: { value: string; label: string;
       borderWidth: 1,
       borderColor: GLASS.statBorder,
       borderRadius: R.md,
-      paddingVertical: 10,
+      paddingVertical: 11,
       paddingHorizontal: 6,
       alignItems: 'center',
-      boxShadow: '0 2px 0 rgba(255,255,255,0.86) inset, 0 4px 12px rgba(185,0,97,0.10)',
+      boxShadow: GLASS.cardShadow,
     } as any}>
-      <Text style={{ fontFamily: SERIF, fontSize: small ? 13 : 16.5, color: C.plum, fontWeight: '700' }}>{value}</Text>
-      <Text style={{ fontSize: 9.5, color: C.ink3, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 2 }}>{label}</Text>
+      <Text style={{ fontFamily: SERIF, fontSize: small ? 13 : 17, color: C.ink, fontWeight: '700' }}>{value}</Text>
+      <Text style={{ fontSize: 9.5, color: C.ink3, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 }}>{label}</Text>
     </View>
   );
 }
@@ -271,30 +277,30 @@ export function SwitchRow({ title, sub, value, onValueChange, tint }: { title: s
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 13.5, color: C.plum, fontWeight: '700' }}>{title}</Text>
+        <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '600' }}>{title}</Text>
         {sub && <Text style={{ fontSize: 11.5, color: C.ink3 }}>{sub}</Text>}
       </View>
-      <Switch value={value} onValueChange={onValueChange} trackColor={{ false: C.line2, true: tint || C.green }} thumbColor={C.white} />
+      <Switch value={value} onValueChange={onValueChange} trackColor={{ false: C.line2, true: tint || C.brand }} thumbColor={C.white} />
     </View>
   );
 }
 export function Note({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return (
-    <View style={[{ backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: 10, padding: 10, marginTop: 10 }, style]}>
-      <Text style={{ fontSize: 11.5, color: C.ink3 }}>{children}</Text>
+    <View style={[{ backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: R.md, padding: 11, marginTop: 10 }, style]}>
+      <Text style={{ fontSize: 11.5, color: C.ink2, lineHeight: 17 }}>{children}</Text>
     </View>
   );
 }
 export function LRow({ icon, title, sub, right, style }: { icon?: keyof typeof Ionicons.glyphMap; title: string; sub?: string; right?: React.ReactNode; style?: ViewStyle }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line, ...style }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line, ...style }}>
       {icon && (
-        <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 38, height: 38, borderRadius: R.md, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={18} color={C.brand700} />
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 13.5, color: C.plum, fontWeight: '700' }}>{title}</Text>
+        <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '600' }}>{title}</Text>
         {sub && <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>{sub}</Text>}
       </View>
       {right}
@@ -304,34 +310,31 @@ export function LRow({ icon, title, sub, right, style }: { icon?: keyof typeof I
 
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  flex1: { width: '100%' },
-  // Glass chip: translucent blush tint with luminous border
+  flex1: { flex: 1 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 11, paddingVertical: 5.5, borderRadius: R.pill, borderWidth: 1,
+    paddingHorizontal: 11, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1,
     alignSelf: 'flex-start',
-    backgroundColor: GLASS.chipBg,
-    borderColor: GLASS.chipBorder,
   },
-  // Warm-glass card: soft inner glow + rosy ambient shadow
+  // Minimal card: flat white, hairline, paper-soft shadow.
   card: {
     backgroundColor: GLASS.cardBg,
     borderWidth: 1,
     borderColor: GLASS.cardBorder,
     borderRadius: R.lg,
-    padding: 14,
+    padding: 16,
     boxShadow: GLASS.cardShadow,
   },
-  label: { fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 },
+  label: { fontSize: 11, fontWeight: '600', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6 },
   inp: {
-    borderWidth: 1.5, borderColor: C.line2, borderRadius: R.md,
-    backgroundColor: 'rgba(255,255,255,0.88)',
-    padding: 11, paddingHorizontal: 13, fontSize: 14.5, color: C.ink,
+    borderWidth: 1, borderColor: C.line2, borderRadius: R.md,
+    backgroundColor: C.white,
+    paddingVertical: 12, paddingHorizontal: 14, fontSize: 14.5, color: C.ink,
   },
-  seg: { flexDirection: 'row', backgroundColor: C.brand100, borderRadius: R.md, padding: 3, gap: 3 },
-  segBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 9 },
+  seg: { flexDirection: 'row', backgroundColor: '#EDE7DC', borderRadius: R.md, padding: 3, gap: 3 },
+  segBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 11 },
   segBtnOn: {
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 2px 6px rgba(31,26,29,0.10)',
+    backgroundColor: C.white,
+    boxShadow: '0 1px 2px rgba(28,24,21,0.10), 0 1px 0 rgba(255,255,255,0.9) inset',
   },
 });

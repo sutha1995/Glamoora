@@ -5,9 +5,8 @@ import { ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Btn, Card, Chip, Pill, Row, SectionTitle, StatBox } from '../../components/ui';
 import { activeServicesOf, serviceOf, setBookingStatus, userById } from '../../db/core';
-import { openThreadForBooking } from '../../components/chat';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM, todayISO } from '../../utils';
 
 const AI_TOOLS = [
@@ -60,7 +59,7 @@ export default function DashboardScreen() {
       <View key={b.id} style={{ marginBottom: 6 }}>
         <Row style={{ gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }} numberOfLines={1}>
+            <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }} numberOfLines={1}>
               {b.start} · {s?.name}
             </Text>
             <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>
@@ -80,12 +79,9 @@ export default function DashboardScreen() {
             {b.status === 'confirmed' && (
               <>
                 <Btn label="Complete" variant="p" size="xs" block onPress={() => act(b.id, 'complete')} />
-                <Btn label="No-show" variant="o" size="xs" block onPress={() => act(b.id, 'noshow')} />
+                <Btn label="No-show" variant="w" size="xs" block onPress={() => act(b.id, 'noshow')} />
                 <Btn label="Cancel" variant="d" size="xs" block onPress={() => act(b.id, 'cancel')} />
               </>
-            )}
-            {!['cancelled', 'rejected'].includes(b.status) && (
-              <Btn label="Message" variant="o" size="xs" block icon="chatbubble-ellipses-outline" onPress={() => openThreadForBooking(b)} />
             )}
           </View>
         ) : null}
@@ -96,10 +92,10 @@ export default function DashboardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Studio dashboard" sub={p.displayName + ' · ' + new Date().toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long' })} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         {showChecklist ? (
           <Card style={{ marginBottom: 14 }}>
-            <Text style={{ fontFamily: 'serif', color: C.plum, fontSize: 15, fontWeight: '600' }}>Set up your studio</Text>
+            <Text style={{ fontFamily: SERIF, color: C.ink, fontSize: 17, fontWeight: '600' }}>Set up your studio</Text>
             {checks.map((c, i) => (
               <Row key={i} style={{ gap: 9, marginTop: 10 }}>
                 <View style={{ width: 20, height: 20, borderRadius: 7, backgroundColor: c.ok ? C.greenBg : C.amberBg, alignItems: 'center', justifyContent: 'center' }}>
@@ -121,11 +117,11 @@ export default function DashboardScreen() {
 
         <Card style={{ marginBottom: 14, backgroundColor: C.brand50, borderColor: C.brand100 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 36, height: 36, borderRadius: R.md, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="sparkles" size={18} color={C.brand700} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13.5, fontWeight: '800', color: C.plum }}>AI studio assistant</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.ink }}>AI studio assistant</Text>
               <Text style={{ fontSize: 11, color: C.ink3, marginTop: 1, lineHeight: 15 }}>
                 Writes from your real prices, hours and reviews — on-device, nothing uploaded.
               </Text>
@@ -164,7 +160,7 @@ export default function DashboardScreen() {
             return (
               <Row key={b.id} style={{ gap: 8, paddingVertical: 6 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }}>{fmtDate(b.date)} · {b.start}</Text>
+                  <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{fmtDate(b.date)} · {b.start}</Text>
                   <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>
                     {s?.name} · {cu?.name}
                   </Text>
@@ -184,7 +180,7 @@ export default function DashboardScreen() {
             return (
               <Row key={b.id} style={{ gap: 8, paddingVertical: 6 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }}>{fmtDate(b.date)}</Text>
+                  <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{fmtDate(b.date)}</Text>
                   <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>
                     {s?.name} · {cu?.name}
                   </Text>

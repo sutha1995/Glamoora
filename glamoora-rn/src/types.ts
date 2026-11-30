@@ -304,27 +304,6 @@ export interface Report {
   resolvedAt: number | null;
 }
 
-/* ================= messaging (PRD Phase 13) ================= */
-export interface Conversation {
-  id: string;
-  customerId: string;
-  /** provider_profiles.id */
-  providerId: string;
-  /** Optional link to the booking the thread is about. */
-  bookingId: string | null;
-  createdAt: number;
-  lastAt: number;
-}
-
-export interface Message {
-  id: string;
-  conversationId: string;
-  senderId: string;
-  body: string;
-  readBy: string[];
-  createdAt: number;
-}
-
 export interface DB {
   v: number;
   session: string | null;
@@ -342,8 +321,6 @@ export interface DB {
   notifs: Notif[];
   events: AnalyticsEvent[];
   reports: Report[];
-  conversations: Conversation[];
-  messages: Message[];
   /** Restricted evidence, keyed by provider id — owner/admin read only. */
   idDocs: Record<string, IdDoc>;
   /* v2 at-home marketplace (TDD §3) */

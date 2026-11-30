@@ -10,7 +10,7 @@ import { Btn, Card, Pill } from '../../components/ui';
 import { addPortfolioItem, catOf, identityDoc, removePortfolioItem, requestVerification, saveIdentityDoc, serviceOf, saveDB, updateProfile } from '../../db/core';
 import { draftCaption } from '../../ai/assistant';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R, SERIF } from '../../theme';
 import type { IdDocType } from '../../types';
 
 export default function StudioScreen() {
@@ -38,6 +38,15 @@ export default function StudioScreen() {
   const docLocked = !!savedDoc && (p.verification === 'pending' || p.verification === 'verified');
 
   const saveProfile = () => {
+    const missing: string[] = [];
+    if (!biz.trim()) missing.push('a business name');
+    if (bio.trim().length < 20) missing.push('a bio (at least 20 characters)');
+    if (!phone.trim()) missing.push('a phone number');
+    if (!chosenCatIds().length) missing.push('at least one category');
+    if (missing.length) {
+      app.showToast(`Add ${missing.join(', ')} first.`);
+      return;
+    }
     // The repository owns all row mutation; rerenders go through `app.bump()`.
     updateProfile(p.id, {
       ...(biz.trim() ? { displayName: biz.trim() } : {}),
@@ -102,21 +111,21 @@ export default function StudioScreen() {
         title="Studio"
         sub="Profile & portfolio"
         right={
-          <Pressable onPress={() => router.push('/settings')} style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center', marginRight: 4 }}>
-            <Ionicons name="settings-outline" size={19} color={C.plum} />
+          <Pressable onPress={() => router.push('/settings')} style={{ width: 38, height: 38, borderRadius: R.md, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center', marginRight: 4 }}>
+            <Ionicons name="settings-outline" size={19} color={C.brand700} />
           </Pressable>
         }
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           <Card style={{ marginBottom: 14 }}>
-            <FieldL>Business / display name</FieldL>
+            <FieldL required>Business / display name</FieldL>
             <TextInput style={inp} value={biz} onChangeText={setBiz} />
-            <FieldL>Bio</FieldL>
+            <FieldL required>Bio</FieldL>
             <TextInput style={[inp, { minHeight: 70, textAlignVertical: 'top' }]} value={bio} onChangeText={setBio} placeholder="Your craft, experience, style…" placeholderTextColor={C.ink3} multiline maxLength={300} />
-            <FieldL>Phone</FieldL>
+            <FieldL required>Phone</FieldL>
             <TextInput style={inp} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-            <FieldL>Categories</FieldL>
+            <FieldL required>Categories</FieldL>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 12 }}>
               {app.db.categories.map((c) => (
                 <Pressable
@@ -144,8 +153,8 @@ export default function StudioScreen() {
             />
           </Card>
 
-          <Text style={{ fontFamily: 'serif', fontSize: 16.5, color: C.plum, fontWeight: '600', marginBottom: 10 }}>
-            Identity document <Text style={{ fontFamily: 'sans-serif', fontSize: 12, color: C.ink3 }}>· required for verification</Text>
+          <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 10 }}>
+            Identity document <Text style={{ fontSize: 12, color: C.ink3 }}>· required for verification</Text>
           </Text>
           <Card style={{ marginBottom: 12 }}>
             <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 10 }}>
@@ -172,7 +181,7 @@ export default function StudioScreen() {
                         flex: 1,
                         paddingVertical: 9,
                         borderRadius: 999,
-                        borderWidth: 1.5,
+                        borderWidth: 1,
                         alignItems: 'center',
                         backgroundColor: docType === t ? C.brand : C.white,
                         borderColor: docType === t ? C.brand : C.line2,
@@ -184,17 +193,17 @@ export default function StudioScreen() {
                     </Pressable>
                   ))}
                 </View>
-                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
-                  <Pressable onPress={() => void pickDoc('front')} style={{ flex: 1 }}>
-                    <DocTile label={docType === 'ic' ? 'Upload IC front' : 'Passport data page'} uri={docFront || null} />
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 4 }}>
+                  <Pressable onPress={() => void pickDoc('front')}>
+                    <DocTile size={132} label={docType === 'ic' ? 'Upload IC front' : 'Passport data page'} uri={docFront || null} />
                   </Pressable>
                   {docType === 'ic' ? (
-                    <Pressable onPress={() => void pickDoc('back')} style={{ flex: 1 }}>
-                      <DocTile label="Upload IC back" uri={docBack || null} />
+                    <Pressable onPress={() => void pickDoc('back')}>
+                      <DocTile size={132} label="Upload IC back" uri={docBack || null} />
                     </Pressable>
                   ) : (
-                    <View style={{ flex: 1, justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 11.5, color: C.ink3 }}>
+                    <View style={{ width: 132, justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 11.5, color: C.ink3, textAlign: 'center' }}>
                         One page only — the data page that shows your photo and ID number.
                       </Text>
                     </View>
@@ -231,8 +240,8 @@ export default function StudioScreen() {
             )}
           </Card>
 
-          <Text style={{ fontFamily: 'serif', fontSize: 16.5, color: C.plum, fontWeight: '600', marginBottom: 10 }}>
-            Portfolio <Text style={{ fontFamily: 'sans-serif', fontSize: 12, color: C.ink3 }}>· {port.length} items</Text>
+          <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 10 }}>
+            Portfolio <Text style={{ fontSize: 12, color: C.ink3 }}>· {port.length} items</Text>
           </Text>
           <Card style={{ marginBottom: 12 }}>
             <FieldL>Service shown</FieldL>
@@ -310,7 +319,9 @@ export default function StudioScreen() {
     </View>
   );
 }
-const FieldL = ({ children }: { children: React.ReactNode }) => (
-  <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 10 }}>{children}</Text>
+const FieldL = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+  <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 10 }}>
+    {children}{required ? <Text style={{ color: C.red }}> *</Text> : null}
+  </Text>
 );
-const inp = { borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 10, paddingHorizontal: 12, fontSize: 14, color: C.ink } as const;
+const inp = { borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13, fontSize: 14, color: C.ink } as const;

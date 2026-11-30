@@ -56,9 +56,10 @@ booking/review/moderation flows. If you change a rule, add an assertion for it i
 
 * Every screen must tolerate a null session (`if (!u) return <View />` **after** all its
   hooks) — logout, deep links and hot reload otherwise crash mid-render.
-* `useSegments()` returns **URL** segments with group folders stripped: `(customer)/home.tsx`
-  is `['home']`, not `['(customer)', 'home']`. The route guard in `src/app/_layout.tsx` maps
-  URL segments to role route-sets.
+* `useSegments()` may include group folders: `(shared)/support.tsx` yields
+  `['(shared)', 'support']` on web deep links but `['support']` for client-side
+  navigation. The route guard in `src/app/_layout.tsx` filters group segments
+  (`s.startsWith('(')`) before mapping the first real segment to role route-sets.
 * A group's `index.tsx` maps to `/`, so `(admin)/index.tsx` would collide with the root
   index. Give group screens real filenames (`(admin)/admin.tsx` → `/admin`).
 * Do not declare `<Stack.Screen name="(group)" />` for layout-less groups — their children

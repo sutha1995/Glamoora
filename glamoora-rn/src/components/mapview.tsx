@@ -1,11 +1,11 @@
 /**
- * Map view (PRD Â§5 "Should Have: Map view", Â§6 location requirements).
+ * Map view (PRD §5 "Should Have: Map view", §6 location requirements).
  *
  * Deliberately dependency-free: a projected, pannable, zoomable vector canvas
- * over lat/lng. No tile provider, so it needs no API key (PRD Â§14), works
+ * over lat/lng. No tile provider, so it needs no API key (PRD §14), works
  * offline at a hackathon venue, and renders identically on web and native.
  *
- * Supports everything Â§6 asks for: current location, provider coordinates,
+ * Supports everything §6 asks for: current location, provider coordinates,
  * service-area radius rings, distance calculation and tappable markers.
  * Turn-by-turn navigation is explicitly out of scope.
  *
@@ -14,7 +14,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
-import { C, SERIF } from '../theme';
+import { C, R, SERIF } from '../theme';
 import { fmtRM, haversine } from '../utils';
 
 const KM_PER_DEG_LAT = 110.574;
@@ -28,7 +28,7 @@ export interface MapPin {
   rating?: number;
   price?: number;
   verified?: boolean;
-  /** Service radius in km â€” drawn as a ring for the selected studio. */
+  /** Service radius in km —” drawn as a ring for the selected studio. */
   radiusKm?: number;
   dimmed?: boolean;
 }
@@ -71,7 +71,7 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
 
   // Drag to pan: remember where the offset was when the gesture started so
   // repeated moves are absolute rather than compounding. The ref reads below
-  // sit inside gesture callbacks â€” they only ever run on touch events, never
+  // sit inside gesture callbacks —” they only ever run on touch events, never
   // during render, which the React-compiler lint cannot prove statically.
   const panResponder = useMemo(
     () =>
@@ -102,32 +102,32 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
 
   return (
     <View
-      style={{ height, borderRadius: 18, overflow: 'hidden', backgroundColor: '#FBF1F4', borderWidth: 1, borderColor: C.line }}
+      style={{ height, borderRadius: 18, overflow: 'hidden', backgroundColor: '#F4EFE6', borderWidth: 1, borderColor: C.line }}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: height })}
       {...panResponder.panHandlers}
     >
       {/* grid */}
       {size.w > 0
         ? Array.from({ length: Math.ceil(size.w / gridStep) + 2 }, (_, i) => (
-            <View key={'v' + i} style={{ position: 'absolute', left: (i * gridStep + (offset.x % gridStep)) - gridStep, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(185,0,97,0.08)' }} />
+            <View key={'v' + i} style={{ position: 'absolute', left: (i * gridStep + (offset.x % gridStep)) - gridStep, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(28,24,21,0.05)' }} />
           ))
         : null}
       {size.h > 0
         ? Array.from({ length: Math.ceil(size.h / gridStep) + 2 }, (_, i) => (
-            <View key={'h' + i} style={{ position: 'absolute', top: (i * gridStep + (offset.y % gridStep)) - gridStep, left: 0, right: 0, height: 1, backgroundColor: 'rgba(185,0,97,0.08)' }} />
+            <View key={'h' + i} style={{ position: 'absolute', top: (i * gridStep + (offset.y % gridStep)) - gridStep, left: 0, right: 0, height: 1, backgroundColor: 'rgba(28,24,21,0.05)' }} />
           ))
         : null}
 
-      {/* neighbourhood labels */}
+      {/* neighbourhood labels — auto width, centred on the pin via translateX */}
       {areas.map((a) => {
         const d = haversine(user.lat, user.lng, a.lat, a.lng);
         return (
-          <View key={a.name} style={{ position: 'absolute', left: project.x(a.lng) - 46, top: project.y(a.lat) - 9, width: 92, alignItems: 'center' }} pointerEvents="none">
-            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(112,87,101,0.45)', marginBottom: 3 }} />
-            <Text style={{ fontSize: 9.5, color: 'rgba(91,63,71,0.75)', fontWeight: '700', letterSpacing: 0.3 }} numberOfLines={1}>
+          <View key={a.name} style={{ position: 'absolute', left: project.x(a.lng), top: project.y(a.lat) - 9, transform: [{ translateX: '-50%' }], alignItems: 'center' }} pointerEvents="none">
+            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(28,24,21,0.35)', marginBottom: 3 }} />
+            <Text style={{ fontSize: 9.5, color: 'rgba(28,24,21,0.70)', fontWeight: '700', letterSpacing: 0.3 }}>
               {a.name.split(',')[0].toUpperCase()}
             </Text>
-            <Text style={{ fontSize: 8.5, color: 'rgba(91,63,71,0.5)' }}>{d < 0.05 ? 'you are here' : d.toFixed(1) + ' km'}</Text>
+            <Text style={{ fontSize: 8.5, color: 'rgba(28,24,21,0.50)' }}>{d < 0.05 ? 'you are here' : d.toFixed(1) + ' km'}</Text>
           </View>
         );
       })}
@@ -143,10 +143,10 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
             width: project.kmToPx(selected.radiusKm) * 2,
             height: project.kmToPx(selected.radiusKm) * 2,
             borderRadius: project.kmToPx(selected.radiusKm),
-            borderWidth: 1.5,
+            borderWidth: 1,
             borderStyle: 'dashed',
-            borderColor: 'rgba(185,0,97,0.45)',
-            backgroundColor: 'rgba(185,0,97,0.06)',
+            borderColor: 'rgba(122,31,66,0.40)',
+            backgroundColor: 'rgba(122,31,66,0.06)',
           }}
         />
       ) : null}
@@ -164,7 +164,7 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
             height: project.kmToPx(km) * 2,
             borderRadius: project.kmToPx(km),
             borderWidth: 1,
-            borderColor: 'rgba(185,0,97,0.14)',
+            borderColor: 'rgba(122,31,66,0.12)',
           }}
         />
       ))}
@@ -184,19 +184,19 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
                 minWidth: 34,
                 paddingHorizontal: 6,
                 paddingVertical: 4,
-                borderRadius: 12,
-                backgroundColor: isSel ? C.plum : C.white,
+                borderRadius: R.sm,
+                backgroundColor: isSel ? C.ink : C.white,
                 borderWidth: 1.5,
-                borderColor: isSel ? C.plum : C.brand,
+                borderColor: isSel ? C.ink : C.brand,
                 alignItems: 'center',
-                boxShadow: '0 3px 6px rgba(31,26,29,0.18)',
+                boxShadow: '0 3px 6px rgba(28,24,21,0.18)',
               }}
             >
               <Text style={{ fontSize: 10.5, fontWeight: '800', color: isSel ? C.white : C.brand700 }}>
-                {p.rating ? 'â˜… ' + p.rating.toFixed(1) : 'NEW'}
+                {p.rating ? '★ ' + p.rating.toFixed(1) : 'NEW'}
               </Text>
             </View>
-            <View style={{ width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: isSel ? C.plum : C.brand }} />
+            <View style={{ width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: isSel ? C.ink : C.brand }} />
             {isSel ? (
               <View style={{ marginTop: 3, backgroundColor: 'rgba(52,47,49,0.9)', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
                 <Text style={{ fontSize: 9.5, color: C.white, fontWeight: '700' }}>{dist.toFixed(1)} km</Text>
@@ -222,7 +222,7 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
 
       <View style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 }}>
         <Text style={{ fontSize: 9.5, color: C.ink2, fontWeight: '700' }}>
-          {pins.length} studios Â· drag to pan
+          {pins.length} studios · drag to pan
         </Text>
       </View>
       <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 }}>
@@ -237,11 +237,11 @@ function MapBtn({ icon, onPress }: { icon: keyof typeof Ionicons.glyphMap; onPre
     <Pressable
       onPress={onPress}
       style={({ pressed }) => ({
-        width: 34, height: 34, borderRadius: 11, backgroundColor: C.white, borderWidth: 1, borderColor: C.line,
+        width: 34, height: 34, borderRadius: R.sm, backgroundColor: C.white, borderWidth: 1, borderColor: C.line,
         alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Ionicons name={icon} size={17} color={C.plum} />
+      <Ionicons name={icon} size={17} color={C.ink} />
     </Pressable>
   );
 }
@@ -253,23 +253,23 @@ export function MapPinCard({ pin, distanceKm, onView, onBook }: { pin: MapPin; d
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Text style={{ fontFamily: SERIF, fontSize: 15.5, color: C.plum, fontWeight: '600' }} numberOfLines={1}>{pin.title}</Text>
+            <Text style={{ fontFamily: SERIF, fontSize: 16.5, color: C.ink, fontWeight: '600' }} numberOfLines={1}>{pin.title}</Text>
             {pin.verified ? <Ionicons name="shield-checkmark" size={13} color={C.green} /> : null}
           </View>
           <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 2 }} numberOfLines={1}>
             {pin.sub}
-            {pin.rating ? ` Â· â˜… ${pin.rating.toFixed(1)}` : ''} Â· {distanceKm.toFixed(1)} km
-            {pin.radiusKm ? ` Â· serves ${pin.radiusKm} km` : ''}
+            {pin.rating ? ` · ★ ${pin.rating.toFixed(1)}` : ''} · {distanceKm.toFixed(1)} km
+            {pin.radiusKm ? ` · serves ${pin.radiusKm} km` : ''}
           </Text>
         </View>
         {pin.price ? <Text style={{ fontSize: 14, fontWeight: '800', color: C.brand700 }}>{fmtRM(pin.price)}</Text> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 11 }}>
-        <Pressable onPress={onView} style={{ flex: 1, backgroundColor: C.plum, borderRadius: 11, paddingVertical: 9, alignItems: 'center' }}>
-          <Text style={{ color: C.white, fontSize: 12.5, fontWeight: '700' }}>View profile</Text>
+        <Pressable onPress={onView} style={{ flex: 1, backgroundColor: C.act, borderRadius: R.sm, paddingVertical: 9, alignItems: 'center' }}>
+          <Text style={{ color: C.white, fontSize: 12.5, fontWeight: '600' }}>View profile</Text>
         </Pressable>
         {onBook ? (
-          <Pressable onPress={onBook} style={{ flex: 1, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: 11, paddingVertical: 9, alignItems: 'center' }}>
+          <Pressable onPress={onBook} style={{ flex: 1, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: R.sm, paddingVertical: 9, alignItems: 'center' }}>
             <Text style={{ color: C.brand800, fontSize: 12.5, fontWeight: '700' }}>Book</Text>
           </Pressable>
         ) : null}

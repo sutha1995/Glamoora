@@ -21,7 +21,7 @@ export default function FavouritesScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Favourites" sub={favs.length + ' saved professionals'} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         {favs.length ? (
           favs.map((id) => (
             <View key={id} style={{ marginBottom: 11 }}>

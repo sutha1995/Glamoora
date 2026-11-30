@@ -74,7 +74,7 @@ export function MetricsPanel() {
         <StatBox value={'RM' + m.avgBookingValue} label="Avg value" small />
         <StatBox value={'RM' + m.gmv.toLocaleString('en-MY')} label="GMV" small />
         <StatBox value={String(m.openReports)} label="Open reports" small />
-        <StatBox value={String(m.unreadMessages)} label="Unread msgs" small />
+        <StatBox value={String(m.reviews)} label="Reviews" small />
       </View>
 
       <SectionTitle title="Discovery funnel" />
@@ -115,7 +115,7 @@ export function MetricsPanel() {
                   <Ionicons name={EVENT_ICON[e.name] || 'pulse'} size={15} color={C.brand700} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 12.5, color: C.plum, fontWeight: '700' }} numberOfLines={1}>
+                  <Text style={{ fontSize: 12.5, color: C.ink, fontWeight: '700' }} numberOfLines={1}>
                     {e.name.replace(/_/g, ' ')}
                   </Text>
                   <Text style={{ fontSize: 11, color: C.ink3 }} numberOfLines={1}>
@@ -143,7 +143,7 @@ function FunnelRow({ step, index, max }: { step: FunnelStep; index: number; max:
   return (
     <View style={{ marginBottom: 9 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 3 }}>
-        <Text style={{ fontSize: 12.5, color: C.plum, fontWeight: '600' }}>
+        <Text style={{ fontSize: 12.5, color: C.ink, fontWeight: '600' }}>
           {index + 1}. {step.label}
         </Text>
         <Text style={{ fontSize: 11.5, color: C.ink3 }}>
@@ -164,7 +164,7 @@ function SupplyRow({ label, value, total, color }: { label: string; value: numbe
     <View style={{ marginBottom: 9 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
         <Text style={{ fontSize: 12.5, color: C.ink2 }}>{label}</Text>
-        <Text style={{ fontSize: 12, color: C.plum, fontWeight: '700', fontFamily: SERIF }}>
+        <Text style={{ fontSize: 12, color: C.ink, fontWeight: '700', fontFamily: SERIF }}>
           {value}/{total}
         </Text>
       </View>

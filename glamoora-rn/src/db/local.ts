@@ -22,14 +22,12 @@ import type {
   Booking,
   BookingStatus,
   Category,
-  Conversation,
   CustomerAddress,
   CredentialEvidence,
   DB,
   HomeVisit,
   IdDoc,
   IdDocType,
-  Message,
   PaymentStatus,
   PortfolioItem,
   PrepItem,
@@ -66,7 +64,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 8;
+export const DB_VERSION = 9;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -616,6 +614,7 @@ export const localRepository: Repository = {
     const missing: string[] = [];
     if (!p.displayName.trim()) missing.push('a display name');
     if (p.bio.trim().length < 20) missing.push('a bio (at least 20 characters)');
+    if (!p.phone.trim()) missing.push('a phone number');
     if (!p.categoryIds.length) missing.push('at least one category');
     if (!db.services.some((s) => s.providerId === providerId && s.active)) missing.push('at least one active service');
     if (db.availability.filter((a) => a.providerId === providerId && a.active).length < 1) missing.push('your weekly hours');
@@ -721,6 +720,7 @@ export const localRepository: Repository = {
     const missing: string[] = [];
     if (!p.displayName.trim()) missing.push('a display name');
     if (p.bio.trim().length < 20) missing.push('a bio (at least 20 characters)');
+    if (!p.phone.trim()) missing.push('a phone number');
     if (!p.categoryIds.length) missing.push('at least one category');
     if (!db.services.some((s) => s.providerId === p.id && s.active)) missing.push('at least one active service');
     if (db.availability.filter((av) => av.providerId === p.id && av.active).length < 1) missing.push('your weekly hours');
@@ -1134,74 +1134,7 @@ export const localRepository: Repository = {
   reports() {
     return db.reports;
   },
-
-  /* ---------------- messaging ---------------- */
-  conversationsFor(userId) {
-    const profile = db.profiles.find((p) => p.userId === userId);
-    return db.conversations
-      .filter((c) => c.customerId === userId || (profile && c.providerId === profile.id))
-      .sort((a, b) => b.lastAt - a.lastAt);
-  },
-  openConversation(customerId, providerId, bookingId = null): Conversation {
-    const ex = db.conversations.find((c) => c.customerId === customerId && c.providerId === providerId);
-    if (ex) {
-      if (bookingId && !ex.bookingId) ex.bookingId = bookingId;
-      return ex;
-    }
-    const c: Conversation = { id: uid('c'), customerId, providerId, bookingId, createdAt: Date.now(), lastAt: Date.now() };
-    db.conversations.push(c);
-    persist();
-    return c;
-  },
-  conversationById: (id) => db.conversations.find((c) => c.id === id),
-  messagesOf: (conversationId) =>
-    db.messages.filter((m) => m.conversationId === conversationId).sort((a, b) => a.createdAt - b.createdAt),
-
-  sendMessage(conversationId, senderId, body): Ok<Message> {
-    const c = db.conversations.find((x) => x.id === conversationId);
-    if (!c) return { err: 'Conversation not found' };
-    const text = body.trim();
-    if (!text) return { err: 'Write a message first.' };
-    if (text.length > 1000) return { err: 'Messages are limited to 1000 characters.' };
-
-    // Ownership guard (PRD §14): the signed-in account must be the sender.
-    if (db.session && db.session !== senderId) return { err: 'You are not part of this conversation.' };
-    const provider = db.profiles.find((p) => p.id === c.providerId);
-    const isProviderSender = !!provider && provider.userId === senderId;
-    if (senderId !== c.customerId && !isProviderSender) return { err: 'You are not part of this conversation.' };
-    if (provider?.verification === 'suspended') return { err: 'This studio is suspended and cannot receive messages.' };
-
-    const msg: Message = { id: uid('m'), conversationId, senderId, body: text, readBy: [senderId], createdAt: Date.now() };
-    db.messages.push(msg);
-    c.lastAt = msg.createdAt;
-
-    const from = db.users.find((u) => u.id === senderId);
-    const recipientId = isProviderSender ? c.customerId : provider?.userId;
-    if (recipientId) {
-      notify(recipientId, 'message', `New message from ${from?.name.split(' ')[0] || 'Glamoora'}`, text.slice(0, 90));
-    }
-    persist();
-    return { value: msg };
-  },
-
-  markThreadRead(conversationId, userId) {
-    let touched = false;
-    db.messages.forEach((m: Message) => {
-      if (m.conversationId === conversationId && m.senderId !== userId && !m.readBy.includes(userId)) {
-        m.readBy.push(userId);
-        touched = true;
-      }
-    });
-    if (touched) persist();
-  },
-
-  unreadMessages(userId) {
-    const profile = db.profiles.find((p) => p.userId === userId);
-    const mine = db.conversations.filter((c) => c.customerId === userId || (profile && c.providerId === profile.id));
-    const ids = new Set(mine.map((c) => c.id));
-    return db.messages.filter((m) => ids.has(m.conversationId) && m.senderId !== userId && !m.readBy.includes(userId)).length;
-  },
 };
 
 /* Re-exported for the rare caller that needs the raw row types. */
-export type { DB, User, ProviderProfile, Service, Booking, Review, Conversation, Report };
+export type { DB, User, ProviderProfile, Service, Booking, Review, Report };

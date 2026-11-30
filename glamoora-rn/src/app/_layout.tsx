@@ -7,12 +7,13 @@ import { C } from '../theme';
 /**
  * Route guard.
  *
- * `useSegments()` returns *URL* segments — group folders like `(customer)` are
- * stripped — so `['provider', 'p1']` is a customer opening a studio profile and
- * `['admin']` is the console. Roles are enforced by top-level URL segment.
+ * `useSegments()` may include group folders (web deep links yield
+ * `['(shared)', 'support']`), so group segments are filtered out below and
+ * roles are enforced by the first real URL segment: `['provider', 'p1']` is a
+ * customer opening a studio profile and `['admin']` is the console.
  */
 const PUBLIC_ROUTES = new Set(['', 'auth']);
-const SHARED_ROUTES = new Set(['notifications', 'messages', 'chat', 'assistant']);
+const SHARED_ROUTES = new Set(['notifications', 'support', 'assistant']);
 const CUSTOMER_ROUTES = new Set([
   'home', 'discover', 'bookings', 'favourites', 'profile',
   'provider', 'book', 'book-success', 'review',
@@ -37,7 +38,10 @@ function RootNavigator() {
   const { ready, user } = useApp();
   const segments = useSegments() as unknown as string[];
   const router = useRouter();
-  const root = segments[0] ?? '';
+  // On web deep links `useSegments()` includes group folders, e.g.
+  // `['(shared)', 'support']` — ignore them so `root` is the URL's first real
+  // segment (the same value client-side navigation yields).
+  const root = segments.find((s) => !s.startsWith('(')) ?? '';
 
   useEffect(() => {
     if (!ready) return;
@@ -48,7 +52,7 @@ function RootNavigator() {
       if (!PUBLIC_ROUTES.has(root) && !SHARED_ROUTES.has(root)) router.replace('/auth');
       return;
     }
-    // Signed-in users may open notifications/messages/chat regardless of role.
+    // Signed-in users may open notifications/support/assistant regardless of role.
     if (SHARED_ROUTES.has(root)) return;
     // index + auth hand off to the role's home once a session exists.
     if (PUBLIC_ROUTES.has(root)) {
@@ -71,7 +75,7 @@ function RootNavigator() {
       <Stack.Screen name="(customer)" />
       <Stack.Screen name="(provider)" />
       {/* (shared) and (admin) have no layout of their own, so their screens are
-          hoisted into this navigator as `(shared)/messages`, `(admin)/admin`, …
+          hoisted into this navigator as `(shared)/support`, `(admin)/admin`, …
           Declaring the bare group names here would warn about missing routes. */}
     </Stack>
   );

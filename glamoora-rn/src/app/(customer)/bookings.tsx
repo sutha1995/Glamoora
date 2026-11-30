@@ -5,9 +5,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Empty, Pill, Row, Seg } from '../../components/ui';
 import { profileOf, serviceOf, setBookingStatus } from '../../db/core';
-import { openThreadForBooking } from '../../components/chat';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM, todayISO } from '../../utils';
 
 type Tab = 'upcoming' | 'completed' | 'cancelled';
@@ -31,7 +30,7 @@ export default function BookingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="My bookings" sub={u.name} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <Seg
           options={[
             { key: 'upcoming', label: 'Upcoming' },
@@ -52,12 +51,12 @@ export default function BookingsScreen() {
                 <Row style={{ gap: 10 }}>
                   {p ? <Avatar name={p.displayName} size={42} /> : null}
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ fontSize: 14, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{s?.name || 'Service'}</Text>
+                    <Text style={{ fontSize: 14, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{s?.name || 'Service'}</Text>
                     <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>{p?.displayName}</Text>
                   </View>
                   <Pill status={b.status} />
                 </Row>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 11, padding: 9, paddingHorizontal: 10, marginTop: 9 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 9, paddingHorizontal: 10, marginTop: 9 }}>
                   <Meta icon="calendar-outline" text={fmtDate(b.date)} />
                   <Meta icon="time-outline" text={b.start || '—'} />
                   <Meta icon="wallet-outline" text={fmtRM(b.price)} />
@@ -77,15 +76,12 @@ export default function BookingsScreen() {
                     <Btn label="Leave review" variant="p" size="sm" block onPress={() => router.push({ pathname: '/review/[id]', params: { id: b.id } })} />
                   )}
                   {b.status === 'completed' && reviewed && (
-                    <View style={{ flex: 1, alignItems: 'center', backgroundColor: C.plum, borderRadius: 10, paddingVertical: 8 }}>
+                    <View style={{ flex: 1, alignItems: 'center', backgroundColor: C.ink, borderRadius: R.sm, paddingVertical: 8 }}>
                       <Text style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>Reviewed ★ {reviewed.rating}</Text>
                     </View>
                   )}
-                  {p && !['cancelled', 'rejected'].includes(b.status) && (
-                    <Btn label="Message" variant="o" size="sm" block icon="chatbubble-ellipses-outline" onPress={() => openThreadForBooking(b)} />
-                  )}
                   {p && (
-                    <Btn label="View" variant="o" size="sm" block onPress={() => router.push({ pathname: '/provider/[id]', params: { id: p.id } })} />
+                    <Btn label="View" variant="b" size="sm" block onPress={() => router.push({ pathname: '/provider/[id]', params: { id: p.id } })} />
                   )}
                 </View>
               </Card>
@@ -111,8 +107,8 @@ export default function BookingsScreen() {
       {confirmCancel ? (
         <View style={{ ...StyleSheet_overlay }}>
           <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setConfirmCancel(null)} />
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30 }}>
-            <Text style={{ fontFamily: 'serif', fontSize: 17, color: C.plum, marginBottom: 10 }}>Cancel booking?</Text>
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Cancel booking?</Text>
             <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 14 }}>The provider will be notified and the time slot released. This cannot be undone.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn label="Keep booking" variant="o" size="sm" block onPress={() => setConfirmCancel(null)} />
@@ -142,4 +138,4 @@ function Meta({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
     </View>
   );
 }
-const StyleSheet_overlay: import('react-native').ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(40,22,27,0.5)' };
+const StyleSheet_overlay: import('react-native').ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(28,24,21,0.45)' };

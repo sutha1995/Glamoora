@@ -10,7 +10,7 @@ import { repo } from '../db';
 import type { ReportAction } from '../db/repository';
 import type { Report } from '../types';
 import { useApp } from '../store';
-import { C, SERIF } from '../theme';
+import { C, R, SERIF } from '../theme';
 import { fmtDate, timeAgo } from '../utils';
 import { Avatar, Btn, Card, Chip, Empty, Note, Pill, Row, SectionTitle, Stars } from './ui';
 import { IdDocEvidence } from './iddoc';
@@ -74,11 +74,11 @@ export function ReportsPanel() {
           return (
             <Card key={r.id} style={{ marginBottom: 10 }}>
               <Row style={{ gap: 10, alignItems: 'flex-start' }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: R.md, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={TARGET_ICON[r.targetType]} size={17} color={C.red} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontSize: 13.5, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{r.reason}</Text>
+                  <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{r.reason}</Text>
                   <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>
                     {r.targetType} · {info.title} {info.sub ? '· ' + info.sub : ''}
                   </Text>
@@ -91,7 +91,7 @@ export function ReportsPanel() {
               </Row>
 
               {isOpen ? (
-                <View style={{ marginTop: 10, backgroundColor: C.brand50, borderRadius: 12, padding: 11 }}>
+                <View style={{ marginTop: 10, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: R.md, padding: 11 }}>
                   <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
                     Take action
                   </Text>
@@ -147,7 +147,7 @@ export function ReportsPanel() {
               return (
                 <View key={r.id} style={{ padding: 11, paddingHorizontal: 13, borderBottomWidth: 1, borderBottomColor: C.line }}>
                   <Row style={{ gap: 8 }}>
-                    <Text style={{ flex: 1, fontSize: 12.5, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{r.reason}</Text>
+                    <Text style={{ flex: 1, fontSize: 12.5, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{r.reason}</Text>
                     <Pill status={r.status === 'resolved' ? 'confirmed' : 'cancelled'} label={r.status === 'resolved' ? 'Resolved' : 'Dismissed'} />
                   </Row>
                   <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 2 }} numberOfLines={2}>
@@ -178,7 +178,7 @@ export function VerificationQueue() {
     <Card style={{ marginBottom: 12, borderColor: C.goldBg, backgroundColor: C.goldBg }}>
       <Row style={{ gap: 8, marginBottom: 4 }}>
         <Ionicons name="shield-checkmark" size={16} color={C.gold} />
-        <Text style={{ fontFamily: SERIF, fontSize: 15, color: C.plum, fontWeight: '600' }}>
+        <Text style={{ fontFamily: SERIF, fontSize: 16.5, color: C.ink, fontWeight: '600' }}>
           {pending.length} awaiting verification
         </Text>
       </Row>
@@ -189,7 +189,7 @@ export function VerificationQueue() {
             <Row style={{ gap: 10 }}>
               <Avatar name={p.displayName} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: 13, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{p.displayName}</Text>
+                <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{p.displayName}</Text>
                 <Row style={{ gap: 5 }}>
                   <Stars n={Math.round(p.avg)} size={10} />
                   <Text style={{ fontSize: 11, color: C.ink3 }}>
@@ -201,7 +201,7 @@ export function VerificationQueue() {
                 Verify
               </Chip>
             </Row>
-            <View style={{ marginTop: 8, backgroundColor: C.white, borderRadius: 10, padding: 9 }}>
+            <View style={{ marginTop: 8, backgroundColor: C.white, borderRadius: R.sm, padding: 9 }}>
               <Row style={{ gap: 5, marginBottom: 7 }}>
                 <Ionicons name="document-text" size={11} color={C.ink3} />
                 <Text style={{ fontSize: 10, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.6 }}>

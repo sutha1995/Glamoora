@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { GlassView } from 'expo-glass-effect';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
-import { C, GLASS } from '../theme';
+import { C, R, SERIF } from '../theme';
 
 export default function AuthScreen() {
   const app = useApp();
@@ -34,48 +33,28 @@ export default function AuthScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 48 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {/* Brand hero — flat brand pink so the logo's own field blends seamlessly */}
-          <View style={[hero, { backgroundColor: '#F9BCDB' }]}>
-            <View style={heroGlowOne} />
-            <View style={heroGlowTwo} />
-            <View style={heroGlowThree} />
-            <View style={logoFrame}>
-              <Image source={require('../../assets/images/logo-full.png')} resizeMode="contain" style={{ width: 250, height: 250 }} />
-            </View>
-            {Platform.OS === 'ios' || Platform.OS === 'android' ? (
-              <GlassView
-                glassEffectStyle="regular"
-                tintColor={GLASS.heroPanel}
-                colorScheme="light"
-                style={[taglinePill, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
-              >
-                <Ionicons name="sparkles" size={13} color={C.plum} />
-                <Text style={tagline}>Discover. Book. Glow.</Text>
-              </GlassView>
-            ) : (
-              <View style={taglinePill}>
-                <Ionicons name="sparkles" size={13} color={C.plum} />
-                <Text style={tagline}>Discover. Book. Glow.</Text>
-              </View>
-            )}
+        <ScrollView contentContainerStyle={{ paddingBottom: 40 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* Editorial hero */}
+          <View style={{ paddingHorizontal: 24, paddingTop: 10 }}>
+            <Image source={require('../../assets/images/logo-full.png')} resizeMode="cover" accessibilityLabel="Glamoora" style={brandMark} />
+            <Text style={kicker}>Beauty, at your door</Text>
+            <Text style={headline}>
+              Salon luxury,{'\n'}
+              <Text style={{ fontStyle: 'italic', color: C.brand }}>at home.</Text>
+            </Text>
+            <Text style={lede}>Vetted mobile artists for lashes, brows, nails, hair and massage.</Text>
           </View>
 
           <View style={sheet}>
-            <View style={{ alignItems: 'center', marginBottom: 18 }}>
-              <Text style={sheetTitle}>{tab === 'login' ? 'Welcome back' : 'Start your glow story'}</Text>
-              <Text style={sheetSubtitle}>{tab === 'login' ? 'Your next beauty appointment is a few taps away.' : 'Join Glamoora to discover, book, and grow.'}</Text>
-            </View>
-
             <View style={tabBar}>
               {(['login', 'signup'] as const).map((t) => (
                 <Pressable key={t} onPress={() => { setTab(t); setErr(null); }} style={[tabButton, tab === t && tabButtonActive]}>
-                  <Text style={{ color: tab === t ? C.plum : C.ink2, fontWeight: '700', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
+                  <Text style={{ color: tab === t ? C.ink : C.ink2, fontWeight: '600', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
                 </Pressable>
               ))}
             </View>
 
-            {err ? <View style={{ backgroundColor: C.redBg, borderRadius: 12, padding: 11, marginBottom: 12 }}><Text style={{ color: C.red, fontSize: 13 }}>{err}</Text></View> : null}
+            {err ? <View style={{ backgroundColor: C.redBg, borderRadius: R.md, padding: 11, marginBottom: 12 }}><Text style={{ color: C.red, fontSize: 13 }}>{err}</Text></View> : null}
 
             {tab === 'login' ? (
               <View>
@@ -86,7 +65,7 @@ export default function AuthScreen() {
                 <Pressable style={primaryBtn} onPress={() => doLogin(email, pass)}>
                   <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
-                <View style={{ marginTop: 20 }}>
+                <View style={{ marginTop: 22 }}>
                   <View style={demoHeading}><View style={demoLine} /><Text style={demoLabel}>Explore the demo</Text><View style={demoLine} /></View>
                   <DemoBtn icon="person-outline" label="Maya Wong — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
                   <DemoBtn icon="brush-outline" label="Aina Faridah — Provider" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
@@ -98,7 +77,7 @@ export default function AuthScreen() {
                 <View style={[tabBar, { marginBottom: 2 }]}>
                   {(['customer', 'provider'] as const).map((r) => (
                     <Pressable key={r} onPress={() => setRegRole(r)} style={[tabButton, regRole === r && tabButtonActive]}>
-                      <Text style={{ color: regRole === r ? C.plum : C.ink2, fontWeight: '700', fontSize: 12.5 }}>{r === 'customer' ? 'I am a customer' : 'I am a professional'}</Text>
+                      <Text style={{ color: regRole === r ? C.ink : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{r === 'customer' ? 'I am a customer' : 'I am a professional'}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -124,10 +103,14 @@ export default function AuthScreen() {
                 <Pressable style={primaryBtn} onPress={doRegister}>
                   <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
-                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 11, textAlign: 'center' }}>Hackathon build: payments are mock. No real payment data is collected.</Text>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 12, textAlign: 'center' }}>Hackathon build: payments are mock. No real payment data is collected.</Text>
               </View>
             )}
           </View>
+
+          <Text style={copyright}>
+            Glamoora © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -135,79 +118,67 @@ export default function AuthScreen() {
 }
 
 function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap }) {
-  return <View style={inputWrap}><Ionicons name={icon} size={18} color={C.brand700} /><TextInput {...props} placeholderTextColor={C.ink3} style={[input, style]} /></View>;
+  return <View style={inputWrap}><Ionicons name={icon} size={18} color={C.ink3} /><TextInput {...props} placeholderTextColor={C.ink3} style={[input, style]} /></View>;
 }
 
 function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
   return <Pressable onPress={onPress} style={({ pressed }) => [demoButton, { opacity: pressed ? 0.8 : 1 }]}>
-    <View style={demoIcon}><Ionicons name={icon} size={17} color={C.plum} /></View><Text style={{ flex: 1, fontWeight: '700', fontSize: 13, color: C.plum }}>{label}</Text><Text style={{ fontSize: 11, color: C.ink3 }}>{sub}</Text>
+    <View style={demoIcon}><Ionicons name={icon} size={17} color={C.brand700} /></View>
+    <Text style={{ flex: 1, fontWeight: '600', fontSize: 13, color: C.ink }}>{label}</Text>
+    <Text style={{ fontSize: 11, color: C.ink3 }}>{sub}</Text>
+    <Ionicons name="chevron-forward" size={15} color={C.ink3} style={{ marginLeft: 4 }} />
   </Pressable>;
 }
 
-const lbl: TextStyle = { fontSize: 11, fontWeight: '800', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginTop: 13 };
-const hero: ViewStyle = { minHeight: 330, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingTop: 16, paddingBottom: 30 };
-// Larger, richer glow orbs for the warm-glass hero
-const heroGlowOne: ViewStyle = { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(255,255,255,0.11)', top: -130, left: -110 };
-const heroGlowTwo: ViewStyle = { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.22)', bottom: -120, right: -50 };
-// Third orb — soft hot-pink for depth
-const heroGlowThree: ViewStyle = { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(230,0,122,0.10)', bottom: 10, left: -60 };
-const logoFrame: ViewStyle = { width: 250, height: 250, alignItems: 'center', justifyContent: 'center' };
-// Glass tagline pill — luminous border, strong blur background
-const taglinePill: ViewStyle = {
-  flexDirection: 'row', alignItems: 'center', gap: 6,
-  backgroundColor: GLASS.heroPanel,
-  borderWidth: 1, borderColor: GLASS.heroPanelBorder,
-  borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 4,
-  boxShadow: '0 2px 12px rgba(255,255,255,0.10)',
-} as any;
-const tagline: TextStyle = { color: C.plum, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: '800' };
-// Glass-surfaced form sheet — elevated inner highlight
+// Complete lockup on its own #F9BCDB field, shown as a rounded seal so the
+// bottom swirl is never cropped.
+const brandMark: ImageStyle = { width: 132, height: 132, borderRadius: 30, alignSelf: 'center' };
+const kicker: TextStyle = { fontSize: 11, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 2, marginTop: 22 };
+const headline: TextStyle = { fontFamily: SERIF, fontSize: 36, lineHeight: 41, color: C.ink, fontWeight: '600', letterSpacing: -0.5, marginTop: 10 };
+const lede: TextStyle = { fontSize: 13.5, color: C.ink2, lineHeight: 20, marginTop: 10, maxWidth: 320 };
+const lbl: TextStyle = { fontSize: 11, fontWeight: '600', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 6, marginTop: 13 };
+// White form sheet on ivory — flat, calm, one hairline.
 const sheet: ViewStyle = {
-  backgroundColor: GLASS.cardBg,
-  marginTop: -24,
-  borderTopLeftRadius: 32, borderTopRightRadius: 32,
-  paddingHorizontal: 20, paddingTop: 26, minHeight: 440,
-  borderWidth: 1, borderColor: GLASS.cardBorder,
-  boxShadow: '0 -2px 0 rgba(255,255,255,0.72) inset, 0 -12px 32px rgba(185,0,97,0.12)',
+  backgroundColor: C.white,
+  marginTop: 22, marginHorizontal: 16,
+  borderRadius: 24,
+  paddingHorizontal: 18, paddingTop: 18, paddingBottom: 22,
+  borderWidth: 1, borderColor: C.line,
+  boxShadow: '0 1px 2px rgba(28,24,21,0.04), 0 18px 40px -28px rgba(28,24,21,0.28)',
 } as any;
-const sheetTitle: TextStyle = { fontSize: 25, fontWeight: '700', color: C.plum, fontFamily: 'serif' };
-const sheetSubtitle: TextStyle = { fontSize: 12.5, color: C.ink3, textAlign: 'center', marginTop: 5 };
-const tabBar: ViewStyle = { flexDirection: 'row', backgroundColor: C.brand100, borderRadius: 14, padding: 4, gap: 4, marginBottom: 16 };
-const tabButton: ViewStyle = { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' };
+const copyright: TextStyle = { fontSize: 10.5, color: C.ink3, textAlign: 'center', marginTop: 22, letterSpacing: 0.2, paddingHorizontal: 24 };
+const tabBar: ViewStyle = { flexDirection: 'row', backgroundColor: '#EDE7DC', borderRadius: 14, padding: 4, gap: 4, marginBottom: 16 };
+const tabButton: ViewStyle = { flex: 1, paddingVertical: 10, borderRadius: R.sm, alignItems: 'center' };
 const tabButtonActive: ViewStyle = {
-  backgroundColor: 'rgba(255,255,255,0.92)',
-  boxShadow: '0 2px 0 rgba(255,255,255,0.90) inset, 0 3px 8px rgba(31,26,29,0.10)',
+  backgroundColor: C.white,
+  boxShadow: '0 1px 2px rgba(28,24,21,0.10)',
 } as any;
-// Glass-style input wrap: translucent with luminous border
 const inputWrap: ViewStyle = {
   flexDirection: 'row', alignItems: 'center', gap: 10,
-  borderWidth: 1.5, borderColor: GLASS.cardBorder,
+  borderWidth: 1, borderColor: C.line2,
   borderRadius: 14,
-  backgroundColor: 'rgba(255,255,255,0.86)',
-  paddingHorizontal: 13, minHeight: 48,
-  boxShadow: '0 1px 0 rgba(255,255,255,0.90) inset',
-} as any;
-const input: TextStyle = { flex: 1, paddingVertical: 12, fontSize: 14.5, color: C.ink };
-// Primary CTA — hot pink with the wireframe glow (DESIGN.md §2.3)
+  backgroundColor: C.bg,
+  paddingHorizontal: 13, minHeight: 52,
+};
+const input: TextStyle = { flex: 1, paddingVertical: 13, fontSize: 14.5, color: C.ink };
 const primaryBtn: ViewStyle = {
   backgroundColor: C.act,
-  borderRadius: 14, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', marginTop: 18,
-  boxShadow: '0 1px 0 rgba(255,255,255,0.25) inset, 0 8px 22px rgba(230,0,122,0.35)',
+  borderRadius: 999, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', marginTop: 18,
+  boxShadow: '0 8px 18px -10px rgba(122,31,66,0.6)',
 } as any;
-const primaryText: TextStyle = { color: C.white, fontWeight: '800', fontSize: 14 };
-const arrow: TextStyle = { position: 'absolute', right: 16 };
-const demoHeading: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 11 };
-const demoLine: ViewStyle = { height: 1, backgroundColor: C.line2, flex: 1 };
-const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' };
-// Glass demo button: frosted blush chip
+const primaryText: TextStyle = { color: C.white, fontWeight: '600', fontSize: 14, letterSpacing: 0.2 };
+const arrow: TextStyle = { position: 'absolute', right: 18 };
+const demoHeading: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 };
+const demoLine: ViewStyle = { height: 1, backgroundColor: C.line, flex: 1 };
+const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' };
 const demoButton: ViewStyle = {
-  flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, marginBottom: 8,
-  backgroundColor: GLASS.chipBg,
-  borderWidth: 1, borderColor: GLASS.cardBorder,
-  boxShadow: '0 1px 0 rgba(255,255,255,0.80) inset',
-} as any;
+  flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 14, marginBottom: 8,
+  backgroundColor: C.bg,
+  borderWidth: 1, borderColor: C.line,
+};
 const demoIcon: ViewStyle = {
   width: 32, height: 32, borderRadius: 10,
-  backgroundColor: 'rgba(255,255,255,0.88)',
+  backgroundColor: C.white,
+  borderWidth: 1, borderColor: C.line,
   alignItems: 'center', justifyContent: 'center',
 };

@@ -105,7 +105,6 @@ export interface MarketplaceMetrics {
   providerToBooking: number;
   bookingToReview: number;
   avgRating: number;
-  unreadMessages: number;
 }
 
 export interface MetricsInput {
@@ -120,7 +119,6 @@ export interface MetricsInput {
   reviews: number;
   avgRating: number;
   openReports: number;
-  unreadMessages: number;
 }
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
@@ -169,7 +167,6 @@ export function marketplaceMetrics(i: MetricsInput): MarketplaceMetrics {
     providerToBooking: conversion(i.events, 'provider_view', 'booking_created').rate,
     bookingToReview: conversion(i.events, 'booking_completed', 'review_submitted').rate,
     avgRating: i.avgRating,
-    unreadMessages: i.unreadMessages,
   };
 }
 
@@ -190,7 +187,6 @@ export function providerReach(events: AnalyticsEvent[], providerId: string): { v
  */
 export function metricsInputFromDb(db: DB): MetricsInput {
   const rated = db.reviews.filter((r) => r.rating > 0);
-  const unread = db.messages.filter((m) => m.readBy.length < 2).length;
   return {
     events: db.events,
     bookings: db.bookings,
@@ -203,6 +199,5 @@ export function metricsInputFromDb(db: DB): MetricsInput {
     reviews: db.reviews.length,
     avgRating: rated.length ? Math.round((rated.reduce((a, r) => a + r.rating, 0) / rated.length) * 10) / 10 : 0,
     openReports: db.reports.filter((r) => r.status === 'open').length,
-    unreadMessages: unread,
   };
 }

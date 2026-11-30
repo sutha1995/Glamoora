@@ -147,6 +147,7 @@ const PAYMENT = /\b(pay|payment|paid|deposit|refund|refunded|charge|charged|cash
 const NOSHOW = /\b(no[- ]?show|didn'?t (show|turn) up|late|turn up)\b/i;
 const TRUST = /\b(verified|verification|badge|trust|trusted|legit|safe|scam|genuine)\b/i;
 const REPORT = /\b(report|flag|complain|complaint|abuse|inappropriate|adu)\b/i;
+const SUPPORT_Q = /\b(customer service|support|contact|email|reach (you|the team|glamoora))\b/i;
 const REVIEW_Q = /\b(review|reviews|rating|ratings|star|stars)\b/i;
 const PROVIDER_HOWTO = /\b(how (do i|to|can i) (get|add|create|upload|set|increase|grow|edit|change|write|draft)|get (more )?(bookings|clients|customers)|grow|marketing|attract|write|draft|caption|bundle|bundles|summar|summarise|summarize|description)\b/i;
 const AVAILABILITY = /\b(available|availability|free|slot|open|bookable)\b/i;
@@ -211,6 +212,7 @@ export function askAssistant(text: string, ctx: AssistantContext): AssistantRepl
   const aboutSelf = isProvider && /\b(i|my|me|get|become|apply|request)\b/i.test(raw);
   if (has(raw, TRUST) && !studios.length && !aboutSelf) return trustAnswer(db);
   if (has(raw, REPORT)) return reportAnswer();
+  if (has(raw, SUPPORT_Q)) return supportAnswer();
   if (has(raw, REVIEW_Q) && has(raw, WHATIS)) return reviewAnswer();
 
   /* 6. Provider-side how-to (verification, services, growing bookings). */
@@ -373,16 +375,16 @@ function cancelAnswer(db: DB, user: User | null): AssistantReply {
   const rows = [
     { label: 'Your bookings', value: String(mine.length) },
     { label: 'Pending (you can cancel)', value: String(cancellable.length) },
-    { label: 'Confirmed (message the studio)', value: String(confirmed.length) },
+    { label: 'Confirmed (studio releases it)', value: String(confirmed.length) },
   ];
   return {
     kind: 'answer',
     intent: 'cancel',
     text: user
-      ? `Open Bookings → tap the booking → Cancel request.\n\nBeing straight with you about how this build behaves: a customer can cancel a booking while it is still pending. Once a studio has confirmed it, the cancel button is theirs — so message the studio from the booking and they will release the slot for you. Cancelling frees the slot immediately for other customers.\n\nYou currently have ${cancellable.length} pending and ${confirmed.length} confirmed booking(s).`
-      : `Sign in and open Bookings → tap the booking → Cancel request. Pending requests can be cancelled by you; confirmed ones are released by the studio, so message them from the booking and they will free the slot.`,
+      ? `Open Bookings → tap the booking → Cancel request.\n\nBeing straight with you about how this build behaves: a customer can cancel a booking while it is still pending. Once a studio has confirmed it, the cancel button is theirs — if you cannot reach an agreement with the studio, email Glamoora customer service (info@astramartechlab.com) and we will help sort it out. Cancelling frees the slot immediately for other customers.\n\nYou currently have ${cancellable.length} pending and ${confirmed.length} confirmed booking(s).`
+      : `Sign in and open Bookings → tap the booking → Cancel request. Pending requests can be cancelled by you; confirmed ones are released by the studio. If you cannot reach an agreement, email info@astramartechlab.com.`,
     rows: user ? rows : undefined,
-    chips: ['How do I message a studio?', 'Can I reschedule instead?', 'What is a no-show?'],
+    chips: ['How do I contact support?', 'Can I reschedule instead?', 'What is a no-show?'],
   };
 }
 
@@ -390,8 +392,8 @@ function rescheduleAnswer(): AssistantReply {
   return {
     kind: 'answer',
     intent: 'reschedule',
-    text: `There is no reschedule button in this build — and I would rather tell you that than pretend.\n\nDo this instead: cancel the pending request (or ask the studio to release a confirmed one), then book the new time. The slot grid only shows times that are genuinely free, so you will not double-book yourself.\n\nIf you message the studio first, most will hold the new time while you rebook.`,
-    chips: ['How do I cancel?', 'How do I message a studio?', 'Show me open slots today'],
+    text: `There is no reschedule button in this build — and I would rather tell you that than pretend.\n\nDo this instead: cancel the pending request (or ask the studio to release a confirmed one), then book the new time. The slot grid only shows times that are genuinely free, so you will not double-book yourself.\n\nIf you cannot agree a new time with the studio, email Glamoora customer service at info@astramartechlab.com.`,
+    chips: ['How do I cancel?', 'How do I contact support?', 'Show me open slots today'],
   };
 }
 
@@ -399,7 +401,7 @@ function noShowAnswer(): AssistantReply {
   return {
     kind: 'answer',
     intent: 'no_show',
-    text: `If a customer does not turn up, the studio marks the booking as "no-show". That keeps the time as used, so the studio's acceptance and completion statistics stay truthful, and the customer can still be contacted through the thread.\n\nIf the studio does not turn up, cancel from your Bookings tab if it is still pending, otherwise message them, and report the studio from its profile if it happens again — reports go to the Glamoora admin queue and can lead to suspension.`,
+    text: `If a customer does not turn up, the studio marks the booking as "no-show". That keeps the time as used, so the studio's acceptance and completion statistics stay truthful.\n\nIf the studio does not turn up, cancel from your Bookings tab if it is still pending, otherwise email Glamoora customer service (info@astramartechlab.com), and report the studio from its profile if it happens again — reports go to the Glamoora admin queue and can lead to suspension.`,
     chips: ['How do I report a studio?', 'How do I cancel?', 'What does verified mean?'],
   };
 }
@@ -427,13 +429,26 @@ function trustAnswer(db: DB): AssistantReply {
   return {
     kind: 'answer',
     intent: 'verification',
-    text: `The verified badge is granted by a human at Glamoora — never automatically, and a studio cannot buy or self-award it.\n\nTo be queued, a studio needs a real display name, a bio, at least one category, at least one active service and weekly hours. An admin reviews the request and either grants the badge or leaves the studio unverified. Suspended studios are removed from search entirely and cannot take bookings or messages.\n\nRight now ${verified} of ${total} studios are verified and ${pending} request(s) are waiting in the admin queue. An unverified studio is not a bad studio — it simply has not been reviewed yet, so weigh the reviews and portfolio more heavily.`,
+    text: `The verified badge is granted by a human at Glamoora — never automatically, and a studio cannot buy or self-award it.\n\nTo be queued, a studio needs a real display name, a bio, at least one category, at least one active service and weekly hours. An admin reviews the request and either grants the badge or leaves the studio unverified. Suspended studios are removed from search entirely and cannot take bookings.\n\nRight now ${verified} of ${total} studios are verified and ${pending} request(s) are waiting in the admin queue. An unverified studio is not a bad studio — it simply has not been reviewed yet, so weigh the reviews and portfolio more heavily.`,
     rows: [
       { label: 'Verified studios', value: `${verified} / ${total}` },
       { label: 'In the admin queue', value: String(pending) },
       { label: 'Who grants it', value: 'Glamoora admin only' },
     ],
     chips: ['Show verified studios near me', 'How do I report a studio?', 'How do reviews work?'],
+  };
+}
+
+function supportAnswer(): AssistantReply {
+  return {
+    kind: 'answer',
+    intent: 'support',
+    text: `There is no in-app chat — everything reaches the Glamoora customer-service team by email at info@astramartechlab.com.\n\nTap the envelope icon in the top bar (or Profile → Customer service) to open your mail app with the address pre-filled. Include your account email and, for booking issues, the booking reference (starts with "GLM-"). For studio problems, name the studio and what happened.`,
+    rows: [
+      { label: 'Email', value: 'info@astramartechlab.com' },
+      { label: 'Where', value: 'Top-bar envelope · Profile → Customer service' },
+    ],
+    chips: ['How do I report a studio?', 'How do I cancel?', 'What does verified mean?'],
   };
 }
 
@@ -584,7 +599,7 @@ function providerHowTo(raw: string, db: DB, user: User | null): AssistantReply {
       return {
         kind: 'answer',
         intent: 'provider_verification',
-        text: `Your studio is suspended, so it is hidden from search and cannot take bookings or messages. Verification requests are blocked while suspended.\n\nCheck your notifications for the reason, fix what caused it, and contact Glamoora support to appeal — an admin can reinstate the studio, which returns it as unverified rather than verified.`,
+        text: `Your studio is suspended, so it is hidden from search and cannot take bookings. Verification requests are blocked while suspended.\n\nCheck your notifications for the reason, fix what caused it, and email Glamoora customer service (info@astramartechlab.com) to appeal — an admin can reinstate the studio, which returns it as unverified rather than verified.`,
         chips: ['How do reports work?', 'How do I get more bookings?'],
       };
     }
@@ -886,9 +901,9 @@ export function draftReplyToReview(review: Review, studioName: string, customerF
     return `Thank you, ${customerFirstName} — it meant a lot to have you at ${studioName}. Really glad the result landed the way you wanted. See you next time!`;
   }
   if (review.rating === 3) {
-    return `Thank you for the honest feedback, ${customerFirstName}. I would like to make the next visit better — message me here and I will adjust the timing and finish to suit you.`;
+    return `Thank you for the honest feedback, ${customerFirstName}. I would like to make the next visit better — reply here and I will adjust the timing and finish to suit you.`;
   }
-  return `I am sorry this did not meet your expectations, ${customerFirstName}. That is on me. Please message me directly so I can understand what went wrong and make it right.`;
+  return `I am sorry this did not meet your expectations, ${customerFirstName}. That is on me. Please reply here so I can understand what went wrong and make it right — and Glamoora customer service (info@astramartechlab.com) can step in any time.`;
 }
 
 export interface BioScore {

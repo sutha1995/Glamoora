@@ -22,7 +22,7 @@ import {
 } from '../../ai/assistant';
 import type { SearchCenter, SearchFilters } from '../../domain/search';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R } from '../../theme';
 import { fmtRM, uid } from '../../utils';
 
 /* ------------------------------------------------------------------ */
@@ -357,7 +357,7 @@ export default function AssistantScreen() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Assistant" sub="On-device AI · nothing leaves your phone" back />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}>
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: 14, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={{ padding: 14, paddingBottom: 24 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           {shown.map((m) => (
             <Bubble key={m.id} m={m} onChip={(c) => (c.action ? runAction(c.action) : send(c.prompt || c.label))} onAction={runAction} />
           ))}
@@ -455,7 +455,7 @@ function Bubble({ m, onChip, onAction }: { m: Msg; onChip: (c: ChipSpec) => void
         ) : null}
 
         {m.draft ? (
-          <View style={{ marginTop: 9, backgroundColor: C.brand50, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: C.brand100 }}>
+          <View style={{ marginTop: 9, backgroundColor: C.brand50, borderRadius: R.sm, padding: 10, borderWidth: 1, borderColor: C.brand100 }}>
             <Text style={{ fontSize: 12, color: C.ink, lineHeight: 18 }}>{m.draft}</Text>
           </View>
         ) : null}
@@ -466,7 +466,7 @@ function Bubble({ m, onChip, onAction }: { m: Msg; onChip: (c: ChipSpec) => void
               <Pressable
                 key={r.id}
                 onPress={() => router.push({ pathname: '/provider/[id]', params: { id: r.id } })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.bg, borderRadius: 11, padding: 9, borderWidth: 1, borderColor: C.line }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: C.bg, borderRadius: R.sm, padding: 9, borderWidth: 1, borderColor: C.line }}
               >
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -530,6 +530,6 @@ const aiBubble: ViewStyle = { maxWidth: '94%', backgroundColor: C.white, borderR
 const userText: TextStyle = { fontSize: 13.5, color: '#fff', lineHeight: 20 };
 const aiText: TextStyle = { fontSize: 13, color: C.ink, lineHeight: 20 };
 const hintLabel: TextStyle = { fontSize: 10.5, fontWeight: '800', color: C.ink3, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 6 };
-const inputBar: ViewStyle = { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, paddingBottom: Platform.OS === 'ios' ? 22 : 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.white };
-const input: TextStyle = { flex: 1, maxHeight: 96, minHeight: 42, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line2, borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13.5, color: C.ink };
-const sendBtn: ViewStyle = { width: 42, height: 42, borderRadius: 13, backgroundColor: C.plum, alignItems: 'center', justifyContent: 'center' };
+const inputBar: ViewStyle = { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, paddingBottom: Platform.OS === 'ios' ? 22 : 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.white, width: '100%', maxWidth: 560, alignSelf: 'center' };
+const input: TextStyle = { flex: 1, maxHeight: 96, minHeight: 42, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13.5, color: C.ink };
+const sendBtn: ViewStyle = { width: 42, height: 42, borderRadius: R.md, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' };

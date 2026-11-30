@@ -6,7 +6,41 @@ import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { repo } from '../db';
 import { useApp } from '../store';
-import { C, GLASS } from '../theme';
+import { C, GLASS, R, SERIF } from '../theme';
+
+function IconButton({
+  icon, onPress, a11y, tone = 'plain', badge,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  a11y: string;
+  tone?: 'plain' | 'danger';
+  badge?: React.ReactNode;
+}) {
+  const danger = tone === 'danger';
+  return (
+    <Pressable
+      accessibilityLabel={a11y}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        position: 'relative',
+        width: 38,
+        height: 38,
+        borderRadius: R.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: danger ? C.redBg : C.white,
+        borderWidth: 1,
+        borderColor: danger ? 'transparent' : C.line,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons name={icon} size={19} color={danger ? C.red : C.ink} />
+      {badge}
+    </Pressable>
+  );
+}
 
 export function TopBar({
   back, title, sub, brand, right,
@@ -20,36 +54,19 @@ export function TopBar({
   const path = usePathname();
   const app = useApp();
   const u = repo.me();
-  const inThread = path.startsWith('/chat') || path === '/messages';
-  const unreadMsgs = u ? repo.unreadMessages(u.id) : 0;
-  const chat = () =>
-    u && !inThread ? (
-      <Pressable
-        onPress={() => router.push('/messages')}
-        style={{ position: 'relative', width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="chatbubble-ellipses-outline" size={19} color={C.plum} />
-        {unreadMsgs > 0 && (
-          <View
-            style={{
-              position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8,
-              backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
-              borderWidth: 2, borderColor: C.bg,
-            }}
-          >
-            <Text style={{ color: C.white, fontSize: 9.5, fontWeight: '700' }}>{unreadMsgs > 9 ? '9+' : unreadMsgs}</Text>
-          </View>
-        )}
-      </Pressable>
+  const support = () =>
+    u && path !== '/support' ? (
+      <IconButton icon="mail-outline" a11y="Customer service" onPress={() => router.push('/support')} />
     ) : null;
-  const bell = () =>
-    u ? (
-      <Pressable
+  const bell = () => {
+    if (!u) return null;
+    const count = repo.unreadCount(u.id);
+    return (
+      <IconButton
+        icon="notifications-outline"
+        a11y="Notifications"
         onPress={() => router.push('/notifications')}
-        style={{ position: 'relative', width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="notifications-outline" size={20} color={C.plum} />
-        {repo.unreadCount(u.id) > 0 && (
+        badge={count > 0 ? (
           <View
             style={{
               position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8,
@@ -57,49 +74,44 @@ export function TopBar({
               borderWidth: 2, borderColor: C.bg,
             }}
           >
-            <Text style={{ color: C.white, fontSize: 9.5, fontWeight: '700' }}>{repo.unreadCount(u.id) > 9 ? '9+' : repo.unreadCount(u.id)}</Text>
+            <Text style={{ color: C.white, fontSize: 9.5, fontWeight: '700' }}>{count > 9 ? '9+' : count}</Text>
           </View>
-        )}
-      </Pressable>
-    ) : null;
+        ) : undefined}
+      />
+    );
+  };
   const signOut = () =>
     u ? (
-      <Pressable
+      <IconButton
+        icon="log-out-outline"
+        a11y="Sign out"
+        tone="danger"
         onPress={() => { app.logout(); router.replace('/auth'); }}
-        accessibilityRole="button"
-        accessibilityLabel="Sign out"
-        style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.redBg, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="log-out-outline" size={19} color={C.red} />
-      </Pressable>
+      />
     ) : null;
+
   const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
   const barContent = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16 }}>
-        {back ? (
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
-            style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Ionicons name="chevron-back" size={20} color={C.plum} />
-          </Pressable>
-        ) : brand ? (
-          <Pressable onPress={() => router.replace('/')}>
-            <Image source={require('../../assets/images/logo-word.png')} resizeMode="contain" style={{ height: 30, width: 81 }} />
-          </Pressable>
-        ) : null}
-        {title ? (
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: 'serif', fontSize: 16, color: C.plum, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
-            {sub ? <Text style={{ fontSize: 11, color: C.ink3 }} numberOfLines={1}>{sub}</Text> : null}
-          </View>
-        ) : (
-          <View style={{ flex: 1 }} />
-        )}
-        {right}
-        {chat()}
-        {u && path !== '/notifications' && bell()}
-        {signOut()}
+      {back ? (
+        <IconButton icon="chevron-back" a11y="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+      ) : brand ? (
+        <Pressable onPress={() => router.replace('/')}>
+          <Image source={require('../../assets/images/logo-word.png')} resizeMode="contain" style={{ height: 30, width: 81 }} />
+        </Pressable>
+      ) : null}
+      {title ? (
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: SERIF, fontSize: 17, color: C.ink, flexShrink: 1, letterSpacing: -0.2 }} numberOfLines={1}>{title}</Text>
+          {sub ? <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>{sub}</Text> : null}
+        </View>
+      ) : (
+        <View style={{ flex: 1 }} />
+      )}
+      {right}
+      {support()}
+      {u && path !== '/notifications' && bell()}
+      {signOut()}
     </View>
   );
 

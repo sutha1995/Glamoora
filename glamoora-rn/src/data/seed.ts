@@ -2,7 +2,7 @@ import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
 /** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
@@ -60,8 +60,6 @@ export function seed(): DB {
     notifs: [],
     events: [],
     reports: [],
-    conversations: [],
-    messages: [],
     idDocs: {},
     applications: [],
     credentials: [],
@@ -397,36 +395,6 @@ export function seed(): DB {
       { id: uid('ve'), bookingId: booking.id, type: 'kit_packed', note: 'Gel kit and lamp packed.', actorId: 'umei', occurredAt: Date.now() - 9e5 },
     );
   }
-
-  /* ================= messaging seed (PRD Phase 13) ================= */
-  const CONV = (id: string, customerId: string, providerId: string, bookingId: string | null, hoursAgo: number) => {
-    db.conversations.push({ id, customerId, providerId, bookingId, createdAt: Date.now() - hoursAgo * 36e5, lastAt: Date.now() - hoursAgo * 36e5 });
-    return id;
-  };
-  const MSG = (conversationId: string, senderId: string, body: string, hoursAgo: number, read: boolean) => {
-    db.messages.push({
-      id: uid('m'), conversationId, senderId, body,
-      readBy: read ? ['umaya', 'ulina', 'ucindy', 'uaina', 'umelissa', 'umei'] : [senderId],
-      createdAt: Date.now() - hoursAgo * 36e5,
-    });
-    const c = db.conversations.find((x) => x.id === conversationId);
-    if (c) c.lastAt = Math.max(c.lastAt, Date.now() - hoursAgo * 36e5);
-  };
-
-  CONV('cv1', 'umaya', 'p1', db.bookings[0].id, 30);
-  MSG('cv1', 'umaya', 'Hi Aina! I booked the Russian volume set for Saturday — is parking available nearby?', 29, true);
-  MSG('cv1', 'uaina', 'Hi Maya! Yes, there is covered parking at the back, entrance B. See you Saturday ✨', 28, true);
-  MSG('cv1', 'umaya', 'Perfect. My eyes are quite sensitive — is the adhesive fume-free?', 5, true);
-  MSG('cv1', 'uaina', 'I use a low-fume sensitive adhesive. Avoid caffeine beforehand and come with clean, makeup-free lashes.', 4, true);
-
-  CONV('cv2', 'ulina', 'p2', db.bookings[7].id, 52);
-  MSG('cv2', 'ulina', 'Hi! Do you have any slots left this week for a gel manicure?', 51, true);
-  MSG('cv2', 'umelissa', 'Yes — Thursday 12:00 and 15:30 are still open. Shall I hold one for you?', 50, true);
-  MSG('cv2', 'ulina', 'Thursday 12:00 please 💅', 49, true);
-
-  CONV('cv3', 'ucindy', 'p6', null, 3);
-  MSG('cv3', 'ucindy', 'Hi Mei — do you travel to Bangsar for the hand-painted nail art set?', 3, false);
-  MSG('cv3', 'ucindy', 'Happy to pay the travel fee if it is within your service area.', 2.5, false);
 
   /* ================= moderation seed (PRD Phase 15) ================= */
   const repPortfolio = db.portfolio.find((x) => x.providerId === 'p6');

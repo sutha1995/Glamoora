@@ -7,7 +7,7 @@ import { TopBar } from '../../components/topbar';
 import { Btn, Card, Empty, Pill } from '../../components/ui';
 import { catOf, deleteService, setServiceActive, upsertService } from '../../db/core';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R } from '../../theme';
 import { fmtRM } from '../../utils';
 import type { Service } from '../../types';
 
@@ -25,7 +25,7 @@ export default function ServicesScreen() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar back title="Services" sub={svcs.length + ' services · ' + svcs.filter((s) => s.active).length + ' active'} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           {adding || editing ? (
             <ServiceForm key={editing?.id || 'new'} existing={editing} catOpts={catOpts.map((c) => c!.id)} onDone={() => { setAdding(false); setEditingId(null); }} />
           ) : (
@@ -37,7 +37,7 @@ export default function ServicesScreen() {
                 <View key={s.id} style={{ borderBottomWidth: 1, borderBottomColor: C.line, padding: 13, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={{ fontSize: 14, color: C.plum, fontWeight: '700' }} numberOfLines={1}>{s.name}</Text>
+                      <Text style={{ fontSize: 14, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{s.name}</Text>
                       {!s.active ? <Pill status="cancelled" label="inactive" /> : null}
                     </View>
                     <Text style={{ fontSize: 12, color: C.ink3, marginTop: 2 }}>{fmtRM(s.price)} · {s.duration} min</Text>
@@ -150,22 +150,22 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
 function FieldL({ children }: { children: React.ReactNode }) {
   return <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 10 }}>{children}</Text>;
 }
-const inp = { borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 10, paddingHorizontal: 12, fontSize: 14, color: C.ink } as const;
+const inp = { borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13, fontSize: 14, color: C.ink } as const;
 function PickRow({ value, options, onChange }: { value: string; options: { v: string; label: string }[]; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.v === value)?.label || value;
   return (
     <View style={{ position: 'relative' }}>
-      <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: C.line2, borderRadius: 12, backgroundColor: C.white, padding: 10, paddingHorizontal: 12 }}>
+      <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13 }}>
         <Text style={{ fontSize: 14, color: C.ink }}>{cur}</Text>
         <Ionicons name="chevron-down" size={15} color={C.ink3} />
       </Pressable>
       {open ? (
-        <View style={{ position: 'absolute', top: 46, left: 0, right: 0, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, borderColor: C.line, zIndex: 30, maxHeight: 200, boxShadow: '0 4px 10px rgba(74,50,56,0.15)' }}>
+        <View style={{ position: 'absolute', top: 46, left: 0, right: 0, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line, zIndex: 30, maxHeight: 200, boxShadow: '0 10px 24px -12px rgba(28,24,21,0.28)' }}>
           <ScrollView>
             {options.map((o) => (
               <Pressable key={o.v} onPress={() => { onChange(o.v); setOpen(false); }} style={{ paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                <Text style={{ fontSize: 13.5, color: o.v === value ? C.brand700 : C.plum, fontWeight: o.v === value ? '700' : '400' }}>{o.label}</Text>
+                <Text style={{ fontSize: 13.5, color: o.v === value ? C.brand700 : C.ink, fontWeight: o.v === value ? '700' : '400' }}>{o.label}</Text>
               </Pressable>
             ))}
           </ScrollView>

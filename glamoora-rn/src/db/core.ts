@@ -127,15 +127,3 @@ export const resolveReport = (
   status?: Parameters<typeof repo.resolveReport>[3]
 ) => repo.resolveReport(reportId, resolution, action, status);
 export const reports = () => repo.reports();
-
-/* ---------------- messaging ---------------- */
-export const conversationsFor = (userId: string) => repo.conversationsFor(userId);
-export const openConversation = (customerId: string, providerId: string, bookingId?: string | null) =>
-  repo.openConversation(customerId, providerId, bookingId);
-export const conversationById = (id: string) => repo.conversationById(id);
-export const messagesOf = (conversationId: string) => repo.messagesOf(conversationId);
-export const sendMessage = (conversationId: string, senderId: string, body: string) =>
-  repo.sendMessage(conversationId, senderId, body);
-export const markThreadRead = (conversationId: string, userId: string) =>
-  repo.markThreadRead(conversationId, userId);
-export const unreadMessages = (userId: string) => repo.unreadMessages(userId);

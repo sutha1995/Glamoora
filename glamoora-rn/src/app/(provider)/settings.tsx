@@ -5,7 +5,7 @@ import { TopBar } from '../../components/topbar';
 import { Btn, Card, LRow, Note, Pill } from '../../components/ui';
 import { resetDB } from '../../db/core';
 import { useApp } from '../../store';
-import { C } from '../../theme';
+import { C, R, SERIF } from '../../theme';
 
 export default function SettingsScreen() {
   const app = useApp();
@@ -16,7 +16,7 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar back title="Settings" sub={p?.displayName} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <Card flush>
           <LRow icon="person-outline" title={u.name} sub={u.email} />
           <LRow icon="call-outline" title="Phone" sub={u.phone || '—'} />
@@ -40,8 +40,8 @@ export default function SettingsScreen() {
       {confirmReset ? (
         <View style={{ ...overlay }}>
           <Pressable style={StyleSheet_abs} onPress={() => setConfirmReset(false)} />
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30 }}>
-            <Text style={{ fontFamily: 'serif', fontSize: 17, color: C.plum, marginBottom: 10 }}>Reset demo data?</Text>
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Reset demo data?</Text>
             <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 14 }}>This wipes all changes and restores the original seed data.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn label="Cancel" variant="o" size="sm" block onPress={() => setConfirmReset(false)} />
@@ -65,5 +65,5 @@ export default function SettingsScreen() {
     </View>
   );
 }
-const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(40,22,27,0.5)' };
+const overlay: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(28,24,21,0.45)' };
 const StyleSheet_abs: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };

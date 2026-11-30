@@ -19,14 +19,12 @@ import type {
   Booking,
   BookingStatus,
   Category,
-  Conversation,
   CustomerAddress,
   CredentialEvidence,
   DB,
   HomeVisit,
   IdDoc,
   IdDocType,
-  Message,
   PaymentStatus,
   PortfolioItem,
   PrepItem,
@@ -266,16 +264,6 @@ export interface Repository {
   fileReport(input: NewReportInput): Ok<Report>;
   resolveReport(reportId: string, resolution: string, action: ReportAction, status?: ReportStatus): Ok<never>;
   reports(): Report[];
-
-  /* ---------------- messaging (PRD Phase 13) ---------------- */
-  conversationsFor(userId: string): Conversation[];
-  /** Find-or-create the thread between a customer and a provider. */
-  openConversation(customerId: string, providerId: string, bookingId?: string | null): Conversation;
-  conversationById(id: string): Conversation | undefined;
-  messagesOf(conversationId: string): Message[];
-  sendMessage(conversationId: string, senderId: string, body: string): Ok<Message>;
-  markThreadRead(conversationId: string, userId: string): void;
-  unreadMessages(userId: string): number;
 }
 
 /** Roles allowed to perform an action — mirrors the RLS policies of PRD §14. */

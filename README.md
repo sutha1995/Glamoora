@@ -47,7 +47,7 @@ Every account uses the password **`demo123`**.
 
 | Role | Email | Who they are |
 | --- | --- | --- |
-| Customer | `maya@glamoora.my` | Maya Wong, Bukit Bintang — has completed, pending and confirmed bookings, favourites and message threads |
+| Customer | `maya@glamoora.my` | Maya Wong, Bukit Bintang — has completed, pending and confirmed bookings and favourites |
 | Customer | `lina@glamoora.my` | Lina Ahmad, KLCC — two completed bookings at the same studio, so repeat recommendations fire |
 | Customer | `cindy@glamoora.my` | Cindy Teo, Bangsar — filed a report against a portfolio image |
 | Customer | `nadia@glamoora.my` | Nadia Ibrahim, Cheras — browsed but never booked |
@@ -96,7 +96,7 @@ Four layers, with dependencies pointing one way only:
 
 ```
 src/app/**            screens (expo-router, file-based routes)
-src/components/**     presentational pieces: cards, chat, map, metrics, reports, ui
+src/components/**     presentational pieces: cards, map, metrics, reports, ui
 src/ai/**             offline AI: nlsearch, assistant, recommend
 src/domain/**         pure rules: slots, search, metrics   ← no storage, no navigation
 src/db/**             the seam: repository (contract) → local (impl) → index (selection)
@@ -211,7 +211,6 @@ admin granted it, `pending` while queued, and unverified otherwise.
 | Search & filters | category, price, rating, distance, centre override, location type, verified-only, availability windows, sorting, free text |
 | AI search | the PRD demo sentence, time of day, `top rated`, area re-centring, home service, Malay/Manglish, clock times, honest "missed" reporting, question routing, medical refusal, filter hand-off round-trip |
 | Booking lifecycle | creation, double-booking prevention, invalid slots, closed days, inactive services, suspended studios, transitions, ownership, cancellation releasing slots, review rules, mock payments, admin overrides, notifications, analytics |
-| Messaging | one thread per pair, booking links, unread counts, read receipts, replies, non-participants, impersonation, empty/over-long messages, suspended studios, ordering |
 | Moderation | verification requests and refusals, admin-granted badge, report dedupe, content removal with rating recompute, portfolio removal, suspension hiding a studio from search, reinstatement, "no action" |
 | Analytics | metrics input, headline rates by hand, repeat customers, actor-based conversion, divide-by-zero, out-of-order events, funnel shape, provider reach, event attribution and ordering |
 | AI assistant | medical refusal, grounded answers, honest fallback, greeting per role, category and price explainers, comparisons, studio profiles, booking/cancel/reschedule/payment/verification/report/review answers, availability, hand-off, provider intents, and every writing tool |
@@ -223,8 +222,8 @@ admin granted it, `pending` while queued, and unverified otherwise.
 
 8 studios across 7 categories in 8 KL/Selangor areas, with 13 accounts, 31 services, 36
 portfolio items, 46 weekly availability rows, 10 breaks, 1 blocked range, 9 bookings
-(5 completed, 2 confirmed, 1 pending, 1 rejected), 11 reviews, 3 conversations with 9
-messages, 3 reports, 6 notifications and 99 analytics events — synthesised so the funnel,
+(5 completed, 2 confirmed, 1 pending, 1 rejected), 11 reviews, 3 reports, 6
+notifications and 99 analytics events — synthesised so the funnel,
 conversion and repeat-booking numbers are non-trivial on first launch. 5 studios are
 verified, 1 is in the verification queue, 2 are unverified.
 

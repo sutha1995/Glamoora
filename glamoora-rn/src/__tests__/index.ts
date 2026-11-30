@@ -4,13 +4,13 @@
  * Runs every suite against the real seeded marketplace data through the
  * repository seam, so the PRD's acceptance criteria are checked end to end:
  * slot generation, double-booking prevention, ownership rules, review rules,
- * mock payments, messaging, moderation, analytics and the offline AI parser.
+ * mock payments, moderation, analytics and the offline AI parser.
  */
 import { runSuite, summary } from './harness';
 import { slotTests } from './slots.test';
 import { searchTests } from './search.test';
 import { bookingTests } from './booking.test';
-import { messagingTests, moderationTests } from './messaging.test';
+import { moderationTests } from './moderation.test';
 import { metricsTests } from './metrics.test';
 import { assistantTests } from './assistant.test';
 import { recommendTests } from './recommend.test';
@@ -25,7 +25,6 @@ async function main(): Promise<void> {
   await runSuite(slotTests);
   await runSuite(searchTests);
   await runSuite(bookingTests);
-  await runSuite(messagingTests);
   await runSuite(moderationTests);
   await runSuite(metricsTests);
   await runSuite(assistantTests);
