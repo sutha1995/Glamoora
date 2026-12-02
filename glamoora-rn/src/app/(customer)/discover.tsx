@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { ProviderCard } from '../../components/cards';
+import { LocationSheet } from '../../components/locationsheet';
 import { MapCanvas, MapPinCard, type MapPin } from '../../components/mapview';
 import { TopBar } from '../../components/topbar';
 import { Btn, Chip, Empty, Note, Seg } from '../../components/ui';
@@ -45,6 +46,7 @@ export default function DiscoverScreen() {
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [mode, setMode] = useState<'list' | 'map'>('list');
+  const [locOpen, setLocOpen] = useState(false);
   const [selPin, setSelPin] = useState<string | null>(null);
   const u = app.user;
   const v = app.version;
@@ -120,6 +122,16 @@ export default function DiscoverScreen() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Discover" sub={`${list.length} professional${list.length === 1 ? '' : 's'} ${f.maxDist ? `within ${f.maxDist} km of ${origin.label}` : 'near you'}`} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <Pressable
+          onPress={() => setLocOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Change search location"
+          style={({ pressed }) => ({ marginBottom: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, opacity: pressed ? 0.8 : 1 })}
+        >
+          <Ionicons name="location" size={13} color={C.brand700} />
+          <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>Near {origin.label}</Text>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: C.brand700 }}>Change</Text>
+        </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, paddingLeft: 12 }}>
             <Ionicons name="search" size={17} color={C.ink3} />
@@ -399,6 +411,8 @@ export default function DiscoverScreen() {
           </View>
         </View>
       ) : null}
+
+      {locOpen ? <LocationSheet onClose={() => setLocOpen(false)} /> : null}
     </View>
   );
 }

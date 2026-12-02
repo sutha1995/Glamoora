@@ -87,10 +87,11 @@ export async function applicationTests(): Promise<void> {
   app.it('credential evidence is restricted to the applicant and admins', () => {
     const a = repo.getApplication('p4')!;
     repo.setSession('uaina');
-    assert(!!repo.saveCredentialEvidence('p4', { type: 'Licence', issuingAuthority: 'X', referenceNumber: '1', expiresAt: null, storageRef: 'evidence://x' }).err, 'non-owner cannot attach evidence');
+    assert(!!repo.saveCredentialEvidence('p4', { type: 'Licence', issuingAuthority: 'X', referenceNumber: '1', expiresAt: null, files: ['evidence://x'] }).err, 'non-owner cannot attach evidence');
     repo.setSession('usarah'); // p4's owner
-    const ev = repo.saveCredentialEvidence('p4', { type: 'Salon licence', issuingAuthority: 'KKM', referenceNumber: 'SAL-1', expiresAt: null, storageRef: 'evidence://p4/new.pdf' });
+    const ev = repo.saveCredentialEvidence('p4', { type: 'Salon licence', issuingAuthority: 'KKM', referenceNumber: 'SAL-1', expiresAt: null, files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf'] });
     assert(!ev.err, `owner attaches evidence: ${ev.err}`);
+    assert(!repo.saveCredentialEvidence('p4', { type: 'X', issuingAuthority: '', referenceNumber: '', expiresAt: null, files: [] }).err === false, 'at least one scan required');
     repo.setSession(CUSTOMER);
     assertEq(repo.listCredentialEvidence(a.id).length, 0, 'customers see no evidence');
     repo.setSession(ADMIN);

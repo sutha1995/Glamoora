@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
-  Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   TextInputProps, ViewStyle,
 } from 'react-native';
 import { AV_COLORS, C, GLASS, R, SERIF } from '../theme';
@@ -189,7 +189,16 @@ export function StarPicker({ value, onChange }: { value: number; onChange: (n: n
     </View>
   );
 }
-export function Avatar({ name, size = 46 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 46, uri }: { name: string; size?: number; uri?: string }) {
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        accessibilityLabel={name}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.brand50 }}
+      />
+    );
+  }
   const color = AV_COLORS[hashNum(name) % AV_COLORS.length];
   const init = name
     .split(/\s+/)
@@ -202,7 +211,7 @@ export function Avatar({ name, size = 46 }: { name: string; size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.28,
+        borderRadius: size / 2,
         backgroundColor: color,
         alignItems: 'center',
         justifyContent: 'center',

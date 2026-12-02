@@ -49,7 +49,7 @@ export default function BookingsScreen() {
             return (
               <Card key={b.id} style={{ marginBottom: 11 }}>
                 <Row style={{ gap: 10 }}>
-                  {p ? <Avatar name={p.displayName} size={42} /> : null}
+                  {p ? <Avatar name={p.displayName} size={42} uri={p.photo || undefined} /> : null}
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontSize: 14, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{s?.name || 'Service'}</Text>
                     <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>{p?.displayName}</Text>

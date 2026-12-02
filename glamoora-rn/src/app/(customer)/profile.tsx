@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
-import { AreaSheet } from '../../components/areasheet';
+import { LocationSheet } from '../../components/locationsheet';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, LRow, Note, StatBox } from '../../components/ui';
 import { openSupportEmail } from '../../components/support';
@@ -14,18 +14,8 @@ export default function ProfileScreen() {
   const app = useApp();
   const u = app.user;
   const [confirmReset, setConfirmReset] = useState(false);
-  const [areaOpen, setAreaOpen] = useState(false);
-  const [anchor, setAnchor] = useState({ y: 0, h: 0, right: 16 });
-  const locRow = useRef<View>(null);
+  const [locOpen, setLocOpen] = useState(false);
   if (!u) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-
-  const openAreas = () => {
-    locRow.current?.measureInWindow((x, y, w, h) => {
-      const win = typeof window !== 'undefined' ? window.innerWidth : 0;
-      setAnchor({ y, h, right: Math.max(16, win - (x + w)) });
-      setAreaOpen(true);
-    });
-  };
 
   const mine = app.db.bookings.filter((b) => b.customerId === u.id);
   const done = mine.filter((b) => b.status === 'completed');
@@ -55,14 +45,12 @@ export default function ProfileScreen() {
         </View>
 
         <Card flush style={{ marginTop: 14 }}>
-          <View ref={locRow} collapsable={false}>
-            <LRow
-              icon="location-outline"
-              title="Home location"
-              sub={`${u.area} · distances and "near me" are measured from here`}
-              right={<Btn label="Change" variant="o" size="sm" onPress={openAreas} />}
-            />
-          </View>
+          <LRow
+            icon="location-outline"
+            title="Home location"
+            sub={`${u.area} · distances and "near me" are measured from here`}
+            right={<Btn label="Change" variant="o" size="sm" onPress={() => setLocOpen(true)} />}
+          />
           <LRow
             icon="mail-outline"
             title="Customer service"
@@ -103,7 +91,7 @@ export default function ProfileScreen() {
         <Note>Glamoora hackathon MVP · mock payments · demo data only — no real personal data is stored. © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.</Note>
       </ScrollView>
 
-      {areaOpen ? <AreaSheet onClose={() => setAreaOpen(false)} top={anchor.y + anchor.h + 6} right={anchor.right} /> : null}
+      {locOpen ? <LocationSheet onClose={() => setLocOpen(false)} /> : null}
 
       {confirmReset ? (
         <View style={overlay}>

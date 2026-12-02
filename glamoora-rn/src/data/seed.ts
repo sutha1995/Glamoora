@@ -2,7 +2,7 @@ import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
 /** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 13;
 
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
@@ -91,6 +91,7 @@ export function seed(): DB {
       addr: a.name + ' area, Kuala Lumpur',
       lat: a.lat, lng: a.lng, radiusKm, verification, avg, reviewCount, categoryIds,
       phone: '+60 12-000 0000',
+      photo: '',
     });
   };
 
@@ -132,7 +133,7 @@ export function seed(): DB {
     providerId: string, categoryId: string, name: string, desc: string,
     price: number, duration: number, locationType: 'provider' | 'customer' | 'both', id?: string
   ) => {
-    const s = { id: id || uid('s'), providerId, categoryId, name, desc, price, duration, locationType, active: true };
+    const s = { id: id || uid('s'), providerId, categoryId, name, desc, price, duration, locationType, active: true, photo: '' };
     db.services.push(s);
     return s.id;
   };
@@ -199,7 +200,7 @@ export function seed(): DB {
 
   const PF = (providerId: string, serviceName: string, cat: string, variant: number, caption: string) => {
     const s = db.services.find((x) => x.providerId === providerId && x.name === serviceName);
-    db.portfolio.push({ id: uid('pf'), providerId, serviceId: s ? s.id : null, art: cat, grad: 'g' + ((variant % 6) + 1), caption });
+    db.portfolio.push({ id: uid('pf'), providerId, serviceId: s ? s.id : null, art: cat, grad: 'g' + ((variant % 6) + 1), caption, photo: '' });
   };
   PF('p1', 'Russian Volume Lash Set', 'lash', 0, 'Volume set — soft wing');
   PF('p1', 'Classic Lash Set', 'lash', 1, 'Classic set, natural day look');
@@ -323,13 +324,13 @@ export function seed(): DB {
     {
       id: uid('cred'), applicationId: db.applications.find((a) => a.providerId === 'p1')!.id,
       type: 'Lash technician certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2018-4471',
-      expiresAt: dISO(addDays(new Date(), 300)), storageRef: 'evidence://demo/p1/certificate.pdf',
+      expiresAt: dISO(addDays(new Date(), 300)), files: ['evidence://demo/p1/certificate.pdf'],
       reviewStatus: 'approved', reviewedAt: Date.now() - 58 * 864e5, createdAt: Date.now() - 60 * 864e5,
     },
     {
       id: uid('cred'), applicationId: db.applications.find((a) => a.providerId === 'p4')!.id,
       type: 'Salon licence', issuingAuthority: 'Kementerian Kesihatan', referenceNumber: 'SAL-KL-9920',
-      expiresAt: dISO(addDays(new Date(), 540)), storageRef: 'evidence://demo/p4/licence.pdf',
+      expiresAt: dISO(addDays(new Date(), 540)), files: ['evidence://demo/p4/licence.pdf', 'evidence://demo/p4/hygiene-cert.pdf'],
       reviewStatus: 'pending', reviewedAt: null, createdAt: Date.now() - 2 * 864e5,
     }
   );

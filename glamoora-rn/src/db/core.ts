@@ -84,8 +84,8 @@ export const updateProfile = (providerId: string, patch: Parameters<typeof repo.
 export const upsertService = (svc: Parameters<typeof repo.upsertService>[0]) => repo.upsertService(svc);
 export const deleteService = (id: string) => repo.deleteService(id);
 export const setServiceActive = (id: string, active: boolean) => repo.setServiceActive(id, active);
-export const addPortfolioItem = (providerId: string, serviceId: string, art: string, caption: string) =>
-  repo.addPortfolioItem(providerId, serviceId, art, caption);
+export const addPortfolioItem = (providerId: string, serviceId: string, art: string, caption: string, photo?: string) =>
+  repo.addPortfolioItem(providerId, serviceId, art, caption, photo);
 export const removePortfolioItem = (id: string) => repo.removePortfolioItem(id);
 
 /* ---------------- availability management ---------------- */
@@ -113,6 +113,27 @@ export const saveIdentityDoc = (
 export const removeIdentityDoc = (providerId: string) => repo.removeIdentityDoc(providerId);
 export const identityDoc = (providerId: string) => repo.identityDoc(providerId);
 export const setCategoryActive = (id: string, active: boolean) => repo.setCategoryActive(id, active);
+
+/* ---------------- specialist applications & certifications (PRD-04, ARD-PRO-02) ---------------- */
+export const saveApplicationDraft = (providerId: string) => repo.saveApplicationDraft(providerId);
+export const submitApplication = (applicationId: string) => repo.submitApplication(applicationId);
+export const reviewApplication = (input: Parameters<typeof repo.reviewApplication>[0]) => repo.reviewApplication(input);
+export const getApplication = (providerId: string) => repo.getApplication(providerId);
+export const saveCredentialEvidence = (
+  providerId: string,
+  input: Parameters<typeof repo.saveCredentialEvidence>[1]
+) => repo.saveCredentialEvidence(providerId, input);
+export const listCredentialEvidence = (applicationId: string) => repo.listCredentialEvidence(applicationId);
+
+/* ---------------- customer addresses (TDD §5) ---------------- */
+export const saveCustomerAddress = (customerId: string, input: Parameters<typeof repo.saveCustomerAddress>[1]) =>
+  repo.saveCustomerAddress(customerId, input);
+export const listCustomerAddresses = (customerId: string) => repo.listCustomerAddresses(customerId);
+
+/* ---------------- provider travel / coverage (TDD §5) ---------------- */
+export const saveTravelProfile = (providerId: string, input: Parameters<typeof repo.saveTravelProfile>[1]) =>
+  repo.saveTravelProfile(providerId, input);
+export const getTravelProfile = (providerId: string) => repo.getTravelProfile(providerId);
 
 /* ---------------- analytics ---------------- */
 export const track = (input: Parameters<typeof repo.track>[0]) => repo.track(input);

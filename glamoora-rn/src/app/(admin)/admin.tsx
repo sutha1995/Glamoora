@@ -73,7 +73,7 @@ export default function AdminScreen() {
             <Card flush>
               {top.map((p) => (
                 <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                  <Avatar name={p.displayName} size={38} />
+                  <Avatar name={p.displayName} size={38} uri={p.photo || undefined} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{p.displayName}</Text>
                     <Text style={{ fontSize: 11, color: C.ink3 }} numberOfLines={1}>

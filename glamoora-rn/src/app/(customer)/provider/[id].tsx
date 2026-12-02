@@ -65,7 +65,7 @@ export default function ProviderScreen() {
 
         <View style={{ alignItems: 'center', marginTop: -42 }}>
           <View style={{ padding: 3, borderRadius: 999, backgroundColor: C.bg }}>
-            <Avatar name={p.displayName} size={84} />
+            <Avatar name={p.displayName} size={84} uri={p.photo || undefined} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Text style={{ fontFamily: SERIF, fontSize: 23, color: C.ink, letterSpacing: -0.4 }}>{p.displayName}</Text>

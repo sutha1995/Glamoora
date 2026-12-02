@@ -5,7 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { repo } from '../db';
 import type { ReportAction } from '../db/repository';
 import type { Report } from '../types';
@@ -13,7 +13,7 @@ import { useApp } from '../store';
 import { C, R, SERIF } from '../theme';
 import { fmtDate, timeAgo } from '../utils';
 import { Avatar, Btn, Card, Chip, Empty, Note, Pill, Row, SectionTitle, Stars } from './ui';
-import { IdDocEvidence } from './iddoc';
+import { DocTile, IdDocEvidence } from './iddoc';
 
 const TARGET_ICON: Record<Report['targetType'], keyof typeof Ionicons.glyphMap> = {
   provider: 'person',
@@ -172,9 +172,36 @@ export function ReportsPanel() {
 /** Compact verification queue shown at the top of the providers tab. */
 export function VerificationQueue() {
   const app = useApp();
+  const [reason, setReason] = useState('');
+  const [preview, setPreview] = useState<{ uri: string; title: string } | null>(null);
   const pending = app.db.profiles.filter((p) => p.verification === 'pending');
   if (!pending.length) return null;
+
+  const review = (
+    applicationId: string,
+    decision: 'under_review' | 'approved' | 'changes_requested' | 'rejected',
+    name: string
+  ) => {
+    const res = repo.reviewApplication({ applicationId, decision, reason });
+    if (res.err) {
+      app.showToast(res.err);
+      return;
+    }
+    setReason('');
+    app.bump();
+    app.showToast(
+      decision === 'approved'
+        ? name + ' approved — verified badge granted ✓'
+        : decision === 'under_review'
+        ? 'Application moved to under review'
+        : decision === 'changes_requested'
+        ? 'Changes requested'
+        : 'Application rejected'
+    );
+  };
+
   return (
+    <>
     <Card style={{ marginBottom: 12, borderColor: C.goldBg, backgroundColor: C.goldBg }}>
       <Row style={{ gap: 8, marginBottom: 4 }}>
         <Ionicons name="shield-checkmark" size={16} color={C.gold} />
@@ -184,10 +211,13 @@ export function VerificationQueue() {
       </Row>
       {pending.map((p) => {
         const doc = repo.identityDoc(p.id);
+        const appData = repo.getApplication(p.id);
+        const creds = appData ? repo.listCredentialEvidence(appData.id) : [];
+        const canDecide = !!appData && (appData.status === 'submitted' || appData.status === 'under_review');
         return (
           <View key={p.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(185,138,62,0.2)' }}>
             <Row style={{ gap: 10 }}>
-              <Avatar name={p.displayName} size={34} />
+              <Avatar name={p.displayName} size={34} uri={p.photo || undefined} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{p.displayName}</Text>
                 <Row style={{ gap: 5 }}>
@@ -197,10 +227,11 @@ export function VerificationQueue() {
                   </Text>
                 </Row>
               </View>
-              <Chip mono onPress={() => { repo.setVerification(p.id, 'verified'); app.bump(); app.showToast(p.displayName + ' verified ✓'); }}>
-                Verify
-              </Chip>
+              {appData ? (
+                <Pill status={APP_STATUS_PILL[appData.status].pill} label={APP_STATUS_PILL[appData.status].label} />
+              ) : null}
             </Row>
+
             <View style={{ marginTop: 8, backgroundColor: C.white, borderRadius: R.sm, padding: 9 }}>
               <Row style={{ gap: 5, marginBottom: 7 }}>
                 <Ionicons name="document-text" size={11} color={C.ink3} />
@@ -216,9 +247,122 @@ export function VerificationQueue() {
                 <Text style={{ fontSize: 11.5, color: C.ink3 }}>No identity document was submitted.</Text>
               )}
             </View>
+
+            <View style={{ marginTop: 8, backgroundColor: C.white, borderRadius: R.sm, padding: 9 }}>
+              <Row style={{ gap: 5, marginBottom: creds.length ? 3 : 7 }}>
+                <Ionicons name="ribbon-outline" size={11} color={C.ink3} />
+                <Text style={{ fontSize: 10, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  Certifications · {creds.length} attached
+                </Text>
+              </Row>
+              {creds.length ? (
+                creds.map((c, i) => (
+                  <View
+                    key={c.id}
+                    style={{
+                      paddingVertical: 7,
+                      borderTopWidth: i > 0 ? 1 : 0, borderTopColor: C.line,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 12.5, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{c.type}</Text>
+                        <Text style={{ fontSize: 11, color: C.ink3 }} numberOfLines={1}>
+                          {[c.issuingAuthority, c.referenceNumber, c.expiresAt ? 'exp ' + c.expiresAt : null].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                      <Pill status={CRED_STATUS_PILL[c.reviewStatus].pill} label={CRED_STATUS_PILL[c.reviewStatus].label} />
+                    </View>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                      {c.files.map((uri, j) => (
+                        <Pressable
+                          key={j}
+                          onPress={() => setPreview({ uri, title: (c.type || 'Document') + (c.files.length > 1 ? ' · scan ' + (j + 1) : '') })}
+                          accessibilityLabel={'Preview ' + (c.type || 'document') + (c.files.length > 1 ? ', scan ' + (j + 1) : '')}
+                        >
+                          <DocTile label={(c.type || 'Document') + (c.files.length > 1 ? ' · ' + (j + 1) : '')} uri={uri} size={48} />
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <Text style={{ fontSize: 11.5, color: C.ink3 }}>No certifications attached yet.</Text>
+              )}
+            </View>
+
+            {canDecide && appData ? (
+              <View style={{ marginTop: 8 }}>
+                <TextInput
+                  value={reason}
+                  onChangeText={setReason}
+                  placeholder="Review note — required for changes requested / rejection"
+                  placeholderTextColor={C.ink3}
+                  style={{
+                    borderWidth: 1, borderColor: C.line2, borderRadius: R.sm, backgroundColor: C.white,
+                    padding: 9, paddingHorizontal: 11, fontSize: 12.5, color: C.ink, marginBottom: 7,
+                  }}
+                />
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  {appData.status === 'submitted' ? (
+                    <Btn label="Start review" variant="o" size="xs" onPress={() => review(appData.id, 'under_review', p.displayName)} />
+                  ) : null}
+                  <Btn label="Approve" variant="p" size="xs" onPress={() => review(appData.id, 'approved', p.displayName)} />
+                  <Btn label="Request changes" variant="w" size="xs" onPress={() => review(appData.id, 'changes_requested', p.displayName)} />
+                  <Btn label="Reject" variant="d" size="xs" onPress={() => review(appData.id, 'rejected', p.displayName)} />
+                </View>
+              </View>
+            ) : !appData ? (
+              <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ flex: 1, fontSize: 11.5, color: C.ink3 }}>No specialist application on file.</Text>
+                <Chip mono onPress={() => { repo.setVerification(p.id, 'verified'); app.bump(); app.showToast(p.displayName + ' verified ✓'); }}>
+                  Verify anyway
+                </Chip>
+              </View>
+            ) : null}
           </View>
         );
       })}
+      <Note>
+        Approving an application grants the verified badge. Requesting changes or rejecting keeps the
+        studio unverified until it resubmits — the badge is never granted automatically.
+      </Note>
     </Card>
+    {preview ? (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 150, backgroundColor: 'rgba(20,16,13,0.8)', justifyContent: 'center', padding: 22 }}>
+        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setPreview(null)} />
+        <View style={{ alignItems: 'center' }}>
+          {preview.uri.startsWith('data:') || preview.uri.startsWith('http') ? (
+            <Image source={{ uri: preview.uri }} resizeMode="contain" style={{ width: '100%', maxWidth: 340, height: 340, borderRadius: R.lg }} />
+          ) : (
+            <DocTile label={preview.title} uri={preview.uri} size={240} />
+          )}
+          <Text style={{ color: C.white, fontSize: 14, fontWeight: '700', marginTop: 12, textAlign: 'center' }}>{preview.title}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11.5, marginTop: 3, textAlign: 'center' }}>
+            Certification evidence · visible only to admins and the studio owner
+          </Text>
+          <Pressable onPress={() => setPreview(null)} style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10, marginTop: 16 }}>
+            <Text style={{ color: C.white, fontSize: 12.5, fontWeight: '600' }}>Close</Text>
+          </Pressable>
+        </View>
+      </View>
+    ) : null}
+    </>
   );
 }
+
+/** Application status -> existing Pill styling keys. */
+const APP_STATUS_PILL: Record<string, { pill: string; label: string }> = {
+  draft: { pill: 'cancelled', label: 'Draft' },
+  submitted: { pill: 'pending', label: 'Submitted' },
+  under_review: { pill: 'pending', label: 'Under review' },
+  approved: { pill: 'confirmed', label: 'Approved' },
+  changes_requested: { pill: 'pending', label: 'Changes requested' },
+  rejected: { pill: 'rejected', label: 'Not approved' },
+};
+/** Credential check status -> existing Pill styling keys. */
+const CRED_STATUS_PILL: Record<string, { pill: string; label: string }> = {
+  pending: { pill: 'pending', label: 'Awaiting check' },
+  approved: { pill: 'confirmed', label: 'Checked ✓' },
+  rejected: { pill: 'rejected', label: 'Rejected' },
+};

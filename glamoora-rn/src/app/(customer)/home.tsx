@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, Image } from 'react-native';
 import { ProviderCard } from '../../components/cards';
 import { TopBar } from '../../components/topbar';
-import { AreaSheet } from '../../components/areasheet';
+import { LocationSheet } from '../../components/locationsheet';
 import { HScroll, SectionTitle } from '../../components/ui';
 import { lastViewed, topCategories } from '../../ai/recommend';
 import { useApp } from '../../store';
@@ -25,6 +25,7 @@ const CAT_IMG: Record<string, number> = {
 export default function HomeScreen() {
   const app = useApp();
   const [q, setQ] = useState('');
+  const [locOpen, setLocOpen] = useState(false);
   const u = app.user;
   const appVersion = app.version;
 
@@ -62,7 +63,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <TopBar brand right={<LocationPill />} />
+      <TopBar brand right={<LocationPill onPress={() => setLocOpen(true)} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
         {/* Editorial greeting */}
         <Text style={{ fontSize: 11, fontWeight: '700', letterSpacing: 1.6, textTransform: 'uppercase', color: C.ink3 }}>
@@ -125,7 +126,7 @@ export default function HomeScreen() {
 
         <View style={{ marginTop: 28 }}>
           <SectionTitle title="Services on wheels" action="See all" onAction={() => router.push('/discover')} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 16 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {app.db.categories
               .filter((c) => c.active)
               .slice()
@@ -140,9 +141,9 @@ export default function HomeScreen() {
                   <Pressable
                     key={c.id}
                     onPress={() => { app.track('category_view', { cat: c.id, name: c.name }); router.push({ pathname: '/discover', params: { cat: c.id } }); }}
-                    style={{ width: 82, alignItems: 'center' }}
+                    style={{ width: '23.2%', alignItems: 'center' }}
                   >
-                    <View style={{ width: 62, height: 62, borderRadius: 18, overflow: 'hidden', backgroundColor: C.brand50, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: '100%', aspectRatio: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: C.brand50, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
                       {CAT_IMG[c.id] ? (
                         <Image source={CAT_IMG[c.id]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                       ) : (
@@ -154,36 +155,24 @@ export default function HomeScreen() {
                   </Pressable>
                 );
               })}
-          </ScrollView>
+          </View>
         </View>
       </ScrollView>
+
+      {locOpen ? <LocationSheet onClose={() => setLocOpen(false)} /> : null}
     </View>
   );
 }
 
-function LocationPill() {
-  const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState({ y: 0, h: 0 });
-  const pill = useRef<View>(null);
-  const openSheet = () => {
-    pill.current?.measureInWindow((_x, y, _w, h) => {
-      setAnchor({ y, h });
-      setOpen(true);
-    });
-  };
+function LocationPill({ onPress }: { onPress: () => void }) {
   return (
-    <View>
-      <View ref={pill} collapsable={false}>
-        <Pressable
-          onPress={openSheet}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, opacity: pressed ? 0.8 : 1 })}
-        >
-          <Ionicons name="location" size={14} color={C.brand700} />
-          <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{useAppName()}</Text>
-        </Pressable>
-      </View>
-      {open ? <AreaSheet onClose={() => setOpen(false)} top={anchor.y + anchor.h + 6} /> : null}
-    </View>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, opacity: pressed ? 0.8 : 1 })}
+    >
+      <Ionicons name="location" size={14} color={C.brand700} />
+      <Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{useAppName()}</Text>
+    </Pressable>
   );
 }
 function useAppName() {

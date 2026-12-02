@@ -132,6 +132,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           reviewCount: 0,
           categoryIds: args.cats?.length ? args.cats : ['c1'],
           phone: args.phone,
+          photo: '',
         });
       }
       repo.setSession(id);

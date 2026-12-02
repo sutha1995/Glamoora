@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { LocBadge } from '../../components/cards';
+import { DocTile } from '../../components/iddoc';
+import { pickCompressedImage } from '../../components/upload';
 import { TopBar } from '../../components/topbar';
 import { Btn, Card, Empty, Pill } from '../../components/ui';
 import { catOf, deleteService, setServiceActive, upsertService } from '../../db/core';
@@ -35,6 +37,13 @@ export default function ServicesScreen() {
             {svcs.length ? (
               svcs.map((s) => (
                 <View key={s.id} style={{ borderBottomWidth: 1, borderBottomColor: C.line, padding: 13, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                  <View style={{ width: 48, height: 48, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.brand50, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {s.photo ? (
+                      <Image source={{ uri: s.photo }} style={{ width: '100%', height: '100%' }} />
+                    ) : (
+                      <Ionicons name="pricetag-outline" size={20} color={C.brand700} />
+                    )}
+                  </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Text style={{ fontSize: 14, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{s.name}</Text>
@@ -93,7 +102,20 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
   const [dur, setDur] = useState(existing?.duration || 60);
   const [loc, setLoc] = useState<Service['locationType']>(existing?.locationType || 'provider');
   const [desc, setDesc] = useState(existing?.desc || '');
+  const [photo, setPhoto] = useState(existing?.photo || '');
   const [err, setErr] = useState<string | null>(null);
+
+  const pickPhoto = async () => {
+    const r = await pickCompressedImage();
+    if (!r.ok) {
+      if (r.reason !== 'cancelled') {
+        setErr(r.reason === 'denied' ? 'Allow photo access to upload a service photo' : 'Could not open your photo library');
+      }
+      return;
+    }
+    setErr(null);
+    setPhoto(r.uri);
+  };
 
   const save = () => {
     const pr = parseFloat(price);
@@ -101,7 +123,11 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
       setErr('Give the service a name and a price.');
       return;
     }
-    upsertService({ id: existing?.id, providerId: p.id, name: name.trim(), categoryId: cat, price: pr, duration: dur, locationType: loc, desc: desc.trim() });
+    if (!photo) {
+      setErr('Upload a photo of this service.');
+      return;
+    }
+    upsertService({ id: existing?.id, providerId: p.id, name: name.trim(), categoryId: cat, price: pr, duration: dur, locationType: loc, desc: desc.trim(), photo });
     app.bump();
     app.showToast(existing ? 'Service updated' : 'Service added — customers can now book it');
     onDone();
@@ -135,37 +161,61 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
       />
       <FieldL>Description</FieldL>
       <TextInput style={[inp, { minHeight: 64, textAlignVertical: 'top' }]} value={desc} onChangeText={setDesc} placeholder="What is included, results, aftercare…" placeholderTextColor={C.ink3} multiline />
+      <FieldL required>Service photo</FieldL>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {photo ? (
+          <View style={{ position: 'relative' }}>
+            <DocTile label="Selected" uri={photo} size={88} />
+            <Pressable
+              onPress={() => setPhoto('')}
+              accessibilityLabel="Remove service photo"
+              style={{ position: 'absolute', top: -7, right: -7, width: 22, height: 22, borderRadius: 11, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="close" size={12} color={C.red} />
+            </Pressable>
+          </View>
+        ) : (
+          <DocTile label="No photo yet" uri={null} size={88} />
+        )}
+        <View style={{ flex: 1 }}>
+          <Btn label="Upload photo" variant="o" size="sm" icon="cloud-upload-outline" onPress={() => void pickPhoto()} />
+          <Text style={{ fontSize: 11, color: C.ink3, marginTop: 6, lineHeight: 15 }}>
+            A clear photo of your work — shown on your services and cards.
+          </Text>
+        </View>
+      </View>
       {err ? (
-        <View style={{ backgroundColor: C.redBg, borderRadius: 10, padding: 10, marginBottom: 10 }}>
+        <View style={{ backgroundColor: C.redBg, borderRadius: R.md, padding: 10, marginTop: 12 }}>
           <Text style={{ color: C.red, fontSize: 13 }}>{err}</Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
         <Btn label={existing ? 'Save changes' : 'Add service'} variant="p" size="sm" block onPress={save} />
         <Btn label="Cancel" variant="o" size="sm" onPress={onDone} />
       </View>
     </Card>
   );
 }
-function FieldL({ children }: { children: React.ReactNode }) {
-  return <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 10 }}>{children}</Text>;
+function FieldL({ children, required }: { children: React.ReactNode; required?: boolean }) {
+  return <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.ink2, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6, marginTop: 10 }}>{children}{required ? <Text style={{ color: C.red }}> *</Text> : null}</Text>;
 }
 const inp = { borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13, fontSize: 14, color: C.ink } as const;
 function PickRow({ value, options, onChange }: { value: string; options: { v: string; label: string }[]; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.v === value)?.label || value;
   return (
-    <View style={{ position: 'relative' }}>
-      <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13 }}>
+    <View style={{ position: 'relative', zIndex: open ? 60 : 1 }}>
+      <Pressable onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: open ? C.brand : C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13 }}>
         <Text style={{ fontSize: 14, color: C.ink }}>{cur}</Text>
-        <Ionicons name="chevron-down" size={15} color={C.ink3} />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color={C.ink3} />
       </Pressable>
       {open ? (
-        <View style={{ position: 'absolute', top: 46, left: 0, right: 0, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line, zIndex: 30, maxHeight: 200, boxShadow: '0 10px 24px -12px rgba(28,24,21,0.28)' }}>
+        <View style={{ position: 'absolute', top: 46, left: 0, right: 0, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line2, zIndex: 60, elevation: 60, maxHeight: 200, boxShadow: '0 14px 30px -12px rgba(28,24,21,0.38)' }}>
           <ScrollView>
             {options.map((o) => (
-              <Pressable key={o.v} onPress={() => { onChange(o.v); setOpen(false); }} style={{ paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                <Text style={{ fontSize: 13.5, color: o.v === value ? C.brand700 : C.ink, fontWeight: o.v === value ? '700' : '400' }}>{o.label}</Text>
+              <Pressable key={o.v} onPress={() => { onChange(o.v); setOpen(false); }} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                <Text style={{ flex: 1, fontSize: 13.5, color: o.v === value ? C.brand700 : C.ink, fontWeight: o.v === value ? '700' : '400' }}>{o.label}</Text>
+                {o.v === value ? <Ionicons name="checkmark" size={14} color={C.brand700} /> : null}
               </Pressable>
             ))}
           </ScrollView>

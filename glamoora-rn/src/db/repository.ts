@@ -94,7 +94,8 @@ export interface NewCredentialInput {
   issuingAuthority: string;
   referenceNumber: string;
   expiresAt: string | null;
-  storageRef: string;
+  /** One or more scans/photos of the same certificate. */
+  files: string[];
 }
 
 export interface NewTravelInput {
@@ -182,11 +183,11 @@ export interface Repository {
 
   /* ---------------- provider catalogue (PRD Phase 4) ---------------- */
   /** Owner-only edit of the studio's own profile (PRD-05). */
-  updateProfile(providerId: string, patch: Partial<Pick<ProviderProfile, 'displayName' | 'bio' | 'phone' | 'categoryIds'>>): void;
+  updateProfile(providerId: string, patch: Partial<Pick<ProviderProfile, 'displayName' | 'bio' | 'phone' | 'categoryIds' | 'photo' | 'addr' | 'lat' | 'lng' | 'radiusKm'>>): void;
   upsertService(svc: Partial<Service> & { providerId: string }): void;
   deleteService(id: string): void;
   setServiceActive(id: string, active: boolean): void;
-  addPortfolioItem(providerId: string, serviceId: string, art: string, caption: string): PortfolioItem;
+  addPortfolioItem(providerId: string, serviceId: string, art: string, caption: string, photo?: string): PortfolioItem;
   removePortfolioItem(id: string): void;
 
   /* ---------------- provider availability management ---------------- */

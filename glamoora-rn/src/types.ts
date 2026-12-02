@@ -36,6 +36,8 @@ export interface ProviderProfile {
   reviewCount: number;
   categoryIds: string[];
   phone: string;
+  /** Profile photo (data URI). Empty string = render initials instead. */
+  photo: string;
 }
 
 export interface Category {
@@ -56,6 +58,8 @@ export interface Service {
   duration: number;
   locationType: LocationType;
   active: boolean;
+  /** Service photo (data URI). Every bookable service carries one. */
+  photo: string;
 }
 
 export interface PortfolioItem {
@@ -65,6 +69,8 @@ export interface PortfolioItem {
   art: string;
   grad: string;
   caption: string;
+  /** Uploaded work photo (data URI). Empty = render the branded illustration. */
+  photo: string;
 }
 
 /**
@@ -191,7 +197,8 @@ export interface CredentialEvidence {
   issuingAuthority: string;
   referenceNumber: string;
   expiresAt: string | null;
-  storageRef: string;
+  /** One or more scans/photos of the same certificate (data URIs or tokens). */
+  files: string[];
   reviewStatus: CredentialReviewStatus;
   reviewedAt: number | null;
   createdAt: number;

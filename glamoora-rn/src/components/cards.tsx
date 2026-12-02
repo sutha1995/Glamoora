@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { activeServicesOf, catOf, isFav, me, minPrice, profileOf, serviceOf, toggleFavourite } from '../db/core';
 import { C, GRADS, R, SERIF } from '../theme';
 import { fmtRM, haversine } from '../utils';
@@ -53,7 +53,7 @@ export function ProviderCard({ pid }: { pid: string }) {
       onPress={() => router.push({ pathname: '/provider/[id]', params: { id: pid } })}
     >
       <Row style={{ gap: 11 }}>
-        <Avatar name={p.displayName} size={48} />
+        <Avatar name={p.displayName} size={48} uri={p.photo || undefined} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ fontFamily: SERIF, fontSize: 16, color: C.ink, letterSpacing: -0.2 }} numberOfLines={1}>{p.displayName}</Text>
@@ -100,6 +100,13 @@ export function ServiceRow({ providerId, serviceId, bookable = true }: { provide
   if (!s) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
+      <View style={{ width: 52, height: 52, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.brand50, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        {s.photo ? (
+          <Image source={{ uri: s.photo }} style={{ width: '100%', height: '100%' }} />
+        ) : (
+          <Ionicons name="pricetag-outline" size={22} color={C.brand700} />
+        )}
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: SERIF, fontSize: 16, color: C.ink, letterSpacing: -0.2 }}>{s.name}</Text>
         <Text style={{ fontSize: 12, color: C.ink3, marginTop: 3, lineHeight: 17 }} numberOfLines={2}>{s.desc}</Text>
@@ -132,7 +139,24 @@ const ART_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   hair: 'cut-outline',
   spark: 'sparkles-outline',
 };
-export function PortfolioTile({ item, onPress }: { item: { grad: string; art: string; caption: string }; onPress?: () => void }) {
+export function PortfolioTile({ item, onPress }: { item: { grad: string; art: string; caption: string; photo?: string }; onPress?: () => void }) {
+  const captionBar = item.caption ? (
+    <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, backgroundColor: 'rgba(28,24,21,0.5)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
+      <Text style={{ color: C.white, fontSize: 10.5, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>
+        {item.caption}
+      </Text>
+    </View>
+  ) : null;
+  if (item.photo) {
+    return (
+      <Pressable onPress={onPress}>
+        <View style={{ width: '100%', aspectRatio: 4 / 4.6, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.brand50 }}>
+          <Image source={{ uri: item.photo }} style={{ width: '100%', height: '100%' }} />
+          {captionBar}
+        </View>
+      </Pressable>
+    );
+  }
   const [c1, c2] = GRADS[item.grad] || GRADS.g1;
   return (
     <Pressable onPress={onPress}>
@@ -143,19 +167,13 @@ export function PortfolioTile({ item, onPress }: { item: { grad: string; art: st
         style={{ width: '100%', aspectRatio: 4 / 4.6, borderRadius: R.lg, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' }}
       >
         <Ionicons name={ART_ICON[item.art] || 'sparkles-outline'} size={50} color="rgba(255,255,255,0.9)" />
-        {item.caption ? (
-          <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, backgroundColor: 'rgba(28,24,21,0.5)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-            <Text style={{ color: C.white, fontSize: 10.5, fontWeight: '600', textAlign: 'center' }} numberOfLines={1}>
-              {item.caption}
-            </Text>
-          </View>
-        ) : null}
+        {captionBar}
       </LinearGradient>
     </Pressable>
   );
 }
 
-export function PGrid({ items, onItem }: { items: { grad: string; art: string; caption: string }[]; onItem?: (i: number) => void }) {
+export function PGrid({ items, onItem }: { items: { grad: string; art: string; caption: string; photo?: string }[]; onItem?: (i: number) => void }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 0 }}>
       {items.map((it, i) => (

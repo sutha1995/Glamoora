@@ -64,7 +64,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 9;
+export const DB_VERSION = 13;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -446,12 +446,17 @@ export const localRepository: Repository = {
     if (patch.bio !== undefined) p.bio = patch.bio;
     if (patch.phone !== undefined) p.phone = patch.phone;
     if (patch.categoryIds?.length) p.categoryIds = patch.categoryIds;
+    if (patch.photo !== undefined) p.photo = patch.photo.slice(0, MAX_DOC_CHARS);
+    if (patch.addr !== undefined && patch.addr.trim()) p.addr = patch.addr.trim().slice(0, 160);
+    if (patch.lat !== undefined) p.lat = patch.lat;
+    if (patch.lng !== undefined) p.lng = patch.lng;
+    if (patch.radiusKm !== undefined && patch.radiusKm > 0) p.radiusKm = patch.radiusKm;
     persist();
   },
   upsertService(svc) {
     if (svc.id) {
       const s = db.services.find((x) => x.id === svc.id);
-      if (s) Object.assign(s, svc);
+      if (s) Object.assign(s, { ...svc, ...(svc.photo !== undefined ? { photo: svc.photo.slice(0, MAX_DOC_CHARS) } : {}) });
       persist();
       return;
     }
@@ -465,6 +470,7 @@ export const localRepository: Repository = {
       duration: svc.duration || 60,
       locationType: svc.locationType || 'provider',
       active: svc.active ?? true,
+      photo: (svc.photo || '').slice(0, MAX_DOC_CHARS),
     };
     db.services.push(created);
     record('service_created', db.profiles.find((p) => p.id === created.providerId)?.userId || 'system', {
@@ -486,7 +492,7 @@ export const localRepository: Repository = {
     if (s) s.active = active;
     persist();
   },
-  addPortfolioItem(providerId, serviceId, art, caption): PortfolioItem {
+  addPortfolioItem(providerId, serviceId, art, caption, photo = ''): PortfolioItem {
     const item: PortfolioItem = {
       id: uid('pf'),
       providerId,
@@ -494,6 +500,7 @@ export const localRepository: Repository = {
       art,
       grad: 'g' + (Math.floor(Math.random() * 6) + 1),
       caption,
+      photo: photo.slice(0, MAX_DOC_CHARS),
     };
     db.portfolio.push(item);
     record('portfolio_uploaded', db.profiles.find((p) => p.id === providerId)?.userId || 'system', { providerId });
@@ -788,7 +795,9 @@ export const localRepository: Repository = {
     if (!a) return { err: 'Start your application first.' };
     if (a.status === 'approved') return { err: 'This application was already approved.' };
     if (!input.type.trim()) return { err: 'Choose the document type.' };
-    if (!input.storageRef.trim()) return { err: 'Upload the document first.' };
+    const files = (Array.isArray(input.files) ? input.files : []).map((f) => f.trim()).filter(Boolean);
+    if (!files.length) return { err: 'Upload at least one document scan.' };
+    if (files.length > 4) return { err: 'Attach up to 4 scans per certification.' };
 
     const ev: CredentialEvidence = {
       id: uid('cred'),
@@ -797,7 +806,7 @@ export const localRepository: Repository = {
       issuingAuthority: input.issuingAuthority.trim(),
       referenceNumber: input.referenceNumber.trim(),
       expiresAt: input.expiresAt,
-      storageRef: input.storageRef.trim(),
+      files,
       reviewStatus: 'pending',
       reviewedAt: null,
       createdAt: Date.now(),

@@ -30,7 +30,7 @@ export default function ReviewScreen() {
       <TopBar back title="Leave a review" sub={p?.displayName} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <Card style={{ alignItems: 'center' }}>
-          <Avatar name={p?.displayName || '?'} size={64} />
+          <Avatar name={p?.displayName || '?'} size={64} uri={p?.photo || undefined} />
           <Text style={{ fontFamily: SERIF, fontSize: 20, color: C.ink, fontWeight: '600', marginTop: 10 }}>{p?.displayName}</Text>
           <Text style={{ color: C.ink3, fontSize: 12, marginTop: 2 }}>{s?.name} · {fmtDate(b.date)}</Text>
           <StarPicker value={stars} onChange={setStars} />

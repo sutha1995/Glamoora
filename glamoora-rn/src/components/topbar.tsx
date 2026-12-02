@@ -97,7 +97,7 @@ export function TopBar({
         <IconButton icon="chevron-back" a11y="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
       ) : brand ? (
         <Pressable onPress={() => router.replace('/')}>
-          <Image source={require('../../assets/images/logo-word.png')} resizeMode="contain" style={{ height: 30, width: 81 }} />
+          <Image source={require('../../assets/images/logo-word-tail.png')} resizeMode="contain" style={{ height: 30, width: 81 }} />
         </Pressable>
       ) : null}
       {title ? (
