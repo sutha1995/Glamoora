@@ -139,7 +139,7 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
       <TextInput style={inp} value={name} onChangeText={setName} placeholder="e.g. Classic Lash Set" placeholderTextColor={C.ink3} />
       <FieldL>Category</FieldL>
       <PickRow value={cat} options={catOpts.map((id) => ({ v: id, label: catOf(id)?.name || id }))} onChange={setCat} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 10, zIndex: 5 }}>
         <View style={{ flex: 1 }}>
           <FieldL>Price (RM)</FieldL>
           <TextInput style={inp} value={price} onChangeText={setPrice} placeholder="0" placeholderTextColor={C.ink3} keyboardType="numeric" />
