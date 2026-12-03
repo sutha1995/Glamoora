@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { gmapsDirections, wazeDirections } from '../../components/mapshare';
 import { TopBar } from '../../components/topbar';
 import { Btn, Pill } from '../../components/ui';
 import { removeBlocked, serviceOf, userById } from '../../db/core';
+import { repo } from '../../db';
 import { useApp } from '../../store';
 import { C, R } from '../../theme';
 import { addDays, dISO, todayISO } from '../../utils';
@@ -79,13 +81,24 @@ export default function CalendarScreen() {
               {bs.map((b) => {
                 const s = serviceOf(b.serviceId);
                 const cu = userById(b.customerId);
+                const visit = b.locType === 'customer' ? repo.homeVisit(b.id) : undefined;
                 return (
-                  <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                    <Text style={{ fontWeight: '700', color: C.ink, width: 44, fontSize: 12 }}>{b.start}</Text>
-                    <Text style={{ flex: 1, color: C.ink2, fontSize: 12.5 }} numberOfLines={1}>
-                      {s?.name} — {cu?.name}
-                    </Text>
-                    <Pill status={b.status} />
+                  <View key={b.id} style={{ borderBottomWidth: 1, borderBottomColor: C.line }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 9 }}>
+                      <Text style={{ fontWeight: '700', color: C.ink, width: 44, fontSize: 12 }}>{b.start}</Text>
+                      <Text style={{ flex: 1, color: C.ink2, fontSize: 12.5 }} numberOfLines={1}>
+                        {s?.name} — {cu?.name}
+                      </Text>
+                      <Pill status={b.status} />
+                    </View>
+                    {visit && b.status !== 'cancelled' && b.status !== 'rejected' ? (
+                      <SharedAddressRow
+                        label={visit.addressSnapshot.label}
+                        line={visit.addressSnapshot.addressLine}
+                        lat={visit.addressSnapshot.lat}
+                        lng={visit.addressSnapshot.lng}
+                      />
+                    ) : null}
                   </View>
                 );
               })}
@@ -112,6 +125,41 @@ function Legend({ c, t }: { c: string; t: string }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: c, borderWidth: 1, borderColor: C.line2 }} />
       <Text style={{ fontSize: 11, color: C.ink3 }}>{t}</Text>
+    </View>
+  );
+}
+
+/**
+ * The customer's address travels only to confirmed participants. Inside the
+ * app it shows in full; the Google Maps / Waze handoff passes approximated
+ * street-level coordinates so the exact doorstep stays private.
+ */
+function SharedAddressRow({ label, line, lat, lng }: { label: string; line: string; lat: number; lng: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 9, paddingTop: 2, backgroundColor: C.brand50 }}>
+      <Ionicons name="home-outline" size={13} color={C.brand700} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 11, color: C.ink, fontWeight: '600' }} numberOfLines={1}>
+          Shared address · {label}
+        </Text>
+        <Text style={{ fontSize: 11, color: C.ink2 }} numberOfLines={1}>{line}</Text>
+      </View>
+      <Pressable
+        accessibilityLabel="Open the shared address in Google Maps"
+        onPress={() => void Linking.openURL(gmapsDirections(lat, lng))}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}
+      >
+        <Ionicons name="map-outline" size={12} color={C.ink2} />
+        <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>Maps</Text>
+      </Pressable>
+      <Pressable
+        accessibilityLabel="Open the shared address in Waze"
+        onPress={() => void Linking.openURL(wazeDirections(lat, lng))}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}
+      >
+        <Ionicons name="navigate-outline" size={12} color={C.ink2} />
+        <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>Waze</Text>
+      </Pressable>
     </View>
   );
 }

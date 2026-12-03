@@ -1,20 +1,21 @@
-/**
- * Travel-aware at-home booking (TDD §5, ARD-TRAVEL/BOOK, PRD-09).
- * The hold range — execution window padded by the travel buffer — is the
+﻿/**
+ * Travel-aware at-home booking (TDD Â§5, ARD-TRAVEL/BOOK, PRD-09).
+ * The hold range â€” execution window padded by the travel buffer â€” is the
  * conflict-prevention source of truth.
  */
 import { localRepository as repo } from '../db/local';
 import { EMPTY_FILTERS, bestAvailability, searchProviders } from '../domain/search';
 import { AREAS } from '../data/seed';
+import { approxCoords, gmapsDirections, wazeDirections } from '../components/mapshare';
 import { addDays, dISO } from '../utils';
 import { assert, assertEq, describe } from './harness';
 
-const trv = describe('Travel & at-home booking (TDD §5)');
+const trv = describe('Travel & at-home booking (TDD Â§5)');
 
 const CUSTOMER = 'umaya';
-const MOBILE = 'p6';      // Mei — mobile nails, radius 25 km, buffer 30
+const MOBILE = 'p6';      // Mei â€” mobile nails, radius 25 km, buffer 30
 const OWNER = 'umei';
-const STUDIO = 'p1';      // Aina — studio-based, travel disabled
+const STUDIO = 'p1';      // Aina â€” studio-based, travel disabled
 const ADMIN = 'uadmin';
 const HOME = { lat: AREAS[0].lat, lng: AREAS[0].lng, label: 'Bukit Bintang' };
 
@@ -63,7 +64,7 @@ export async function travelTests(): Promise<void> {
     const bad = repo.saveCustomerAddress(CUSTOMER, { label: '', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' });
     assert(!!bad.err, 'label required');
     const other = repo.saveCustomerAddress('ulina', { label: 'Home', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' });
-    assert(!!other.err, 'cannot manage someone else’s addresses');
+    assert(!!other.err, 'cannot manage someone elseâ€™s addresses');
     const ok = repo.saveCustomerAddress(CUSTOMER, { label: 'Studio flat', addressLine: 'Jalan Test 1, Bangsar', lat: AREAS[2].lat, lng: AREAS[2].lng, instructions: 'Level 3' });
     assert(!ok.err, `saved: ${ok.err}`);
     assertEq(ok.value!.isDefault, false, 'existing default kept');
@@ -90,7 +91,7 @@ export async function travelTests(): Promise<void> {
     const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '15:00', addressId: defaultAddressId(), notes: 'Gate code 99' });
     assert(!res.err, `home visit created: ${res.err}`);
     const b = res.value!;
-    // 30-minute buffer on both sides of the 15:00–16:00 execution window.
+    // 30-minute buffer on both sides of the 15:00â€“16:00 execution window.
     assertEq(b.holdStart, '14:30', 'buffer reserved before arrival');
     assertEq(b.holdEnd, '16:30', 'buffer reserved after service');
     assertEq(b.locType, 'customer', 'at-home booking');
@@ -105,11 +106,11 @@ export async function travelTests(): Promise<void> {
 
   trv.it('the travel buffer blocks adjacent bookings', () => {
     repo.setSession(CUSTOMER);
-    // 14:30 execution would hold 14:00–16:00, overlapping the 14:30–16:30 hold above.
+    // 14:30 execution would hold 14:00â€“16:00, overlapping the 14:30â€“16:30 hold above.
     const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '14:30', addressId: defaultAddressId(), notes: '' });
     assert(!!res.err, 'slot whose buffer overlaps the previous hold refused');
     assert(/overlaps/i.test(res.err!), 'explains the buffer conflict');
-    // 17:00–18:00 with hold 16:30–18:30 clears the earlier hold.
+    // 17:00â€“18:00 with hold 16:30â€“18:30 clears the earlier hold.
     const ok = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '17:00', addressId: defaultAddressId(), notes: '' });
     assert(!ok.err, `slot after the hold accepted: ${ok.err}`);
   });
@@ -149,3 +150,19 @@ export async function travelTests(): Promise<void> {
 
   repo.setSession(null);
 }
+
+export function mapshareTests(): void {
+  trv.it('navigation handoff approximates coordinates to ~110 m', () => {
+    const a = approxCoords(HOME.lat, HOME.lng);
+    assertEq(a.lat, Math.round(HOME.lat * 1000) / 1000, '3-decimal grid');
+    assertEq(a.lng, Math.round(HOME.lng * 1000) / 1000, '3-decimal grid');
+  });
+
+  trv.it('never embeds the street address or access codes in the map URLs', () => {
+    const urls = [gmapsDirections(HOME.lat, HOME.lng), wazeDirections(HOME.lat, HOME.lng)];
+    for (const u of urls) {
+      assert(!u.includes('Jalan') && !u.includes('4412'), 'personal details stay in-app');
+    }
+  });
+}
+
