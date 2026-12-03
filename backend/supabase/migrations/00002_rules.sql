@@ -1,5 +1,5 @@
--- ============================================================================
--- Glamoora marketplace rules — SECURITY DEFINER functions.
+﻿-- ============================================================================
+-- Glamoora marketplace rules â€” SECURITY DEFINER functions.
 --
 -- These are the write path for every rule that `localRepository` enforced
 -- client-side. RLS (00003) locks the tables down to read-only for clients;
@@ -19,7 +19,7 @@ create function public.record_event(
   p_booking uuid default null,
   p_meta jsonb default null
 ) returns void
-language sql security definer set search_path = public as $$
+language sql security definer set search_path = public, extensions as $$
   insert into public.analytics_events (name, actor_id, role, provider_id, booking_id, meta)
   select p_name, p_actor,
          coalesce((select u.role::text from public.profiles u where u.id::text = p_actor), 'system'),
@@ -32,20 +32,20 @@ create function public.notify(
   p_title text,
   p_msg text
 ) returns void
-language sql security definer set search_path = public as $$
+language sql security definer set search_path = public, extensions as $$
   insert into public.notifs (user_id, type, title, msg)
   values (p_user, p_type, p_title, p_msg);
 $$;
 
 -- True when [p_start, p_end) overlaps any booking of the provider that still
--- holds its slot. At-home bookings hold their travel buffer (TDD §5).
+-- holds its slot. At-home bookings hold their travel buffer (TDD Â§5).
 create function public.holds_overlap(
   p_provider uuid,
   p_date date,
   p_start time,
   p_end time
 ) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (
     select 1 from public.bookings b
     where b.provider_id = p_provider
@@ -64,7 +64,7 @@ create function public.blocked_overlap(
   p_start time,
   p_end time
 ) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (
     select 1 from public.blocked_slots k
     where k.provider_id = p_provider
@@ -80,7 +80,7 @@ create function public.break_overlap(
   p_start time,
   p_end time
 ) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select exists (
     select 1 from public.breaks k
     where k.provider_id = p_provider
@@ -92,7 +92,7 @@ $$;
 -- Completeness gate shared by request_verification and submit_application.
 create function public.profile_completeness_missing(p_provider uuid)
 returns text[]
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public, extensions as $$
 declare
   p public.profiles;
   v_doc public.id_docs;
@@ -144,7 +144,7 @@ create function public.create_booking(
   p_location text default '',
   p_notes text default ''
 ) returns public.bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_svc public.services;
   v_provider public.profiles;
@@ -223,7 +223,7 @@ create function public.set_booking_status(
   p_booking_id uuid,
   p_action text
 ) returns public.bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
   v_from public.booking_status;
@@ -243,7 +243,7 @@ begin
     raise exception 'Not allowed.';
   end if;
 
-  -- Customers may only cancel their own pending booking (PRD §14).
+  -- Customers may only cancel their own pending booking (PRD Â§14).
   if v_is_customer and p_action <> 'cancel' then
     raise exception 'Not allowed.';
   end if;
@@ -302,7 +302,7 @@ create function public.set_booking_status_admin(
   p_booking_id uuid,
   p_status public.booking_status
 ) returns public.bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
 begin
@@ -329,7 +329,7 @@ create function public.set_payment_status(
   p_booking_id uuid,
   p_status public.payment_status
 ) returns public.bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
 begin
@@ -363,7 +363,7 @@ create function public.add_review(
   p_rating integer,
   p_comment text default ''
 ) returns public.reviews
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
   v_review public.reviews;
@@ -388,7 +388,7 @@ begin
   returning * into v_review;
 
   -- profiles.avg / review_count updated by the recompute trigger.
-  perform public.notify(b.provider_id, 'review', 'New review ★ ' || p_rating,
+  perform public.notify(b.provider_id, 'review', 'New review â˜… ' || p_rating,
     coalesce((select u.name from public.profiles u where u.id = b.customer_id), 'A customer')
     || ' left you a ' || p_rating || '-star review.');
   perform public.record_event('review_submitted', b.customer_id::text, b.provider_id, b.id,
@@ -399,7 +399,7 @@ end $$;
 /* ============================= favourites ============================= */
 
 create function public.toggle_favourite(p_provider_id uuid) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   if exists (
@@ -424,7 +424,7 @@ create function public.add_blocked_slot(
   p_end time,
   p_reason text default ''
 ) returns public.blocked_slots
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_row public.blocked_slots;
 begin
@@ -433,7 +433,7 @@ begin
     raise exception 'End time must be after the start time.';
   end if;
   if public.holds_overlap(auth.uid(), p_block_date, p_start, p_end) then
-    raise exception 'That time overlaps an existing booking — it stays reserved.';
+    raise exception 'That time overlaps an existing booking â€” it stays reserved.';
   end if;
   insert into public.blocked_slots (provider_id, block_date, start_time, end_time, reason)
     values (auth.uid(), p_block_date, p_start, p_end, coalesce(nullif(trim(p_reason), ''), 'Blocked'))
@@ -448,7 +448,7 @@ create function public.save_identity_doc(
   p_front text,
   p_back text default null
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_provider public.profiles;
 begin
@@ -467,7 +467,7 @@ begin
     raise exception 'Upload a smaller image of the document front.';
   end if;
   if p_type = 'passport' and coalesce(p_back, '') !~ '^\s*$' then
-    raise exception 'Passport upload is one page only — do not add a back image.';
+    raise exception 'Passport upload is one page only â€” do not add a back image.';
   end if;
   if p_type = 'ic' and (p_back is null or length(p_back) = 0 or length(p_back) > 600000) then
     raise exception 'Upload both IC sides (front and back).';
@@ -484,7 +484,7 @@ begin
 end $$;
 
 create function public.remove_identity_doc() returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if auth.uid() is null then raise exception 'Sign in first.'; end if;
   -- Keep evidence in place once it is queued or decided.
@@ -498,7 +498,7 @@ begin
 end $$;
 
 create function public.request_verification() returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_missing text[];
 begin
@@ -532,7 +532,7 @@ create function public.set_verification(
   p_provider_id uuid,
   p_status public.verification_status
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.is_admin() then
     raise exception 'Only a Glamoora admin can change verification.';
@@ -540,11 +540,11 @@ begin
   update public.profiles set verification = p_status where id = p_provider_id;
   perform public.notify(p_provider_id, 'verification',
     case p_status
-      when 'verified'  then 'You are verified ✓'
+      when 'verified'  then 'You are verified âœ“'
       when 'suspended' then 'Account suspended'
       else 'Verification update' end,
     case p_status
-      when 'verified'  then 'Glamoora reviewed your studio — the verified badge is now live on your profile.'
+      when 'verified'  then 'Glamoora reviewed your studio â€” the verified badge is now live on your profile.'
       when 'suspended' then 'Your studio was suspended by the Glamoora team. Contact support to appeal.'
       else 'Your verification status was updated.' end);
 end $$;
@@ -558,7 +558,7 @@ create function public.save_customer_address(
   p_lng double precision default 0,
   p_instructions text default ''
 ) returns public.customer_addresses
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_row public.customer_addresses;
 begin
@@ -582,7 +582,7 @@ begin
 end $$;
 
 create function public.save_application_draft() returns public.applications
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_app public.applications;
 begin
@@ -609,7 +609,7 @@ begin
 end $$;
 
 create function public.submit_application() returns public.applications
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_app public.applications;
   v_missing text[];
@@ -650,7 +650,7 @@ create function public.review_application(
   p_decision public.application_status,
   p_reason text default ''
 ) returns public.applications
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   a public.applications;
 begin
@@ -678,8 +678,8 @@ begin
 
   if p_decision = 'approved' then
     update public.profiles set verification = 'verified' where id = a.provider_id;
-    perform public.notify(a.provider_id, 'verification', 'You are verified ✓',
-      'Your application was approved — the verified badge is live on your profile.');
+    perform public.notify(a.provider_id, 'verification', 'You are verified âœ“',
+      'Your application was approved â€” the verified badge is live on your profile.');
   elsif p_decision = 'changes_requested' then
     perform public.notify(a.provider_id, 'verification', 'Changes requested', a.decision_reason);
   elsif p_decision = 'rejected' then
@@ -701,7 +701,7 @@ create function public.save_credential(
   p_expires_at date default null,
   p_files text[] default '{}'
 ) returns public.credentials
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   ap public.applications;
   v_row public.credentials;
@@ -742,7 +742,7 @@ create function public.save_travel_profile(
   p_surcharge_free_km numeric default null,
   p_surcharge_per_km numeric default null
 ) returns public.travel_profiles
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_row public.travel_profiles;
 begin
@@ -751,7 +751,7 @@ begin
     raise exception 'Set a travel radius above 0 km.';
   end if;
   if p_travel_buffer_minutes < 0 or p_travel_buffer_minutes > 240 then
-    raise exception 'Travel buffer must be 0–240 minutes.';
+    raise exception 'Travel buffer must be 0â€“240 minutes.';
   end if;
   if p_minimum_lead_minutes < 0 then
     raise exception 'Minimum lead time cannot be negative.';
@@ -781,7 +781,7 @@ begin
   return v_row;
 end $$;
 
--- Travel-buffer-aware at-home booking (TDD §5, ARD-BOOK-01/03).
+-- Travel-buffer-aware at-home booking (TDD Â§5, ARD-BOOK-01/03).
 create function public.create_home_visit_booking(
   p_service_id uuid,
   p_date date,
@@ -789,7 +789,7 @@ create function public.create_home_visit_booking(
   p_address_id uuid,
   p_notes text default ''
 ) returns public.bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_svc public.services;
   v_provider public.profiles;
@@ -827,7 +827,7 @@ begin
 
   v_dist := public.haversine_km(v_addr.lat, v_addr.lng, v_provider.lat, v_provider.lng);
   if v_dist > v_tp.radius_km then
-    raise exception 'This address is %s km away — outside the %s km service area.',
+    raise exception 'This address is %s km away â€” outside the %s km service area.',
       round(v_dist::numeric, 1), v_tp.radius_km;
   end if;
 
@@ -896,7 +896,7 @@ create function public.append_visit_event(
   p_type public.visit_event_type,
   p_note text default ''
 ) returns public.visit_events
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
   v_last public.visit_event_type;
@@ -926,14 +926,14 @@ begin
        (case p_type
           when 'kit_packed' then 1 when 'on_the_way' then 2 when 'arrived' then 3
           when 'in_service' then 4 when 'complete' then 5 end) then
-      raise exception 'Post visit updates in order — the next step is %s.',
+      raise exception 'Post visit updates in order â€” the next step is %s.',
         replace((case v_last
           when 'kit_packed' then 'on_the_way' when 'on_the_way' then 'arrived'
           when 'arrived' then 'in_service' when 'in_service' then 'complete'
           else 'complete' end), '_', ' ');
     end if;
   elsif p_type <> 'kit_packed' then
-    raise exception 'Post visit updates in order — the next step is kit packed.';
+    raise exception 'Post visit updates in order â€” the next step is kit packed.';
   end if;
 
   insert into public.visit_events (booking_id, type, note, actor_id)
@@ -942,7 +942,7 @@ begin
 
   perform public.notify(b.customer_id, 'visit_event', 'Visit update',
     coalesce((select display_name from public.profiles where id = b.provider_id), 'Your specialist')
-    || ': ' || replace(p_type::text, '_', ' ') || (case when v_row.note <> '' then ' — ' || v_row.note else '' end));
+    || ': ' || replace(p_type::text, '_', ' ') || (case when v_row.note <> '' then ' â€” ' || v_row.note else '' end));
   perform public.record_event('visit_event', auth.uid()::text, b.provider_id, b.id,
     jsonb_build_object('type', p_type));
   return v_row;
@@ -953,7 +953,7 @@ create function public.save_preparation_items(
   p_booking_id uuid,
   p_items jsonb
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
   v_clean jsonb;
@@ -994,7 +994,7 @@ create function public.toggle_preparation_item(
   p_booking_id uuid,
   p_item_id text
 ) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   b public.bookings;
   v_item jsonb;
@@ -1034,7 +1034,7 @@ create function public.file_report(
   p_reason text,
   p_detail text default ''
 ) returns public.reports
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_provider uuid;
   v_row public.reports;
@@ -1059,7 +1059,7 @@ begin
 
   insert into public.notifs (user_id, type, title, msg)
   select id, 'report', 'New report',
-         v_row.reason || ' — ' || coalesce(display_name, 'a studio')
+         v_row.reason || ' â€” ' || coalesce(display_name, 'a studio')
     from public.profiles where role = 'admin';
   perform public.record_event('report_filed', auth.uid()::text, v_provider);
   return v_row;
@@ -1071,7 +1071,7 @@ create function public.resolve_report(
   p_action text default 'none',
   p_status public.report_status default 'resolved'
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   r public.reports;
 begin

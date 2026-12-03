@@ -7,6 +7,11 @@
 
 create extension if not exists pgcrypto;
 
+-- Hosted Supabase installs pgcrypto (gen_random_bytes) into the `extensions`
+-- schema; this session-wide path lets table defaults and function bodies
+-- resolve it, and Postgres stores the qualified reference permanently.
+set search_path = public, extensions;
+
 /* ============================= enums ============================= */
 
 create type public.user_role            as enum ('customer', 'provider', 'admin');
@@ -323,7 +328,7 @@ create index on public.visit_events (booking_id, occurred_at);
 -- recurse while it is being read. Defined after the tables because SQL
 -- functions are body-checked at creation time.
 create function public.app_role() returns public.user_role
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select coalesce(
     (select p.role from public.profiles p where p.id = auth.uid()),
     'customer'::public.user_role
@@ -331,7 +336,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create function public.is_admin() returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select public.app_role() = 'admin';
 $$;
 
@@ -349,7 +354,7 @@ create trigger touch_updated_at before update on public.applications
 -- Create a profile row for every new auth user. Signup metadata carries the
 -- role / name / phone / area; the app passes these through auth.sign_up().
 create function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   insert into public.profiles (id, role, name, phone, area, lat, lng)
   values (
@@ -374,7 +379,7 @@ create trigger on_auth_user_created after insert on auth.users
 -- Averages are recomputed from the full review set (PRD): insert/delete on
 -- reviews refreshes the owning profile so the numbers can never drift.
 create function public.recompute_profile_rating() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_provider uuid := coalesce(new.provider_id, old.provider_id);
   v_avg numeric(3,1);
@@ -394,7 +399,7 @@ create trigger reviews_recompute_rating after insert or delete on public.reviews
 
 -- The first saved address becomes the default automatically (demo parity).
 create function public.set_default_address() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not exists (
     select 1 from public.customer_addresses
@@ -411,7 +416,7 @@ create trigger default_address before insert on public.customer_addresses
 -- Clients may edit their own profile columns, but never their own role or
 -- verification badge (honest verification, PRD Â§15) â€” admins only.
 create function public.prevent_profile_elevation() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if auth.uid() is null then
     return new; -- seed / service-role writes
