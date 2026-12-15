@@ -449,6 +449,20 @@
     }
   },
 
+  // Per-function options. hitpay-webhook must be callable by HitPay's servers
+  // (no Supabase JWT); it authenticates via the HMAC Hitpay-Signature header.
+  // hitpay-checkout also runs verify_jwt off while the demo app has no
+  // Supabase session to send — re-enable it once `db/index.ts` uses Supabase
+  // Auth so the app passes its user JWT.
+  "functions": {
+    "hitpay-checkout": {
+      "verify_jwt": false
+    },
+    "hitpay-webhook": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

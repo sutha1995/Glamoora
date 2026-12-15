@@ -10,10 +10,14 @@ backend/
   supabase/
     config.jsonc           Supabase CLI v3 project config (local DB port 54340)
     seed.sql               demo data (mirrors src/data/seed.ts, password demo123)
+    functions/
+      hitpay-checkout/     Edge Function: creates HitPay payment requests
+      hitpay-webhook/      Edge Function: HitPay confirms payment (HMAC-verified)
     migrations/
       00001_schema.sql     enums, tables, indexes, triggers (auth→profile, rating recompute)
       00002_rules.sql      SECURITY DEFINER rule functions (the write path)
       00003_rls.sql        Row Level Security policies + grants
+      00004_payments.sql   payouts, payout accounts, travel fee, gateway settlement
   verify_rules.sql         SQL checks: double-booking, ownership guards, payment machine
 ```
 
@@ -62,6 +66,73 @@ run against the local stack, CLI v3 / Postgres 17).
 - **Realtime** (optional, for the sync-cache strategy) — subscribe to
   `bookings`, `notifs`, `home_visits`, `visit_events` changes to keep the
   client cache fresh.
+
+## HitPay payments (real gateway)
+
+Collects cards, Apple Pay, Google Pay, FPX, DuitNow QR, TNG eWallet, ShopeePay
+and GrabPay through HitPay (docs: https://docs.hitpayapp.com). The secret API
+key never ships in the app — the app talks only to the Edge Functions, which
+talk to HitPay.
+
+```
+App ──POST {bookingId, method}──▶ hitpay-checkout (Edge Function)
+        reads the booking price server-side, never trusts the client
+      ◀──checkoutUrl / direct_link / qr_code
+App ──opens the HitPay checkout (browser / GrabPay, ShopeePay deep link)
+HitPay ──POST payment_request.completed──▶ hitpay-webhook (Edge Function)
+        verifies Hitpay-Signature (HMAC-SHA256 with the dashboard salt),
+        then calls set_payment_status(..., p_real := true), which opens the
+        provider payout exactly like the demo's mock payment does
+```
+
+### Setup
+
+```bash
+cd backend
+npx supabase functions deploy hitpay-checkout
+npx supabase functions deploy hitpay-webhook
+
+# Secrets (sandbox first):
+npx supabase secrets set HITPAY_API_KEY=<key from Dashboard > Settings > API Keys>
+npx supabase secrets set HITPAY_SALT=<salt from Dashboard > Developers > API Keys>
+npx supabase secrets set HITPAY_ENV=sandbox          # or: production
+npx supabase secrets set HITPAY_REDIRECT_URL=https://<your-app-url>/bookings
+```
+
+Dashboard side (once): **Developers > Webhook Endpoints > New Webhook** —
+point it at `https://<ref>.supabase.co/functions/v1/hitpay-webhook` and
+subscribe to the `payment_request.completed` event. Enable the payment
+methods you want under Settings > Payment Methods.
+
+App side: set `EXPO_PUBLIC_HITPAY_CHECKOUT_URL=https://<ref>.supabase.co/functions/v1/hitpay-checkout`
+(`.env` in `glamoora-rn`). Without it the app stays in honest mock-checkout
+mode — the demo runs that way.
+
+### Method mapping
+
+| Glamoora method | HitPay enum (`payment_methods[]`, MY) |
+| --- | --- |
+| Card / Apple Pay / Google Pay | `card` |
+| FPX | `fpx` |
+| DuitNow QR | `duitnow` |
+| TNG eWallet | `touch_n_go` |
+| ShopeePay | `shopee_pay` |
+| GrabPay | `grabpay_direct` |
+
+Source of truth: `glamoora-rn/src/payments/methods.ts`; the Edge Functions
+mirror it (keep them in sync — a test pins the mapping).
+
+### Rules
+
+- The booking is marked paid **only** by the verified webhook, never by the
+  client redirect (HitPay's own guidance).
+- `hitpay-webhook` has `verify_jwt: false` in `config.jsonc` (HitPay cannot
+  send Supabase JWTs); it authenticates via `Hitpay-Signature` instead.
+- Settlement is idempotent: a retried webhook on an already-paid booking
+  answers 200 and does nothing; `set_payment_status` still guards the
+  `unpaid → paid → refunded` machine, so payouts can never be double-created.
+- Sandbox testing: HitPay's sandbox simulates the checkout and fires the
+  webhook; use sandbox cards/bank list per their docs before going live.
 
 ## Notes
 
