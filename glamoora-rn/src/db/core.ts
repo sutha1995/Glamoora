@@ -45,32 +45,44 @@ export const providerSlots = (providerId: string, serviceId: string, date: strin
   repo.providerSlots(providerId, serviceId, date);
 
 /* ---------------- bookings ---------------- */
-export function createBooking(
+export async function createBooking(
   customerId: string,
   serviceId: string,
   date: string,
   start: string | null,
   location: string,
-  notes: string
-): { err?: string; booking?: Booking } {
-  const res = repo.createBooking({ customerId, serviceId, date, start, location, notes });
+  notes: string,
+  visitLat?: number,
+  visitLng?: number
+): Promise<{ err?: string; booking?: Booking }> {
+  const res = await repo.createBooking({ customerId, serviceId, date, start, location, notes, visitLat, visitLng });
   return res.err ? { err: res.err } : { booking: res.value };
 }
 
-export const setBookingStatus = (bookingId: string, byCustomer: boolean, action: BookingAction) =>
-  repo.setBookingStatus(bookingId, byCustomer, action);
+export const setBookingStatus = (bookingId: string, byCustomer: boolean, action: BookingAction, reason?: string) =>
+  repo.setBookingStatus(bookingId, byCustomer, action, reason);
 export const setBookingStatusAdmin = (bookingId: string, status: Parameters<typeof repo.setBookingStatusAdmin>[1]) =>
   repo.setBookingStatusAdmin(bookingId, status);
-export const setPaymentStatus = (bookingId: string, status: Parameters<typeof repo.setPaymentStatus>[1]) =>
-  repo.setPaymentStatus(bookingId, status);
+export const setPaymentStatus = (bookingId: string, status: Parameters<typeof repo.setPaymentStatus>[1], method?: string, reason?: string) =>
+  repo.setPaymentStatus(bookingId, status, method, reason);
+
+/* ---------------- payouts (payments both sides) ---------------- */
+export const savePayoutAccount = (
+  providerId: string,
+  input: Parameters<typeof repo.savePayoutAccount>[1]
+) => repo.savePayoutAccount(providerId, input);
+export const payoutAccountOf = (providerId: string) => repo.payoutAccountOf(providerId);
+export const payoutsFor = (providerId: string) => repo.payoutsFor(providerId);
+export const setPayoutStatus = (payoutId: string, status: Parameters<typeof repo.setPayoutStatus>[1]) =>
+  repo.setPayoutStatus(payoutId, status);
 
 /* ---------------- reviews ---------------- */
-export function addReview(
+export async function addReview(
   bookingId: string,
   rating: number,
   comment: string
-): { err?: string; review?: Review } {
-  const res = repo.addReview(bookingId, rating, comment);
+): Promise<{ err?: string; review?: Review }> {
+  const res = await repo.addReview(bookingId, rating, comment);
   return res.err ? { err: res.err } : { review: res.value };
 }
 

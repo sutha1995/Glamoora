@@ -26,6 +26,9 @@ import type {
   IdDoc,
   IdDocType,
   PaymentStatus,
+  Payout,
+  PayoutAccount,
+  PayoutStatus,
   PortfolioItem,
   PrepItem,
   ProviderProfile,
@@ -69,6 +72,13 @@ export interface NewBookingInput {
   start: string | null;
   location: string;
   notes: string;
+  /**
+   * Coordinates of the visit location for at-home bookings. When present (and
+   * the service happens at the customer), the distance-based travel fee is
+   * computed from the provider's surcharge policy and added to the price.
+   */
+  visitLat?: number;
+  visitLng?: number;
 }
 
 export interface NewReportInput {
@@ -127,6 +137,24 @@ export interface NewVisitEventInput {
   note: string;
 }
 
+export interface NewPayoutAccountInput {
+  bankName: string;
+  accountNumber: string;
+  accountHolderName: string;
+}
+
+export interface SignUpInput {
+  role: 'customer' | 'provider';
+  name: string;
+  email: string;
+  phone: string;
+  pass: string;
+  biz?: string;
+  bio?: string;
+  area?: string;
+  cats?: string[];
+}
+
 export interface NewPrepItemInput {
   label: string;
   hint: string;
@@ -147,6 +175,19 @@ export interface Repository {
   /* ---------------- session ---------------- */
   me(): User | null;
   setSession(userId: string | null): void;
+  /**
+   * Email+password sign-in. Returns an error string on failure, null on
+   * success (the session is then readable via `me()`). Async: the Supabase
+   * backend performs a real auth round-trip; the local backend matches
+   * against its cached demo users.
+   */
+  signIn(email: string, pass: string): Promise<string | null>;
+  /**
+   * Create an account (customer or provider) and sign in. Same contract as
+   * `signIn`. The Supabase backend creates an auth user; the
+   * `handle_new_user` trigger creates the profile row.
+   */
+  signUp(args: SignUpInput): Promise<string | null>;
 
   /* ---------------- lookups ---------------- */
   userById(id: string): User | undefined;
@@ -168,15 +209,35 @@ export interface Repository {
   providerSlots(providerId: string, serviceId: string, date: string): string[];
 
   /* ---------------- bookings (PRD Phase 7) ---------------- */
-  createBooking(input: NewBookingInput): Ok<Booking>;
-  setBookingStatus(bookingId: string, byCustomer: boolean, action: BookingAction): boolean;
+  /**
+   * Async: the hosted backend awaits the authoritative server-generated
+   * booking id; the local backend resolves immediately.
+   */
+  createBooking(input: NewBookingInput): Promise<Ok<Booking>>;
+  /** `reason` is the customer/provider-chosen cancellation reason, kept on the booking. */
+  setBookingStatus(bookingId: string, byCustomer: boolean, action: BookingAction, reason?: string): boolean;
   /** Admin override with a legal-transition guard (PRD Phase 15). */
   setBookingStatusAdmin(bookingId: string, status: BookingStatus): boolean;
-  /** Mock payment state machine (PRD Phase 14): unpaid -> mock_paid -> refunded. */
-  setPaymentStatus(bookingId: string, status: PaymentStatus): boolean;
+  /**
+   * Mock payment state machine (PRD Phase 14): unpaid -> mock_paid -> refunded.
+   * `method` is the customer-chosen checkout method (card, Apple Pay, Google
+   * Pay, FPX, DuitNow QR, TNG eWallet) recorded on the booking label; `reason`
+   * is the chosen refund reason, kept on the booking.
+   */
+  setPaymentStatus(bookingId: string, status: PaymentStatus, method?: string, reason?: string): boolean;
+
+  /* ---------------- payouts (payments both sides) ---------------- */
+  /** Save the bank account Glamoora pays this provider's earnings into. Owner-only. */
+  savePayoutAccount(providerId: string, input: NewPayoutAccountInput): Promise<Ok<PayoutAccount>>;
+  /** Restricted read: the owner and admins only. */
+  payoutAccountOf(providerId: string): PayoutAccount | undefined;
+  /** Earnings lines for one provider (admins may read any provider's). */
+  payoutsFor(providerId: string): Payout[];
+  /** Admin marks a pending payout as disbursed to the provider's bank account. */
+  setPayoutStatus(payoutId: string, status: PayoutStatus): Promise<Ok<Payout>>;
 
   /* ---------------- reviews (PRD Phase 10) ---------------- */
-  addReview(bookingId: string, rating: number, comment: string): Ok<Review>;
+  addReview(bookingId: string, rating: number, comment: string): Promise<Ok<Review>>;
 
   /* ---------------- favourites (PRD Phase 11) ---------------- */
   toggleFavourite(customerId: string, providerId: string): boolean;
@@ -194,7 +255,7 @@ export interface Repository {
   setAvailability(providerId: string, day: number, on: boolean, start?: string, end?: string): void;
   addBreak(providerId: string, day: number, start: string, end: string): void;
   removeBreak(id: string): void;
-  addBlocked(providerId: string, date: string, start: string, end: string, reason: string): Ok<never>;
+  addBlocked(providerId: string, date: string, start: string, end: string, reason: string): Promise<Ok<never>>;
   removeBlocked(id: string): void;
 
   /* ---------------- trust & verification (PRD §15) ---------------- */
@@ -203,14 +264,14 @@ export interface Repository {
    * Provider asks to be reviewed -> 'pending'. Honest verification: the badge
    * is only ever granted by an admin.
    */
-  requestVerification(providerId: string): Ok<never>;
+  requestVerification(providerId: string): Promise<Ok<never>>;
 
   /* ---------------- identity documents (PRD-03, PRD §7) ---------------- */
   /**
    * Save identity evidence: IC front + back (two images) or a single passport
    * page. Owner-only write; passports must not carry a back page.
    */
-  saveIdentityDoc(providerId: string, type: IdDocType, front: string, back?: string | null): Ok<never>;
+  saveIdentityDoc(providerId: string, type: IdDocType, front: string, back?: string | null): Promise<Ok<never>>;
   removeIdentityDoc(providerId: string): void;
   /**
    * Restricted read (PRD §7): identity images are visible only to the
@@ -220,39 +281,39 @@ export interface Repository {
 
   /* ---------------- v2 at-home marketplace (TDD §4) ---------------- */
   /** Customer service addresses (ARD-CUST-01/03). Owner-only writes. */
-  saveCustomerAddress(customerId: string, input: NewAddressInput): Ok<CustomerAddress>;
+  saveCustomerAddress(customerId: string, input: NewAddressInput): Promise<Ok<CustomerAddress>>;
   /** Restricted list: the owner (or an admin) only. */
   listCustomerAddresses(customerId: string): CustomerAddress[];
 
   /** Application state machine (PRD-04): draft -> submitted -> decision. */
-  saveApplicationDraft(providerId: string): Ok<SpecialistApplication>;
-  submitApplication(applicationId: string): Ok<SpecialistApplication>;
+  saveApplicationDraft(providerId: string): Promise<Ok<SpecialistApplication>>;
+  submitApplication(applicationId: string): Promise<Ok<SpecialistApplication>>;
   /** Admin-only review action; records reviewer, reason and timestamp. */
-  reviewApplication(input: ApplicationReviewInput): Ok<SpecialistApplication>;
+  reviewApplication(input: ApplicationReviewInput): Promise<Ok<SpecialistApplication>>;
   /** Latest application for a provider (all statuses). */
   getApplication(providerId: string): SpecialistApplication | undefined;
 
   /** Restricted credential evidence (ARD-PRO-02). */
-  saveCredentialEvidence(providerId: string, input: NewCredentialInput): Ok<CredentialEvidence>;
+  saveCredentialEvidence(providerId: string, input: NewCredentialInput): Promise<Ok<CredentialEvidence>>;
   listCredentialEvidence(applicationId: string): CredentialEvidence[];
 
   /** Travel readiness (ARD-TRAVEL-01/04). Owner-only writes. */
-  saveTravelProfile(providerId: string, input: NewTravelInput): Ok<TravelProfile>;
+  saveTravelProfile(providerId: string, input: NewTravelInput): Promise<Ok<TravelProfile>>;
   getTravelProfile(providerId: string): TravelProfile | undefined;
 
   /** Travel-buffer-aware at-home booking (TDD §5, ARD-BOOK-01/03). */
-  createHomeVisitBooking(input: NewHomeVisitInput): Ok<Booking>;
+  createHomeVisitBooking(input: NewHomeVisitInput): Promise<Ok<Booking>>;
   /** Participants + admin only; address snapshot stays restricted. */
   homeVisit(bookingId: string): HomeVisit | undefined;
 
   /** Provider-authored append-only visit events (PRD-11). */
-  appendVisitEvent(bookingId: string, input: NewVisitEventInput): Ok<VisitEvent>;
+  appendVisitEvent(bookingId: string, input: NewVisitEventInput): Promise<Ok<VisitEvent>>;
   listVisitEvents(bookingId: string): VisitEvent[];
 
   /** Provider defines prep items on a confirmed at-home booking (PRD-12). */
-  savePreparationItems(bookingId: string, items: NewPrepItemInput[]): Ok<never>;
+  savePreparationItems(bookingId: string, items: NewPrepItemInput[]): Promise<Ok<never>>;
   /** Customer-controlled completion; never changes booking state (PRD-12). */
-  togglePreparationItem(bookingId: string, itemId: string): Ok<PrepItem>;
+  togglePreparationItem(bookingId: string, itemId: string): Promise<Ok<PrepItem>>;
 
   /* ---------------- admin (PRD Phase 15) ---------------- */
   setCategoryActive(id: string, active: boolean): void;
@@ -262,8 +323,8 @@ export interface Repository {
   events(): AnalyticsEvent[];
 
   /* ---------------- moderation (PRD Phase 15) ---------------- */
-  fileReport(input: NewReportInput): Ok<Report>;
-  resolveReport(reportId: string, resolution: string, action: ReportAction, status?: ReportStatus): Ok<never>;
+  fileReport(input: NewReportInput): Promise<Ok<Report>>;
+  resolveReport(reportId: string, resolution: string, action: ReportAction, status?: ReportStatus): Promise<Ok<never>>;
   reports(): Report[];
 }
 

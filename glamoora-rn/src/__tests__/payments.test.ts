@@ -1,0 +1,164 @@
+/**
+ * Payments both sides: travel cost on at-home bookings, customer mock
+ * payment, provider payouts (platform fee) and restricted payout accounts.
+ */
+import { localRepository as repo } from '../db/local';
+import { payoutSplit, travelFeeFor } from '../domain/metrics';
+import { HITPAY_METHOD_ENUM, HITPAY_METHOD_LABEL, PAY_METHODS } from '../payments/methods';
+import { AREAS } from '../data/seed';
+import { addDays, dISO } from '../utils';
+import { assert, assertEq, describe } from './harness';
+
+const pay = describe('Payments both sides (travel fee, payouts, payout account)');
+
+const CUSTOMER = 'umaya';
+const OWNER = 'umei';
+const MOBILE = 'p6'; // Mei — mobile nails, PJ base, 25 km radius, 5 km free @ RM1.50/km
+const DRAPE = 'p3'; // Priya — travels to customers, 8 km free @ RM2/km, 30 km radius
+const ADMIN = 'uadmin';
+
+function serviceIdOf(providerId: string): string {
+  return repo.snapshot().services.find((s) => s.providerId === providerId && s.locationType === 'customer')!.id;
+}
+function workDate(providerId: string, offset = 0): string {
+  let seen = -1;
+  for (let i = 1; i < 30; i++) {
+    const d = dISO(addDays(new Date(), i));
+    const day = new Date(d + 'T00:00:00').getDay();
+    if (repo.snapshot().availability.some((a) => a.providerId === providerId && a.active && a.day === day)) {
+      seen++;
+      if (seen === offset) return d;
+    }
+  }
+  throw new Error('no work day');
+}
+function defaultAddressId(): string {
+  return repo.listCustomerAddresses(CUSTOMER)[0].id;
+}
+
+export async function paymentsTests(): Promise<void> {
+  await repo.reset();
+
+  pay.it('travelFeeFor is free inside the free radius and ceil-per-km beyond', async () => {
+    assertEq(travelFeeFor(3, { freeKm: 5, perKmRate: 1.5 }), 0, 'inside free radius: no fee');
+    assertEq(travelFeeFor(6.2, { freeKm: 5, perKmRate: 1.5 }), 3, 'ceil(6.2-5)=2 km × 1.5');
+    assertEq(travelFeeFor(5, { freeKm: 5, perKmRate: 1.5 }), 0, 'exactly the free radius: no fee');
+    assertEq(travelFeeFor(20, null), 0, 'no policy: no fee');
+  });
+
+  pay.it('payoutSplit keeps a 10% platform fee', async () => {
+    const { fee, net } = payoutSplit(220);
+    assertEq(fee, 22, '10% of gross');
+    assertEq(net, 198, 'gross minus fee');
+    assertEq(fee + net, 220, 'splits sum to gross');
+  });
+
+  pay.it('an at-home booking carries the travel fee in its price', async () => {
+    repo.setSession(CUSTOMER);
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE), start: '15:00', addressId: defaultAddressId(), notes: '' }));
+    assert(!res.err, `created: ${res.err}`);
+    const b = res.value!;
+    assert(b.travelFee! > 0, 'PJ base to Bukit Bintang exceeds the 5 km free radius');
+    assertEq(b.servicePrice!, repo.snapshot().services.find((s) => s.id === b.serviceId)!.price, 'service price recorded');
+    assertEq(b.price, Math.round((b.servicePrice! + b.travelFee!) * 100) / 100, 'price = service + travel');
+    assert(b.distanceKm! > 5, 'distance recorded and billable');
+  });
+
+  pay.it('a visit inside the free radius adds no fee', async () => {
+    repo.setSession(CUSTOMER);
+    const atBase = (await repo.saveCustomerAddress(CUSTOMER, { label: 'Next door', addressLine: 'Jalan Sama 1, PJ', lat: repo.snapshot().profiles.find((x) => x.id === MOBILE)!.lat, lng: repo.snapshot().profiles.find((x) => x.id === MOBILE)!.lng, instructions: '' })).value!;
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE), start: '17:00', addressId: atBase.id, notes: '' }));
+    assert(!res.err, `created: ${res.err}`);
+    assertEq(res.value!.travelFee, 0, 'no fee inside the free radius');
+    assertEq(res.value!.price, res.value!.servicePrice, 'price equals the service price');
+  });
+
+  pay.it('studio-located bookings never charge travel', async () => {
+    repo.setSession(CUSTOMER);
+    const svc = repo.snapshot().services.find((s) => s.providerId === 'p1' && s.active)!;
+    const area = AREAS[0];
+    const res = (await repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date: workDate('p1'), start: '16:00', location: area.name, notes: '', visitLat: area.lat, visitLng: area.lng }));
+    assert(!res.err, `created: ${res.err}`);
+    assertEq(res.value!.travelFee ?? 0, 0, 'studio service ignores the coordinates');
+  });
+
+  pay.it('paying a booking opens a pending payout with the platform fee', async () => {
+    repo.setSession(CUSTOMER);
+    const created = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 2), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setBookingStatus(created.id, false, 'accept');
+    repo.setBookingStatus(created.id, false, 'complete');
+    assertEq(repo.setPaymentStatus(created.id, 'mock_paid'), true, 'customer pays');
+    // Restricted: another customer sees nothing; owner and admin do.
+    repo.setSession('ulina');
+    assertEq(repo.payoutsFor(MOBILE).length, 0, 'other customers see no payouts');
+    repo.setSession(OWNER);
+    const po = repo.payoutsFor(MOBILE).find((x) => x.bookingId === created.id)!;
+    assert(!!po, 'payout line created');
+    const { fee, net } = payoutSplit(created.price);
+    assertEq(po.gross, created.price, 'gross = what the customer paid');
+    assertEq(po.fee, fee, 'platform fee recorded');
+    assertEq(po.net, net, 'net earnings recorded');
+    assertEq(po.status, 'pending', 'awaiting disbursement');
+    repo.setSession(ADMIN);
+    assert(repo.payoutsFor(MOBILE).some((x) => x.id === po.id), 'admin sees payouts for operations');
+  });
+
+  pay.it('a refund cancels a payout that was not yet disbursed', async () => {
+    repo.setSession(ADMIN);
+    const po = repo.payoutsFor(MOBILE).find((x) => x.status === 'pending')!;
+    assert(!!po, 'pending payout exists');
+    const b = repo.snapshot().bookings.find((x) => x.id === po.bookingId)!;
+    assertEq(repo.setPaymentStatus(b.id, 'refunded'), true, 'refund the paid booking');
+    assertEq(repo.payoutsFor(MOBILE).find((x) => x.id === po.id)!.status, 'cancelled', 'pending payout cancelled');
+  });
+
+  pay.it('only an admin can disburse a payout, and only once', async () => {
+    repo.setSession(CUSTOMER);
+    const fresh = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(DRAPE), date: workDate(DRAPE), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    assert(!!fresh, `second booking created: ${fresh}`);
+    assertEq(repo.setPaymentStatus(fresh.id, 'mock_paid', 'DuitNow QR'), true, 'second paid booking');
+    assertEq(repo.snapshot().bookings.find((x) => x.id === fresh.id)!.payment, 'Paid via DuitNow QR (mock)', 'checkout method recorded on the label');
+    repo.setSession('upriya');
+    const po = repo.payoutsFor(DRAPE).find((x) => x.status === 'pending')!;
+    assert(!!po, 'pending payout for the drape studio');
+    assert(!!(await repo.setPayoutStatus(po.id, 'paid')).err, 'provider cannot mark their own payout paid');
+    repo.setSession(ADMIN);
+    const ok = (await repo.setPayoutStatus(po.id, 'paid'));
+    assert(!ok.err, `admin disburse: ${ok.err}`);
+    assertEq(ok.value!.status, 'paid', 'disbursed');
+    assert(!!(await repo.setPayoutStatus(po.id, 'paid')).err, 'cannot disburse twice');
+  });
+
+  pay.it('every checkout method maps to a HitPay enum and back', async () => {
+    for (const m of PAY_METHODS) {
+      const e = HITPAY_METHOD_ENUM[m.key];
+      assert(!!e, `enum for ${m.key}`);
+      assert(!!HITPAY_METHOD_LABEL[e], `reverse label for ${e}`);
+    }
+    assertEq(HITPAY_METHOD_ENUM['TNG eWallet'], 'touch_n_go', 'TNG enum');
+    assertEq(HITPAY_METHOD_ENUM['DuitNow QR'], 'duitnow', 'DuitNow enum');
+    assertEq(HITPAY_METHOD_ENUM['ShopeePay'], 'shopee_pay', 'ShopeePay enum');
+    assertEq(HITPAY_METHOD_ENUM['GrabPay'], 'grabpay_direct', 'GrabPay enum');
+    assertEq(HITPAY_METHOD_ENUM['FPX'], 'fpx', 'FPX enum');
+    assertEq(HITPAY_METHOD_ENUM['Apple Pay'], 'card', 'Apple Pay rides the card rail');
+  });
+
+  pay.it('payout accounts are validated, owner-only and restricted to owner/admin', async () => {
+    repo.setSession(OWNER);
+    assert(!!(await repo.savePayoutAccount(MOBILE, { bankName: '', accountNumber: '12345678', accountHolderName: 'Mei Chen' })).err, 'bank required');
+    assert(!!(await repo.savePayoutAccount(MOBILE, { bankName: 'Maybank', accountNumber: '12a34', accountHolderName: 'Mei Chen' })).err, 'digits only, 6–20');
+    assert(!!(await repo.savePayoutAccount(MOBILE, { bankName: 'Maybank', accountNumber: '12345678', accountHolderName: '' })).err, 'holder required');
+    const ok = (await repo.savePayoutAccount(MOBILE, { bankName: 'Maybank', accountNumber: '5142 8812 3456', accountHolderName: 'Mei Chen' }));
+    assert(!ok.err, `saved: ${ok.err}`);
+    assertEq(ok.value!.accountNumber, '514288123456', 'spaces stripped');
+    repo.setSession(ADMIN);
+    assertEq((await repo.savePayoutAccount(MOBILE, { bankName: 'X', accountNumber: '1234567890', accountHolderName: 'X' })).err, 'Only the studio owner can manage payout details.', 'non-owner refused');
+    assertEq(repo.payoutAccountOf(MOBILE)!.bankName, 'Maybank', 'admin reads for operations');
+    repo.setSession('ulina');
+    assertEq(repo.payoutAccountOf(MOBILE), undefined, 'other customers cannot read bank details');
+    repo.setSession(OWNER);
+    assertEq(repo.payoutAccountOf(MOBILE)!.bankName, 'Maybank', 'owner reads their own');
+  });
+
+  repo.setSession(null);
+}

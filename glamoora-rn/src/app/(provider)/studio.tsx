@@ -107,8 +107,8 @@ export default function StudioScreen() {
     if (t === 'passport') setDocBack('');
   };
 
-  const saveDoc = () => {
-    const r = saveIdentityDoc(p.id, docType, docFront, docBack);
+  const saveDoc = async () => {
+    const r = await saveIdentityDoc(p.id, docType, docFront, docBack);
     if (r.err) {
       app.showToast(r.err);
       return;
@@ -158,8 +158,8 @@ export default function StudioScreen() {
     return svcs.find((x) => x.categoryId === cat)?.id || '';
   };
 
-  const startApp = () => {
-    const r = saveApplicationDraft(p.id);
+  const startApp = async () => {
+    const r = await saveApplicationDraft(p.id);
     if (r.err) {
       app.showToast(r.err);
       return;
@@ -178,9 +178,9 @@ export default function StudioScreen() {
     setCertFiles((f) => (f.includes(r.uri) ? f : [...f, r.uri]));
   };
 
-  const saveCert = () => {
+  const saveCert = async () => {
     if (!appData) return;
-    const r = saveCredentialEvidence(p.id, {
+    const r = await saveCredentialEvidence(p.id, {
       type: certType,
       issuingAuthority: certAuthority,
       referenceNumber: certRef,
@@ -346,8 +346,8 @@ export default function StudioScreen() {
                     size="sm"
                     block
                     style={{ marginTop: 10 }}
-                    onPress={() => {
-                      const r = requestVerification(p.id);
+                    onPress={async () => {
+                      const r = await requestVerification(p.id);
                       app.bump();
                       app.showToast(r.err || 'Request sent — the Glamoora team will review your studio');
                     }}
@@ -453,8 +453,8 @@ export default function StudioScreen() {
                       size="sm"
                       block
                       style={{ marginTop: 8 }}
-                      onPress={() => {
-                        const r = submitApplication(appData.id);
+                      onPress={async () => {
+                        const r = await submitApplication(appData.id);
                         app.showToast(r.err || 'Application submitted — the Glamoora team will review it');
                         app.bump();
                       }}
@@ -594,6 +594,9 @@ function ProviderCoverage() {
   const [cov, setCov] = useState<string[]>(() => tp?.coverageAreas || []);
   const [mobile, setMobile] = useState(!!tp?.mobileEnabled);
   const [radius, setRadius] = useState(tp?.radiusKm || 10);
+  // Travel cost policy (ARD-TRAVEL-01): free km then a per-km rate.
+  const [freeKm, setFreeKm] = useState(tp?.surchargePolicy ? String(tp.surchargePolicy.freeKm) : '5');
+  const [perKmRate, setPerKmRate] = useState(tp?.surchargePolicy ? String(tp.surchargePolicy.perKmRate) : '1.50');
   const [covState, setCovState] = useState(MALAYSIAN_STATES[0].name);
   const [openState, setOpenState] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
@@ -674,9 +677,24 @@ function ProviderCoverage() {
     setCov([...cov.filter((x) => x !== s), key]);
   };
 
-  const saveCoverage = () => {
+  const saveCoverage = async () => {
     setErr(null);
-    const r = saveTravelProfile(p.id, { mobileEnabled: mobile, radiusKm: radius, coverageAreas: cov });
+    const fk = parseFloat(freeKm);
+    const rate = parseFloat(perKmRate);
+    if (mobile && (!isFinite(fk) || fk < 0)) {
+      setErr('Free travel distance must be 0 km or more.');
+      return;
+    }
+    if (mobile && (!isFinite(rate) || rate < 0)) {
+      setErr('Per-km travel rate must be RM0.00 or more.');
+      return;
+    }
+    const r = await saveTravelProfile(p.id, {
+      mobileEnabled: mobile,
+      radiusKm: radius,
+      coverageAreas: cov,
+      surchargePolicy: mobile ? { freeKm: fk, perKmRate: Math.round(rate * 100) / 100 } : null,
+    });
     if (r.err) {
       setErr(r.err);
       return;
@@ -779,6 +797,24 @@ function ProviderCoverage() {
                 </Pressable>
               ))}
             </View>
+            {mobile ? (
+              <View style={{ borderTopWidth: 1, borderTopColor: C.line, marginTop: 12, paddingTop: 10 }}>
+                <Text style={lbl}>Travel cost — charged to the customer</Text>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }}>
+                  The first km are free, then RM per km beyond that. Added to the booking price at checkout.
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11.5, color: C.ink2, marginBottom: 4 }}>Free distance (km)</Text>
+                    <TextInput style={inp} value={freeKm} onChangeText={setFreeKm} keyboardType="decimal-pad" placeholder="5" placeholderTextColor={C.ink3} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11.5, color: C.ink2, marginBottom: 4 }}>Rate per km (RM)</Text>
+                    <TextInput style={inp} value={perKmRate} onChangeText={setPerKmRate} keyboardType="decimal-pad" placeholder="1.50" placeholderTextColor={C.ink3} />
+                  </View>
+                </View>
+              </View>
+            ) : null}
             <Btn label="Save coverage" variant="p" size="sm" block style={{ marginTop: 12 }} onPress={saveCoverage} />
           </View>
         </View>

@@ -5,11 +5,12 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } f
 import { LocBadge } from '../../../components/cards';
 import { TopBar } from '../../../components/topbar';
 import { Btn, Card, Chip, Note, Row } from '../../../components/ui';
-import { activeServicesOf, createBooking, providerSlots, profileOf, serviceOf } from '../../../db/core';
+import { activeServicesOf, createBooking, getTravelProfile, providerSlots, profileOf, serviceOf } from '../../../db/core';
+import { travelFeeFor } from '../../../domain/metrics';
 import { AREAS } from '../../../data/seed';
 import { useApp } from '../../../store';
 import { C, R, SERIF } from '../../../theme';
-import { addDays, addMin, dISO, fmtDate, fmtDateLong, fmtRM, parseISO } from '../../../utils';
+import { addDays, addMin, dISO, fmtDate, fmtDateLong, fmtRM, haversine, parseISO } from '../../../utils';
 
 export default function BookScreen() {
   const { id, svc: svcParam } = useLocalSearchParams<{ id: string; svc?: string }>();
@@ -52,11 +53,16 @@ export default function BookScreen() {
 
   const slots = date && svc ? providerSlots(p.id, svc.id, date) : [];
 
-  const confirm = () => {
+  const atHome = !!svc && (svc.locationType === 'customer' || (svc.locationType === 'both' && loc === 'home'));
+  const visitArea = AREAS.find((a) => a.name === locArea);
+  const visitDist = atHome && visitArea ? haversine(visitArea.lat, visitArea.lng, p.lat, p.lng) : 0;
+  const travelFee = atHome && visitArea ? travelFeeFor(visitDist, getTravelProfile(p.id)?.surchargePolicy ?? null) : 0;
+  const total = svc ? svc.price + travelFee : 0;
+
+  const confirm = async () => {
     if (!date || !start || !svc) return;
-    const atHome = svc.locationType === 'customer' || (svc.locationType === 'both' && loc === 'home');
     const location = atHome ? locArea : p.addr;
-    const res = createBooking(u.id, svc.id, date, start, location, notes);
+    const res = await createBooking(u.id, svc.id, date, start, location, notes, atHome ? visitArea?.lat : undefined, atHome ? visitArea?.lng : undefined);
     if (res.err) {
       setErr(res.err);
       return;
@@ -189,15 +195,27 @@ export default function BookScreen() {
                 <Ionicons name="wallet-outline" size={15} color={C.ink3} />
                 <Text style={{ color: C.ink3, fontSize: 12 }}>Payment</Text>
               </Row>
-              <Text style={{ fontFamily: SERIF, fontSize: 21, color: C.ink, fontWeight: '700' }}>{fmtRM(svc.price)}</Text>
+              <Text style={{ fontFamily: SERIF, fontSize: 21, color: C.ink, fontWeight: '700' }}>{fmtRM(total)}</Text>
             </View>
-            <Note>Pay after the service. Mock payment — no card details collected.</Note>
+            {atHome ? (
+              <View style={{ marginTop: 8, gap: 4 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ color: C.ink3, fontSize: 12 }}>Service</Text>
+                  <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{fmtRM(svc.price)}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ color: C.ink3, fontSize: 12 }}>Travel fee ({visitDist.toFixed(1)} km)</Text>
+                  <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{travelFee ? fmtRM(travelFee) : 'Free'}</Text>
+                </View>
+              </View>
+            ) : null}
+            <Note>Pay after the service — card, Apple Pay, Google Pay, FPX, DuitNow QR, TNG, ShopeePay or GrabPay. Mock checkout, no card details collected.{atHome && travelFee ? ' Travel fee covers the professional\'s trip to you.' : ''}</Note>
             {err ? (
               <View style={{ backgroundColor: C.redBg, borderRadius: 10, padding: 10, marginTop: 10 }}>
                 <Text style={{ color: C.red, fontSize: 13 }}>{err}</Text>
               </View>
             ) : null}
-            <Btn label={'Confirm booking · ' + fmtRM(svc.price)} variant="p" block onPress={confirm} style={{ marginTop: 12 }} />
+            <Btn label={'Confirm booking · ' + fmtRM(total)} variant="p" block onPress={confirm} style={{ marginTop: 12 }} />
           </Card>
         ) : (
           <Text style={{ textAlign: 'center', color: C.ink3, fontSize: 13 }}>Select a date, then a time slot to continue.</Text>

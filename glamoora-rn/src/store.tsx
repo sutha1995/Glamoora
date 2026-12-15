@@ -13,7 +13,7 @@ interface AppCtx {
   bump: () => void;
   /** Fire a product-analytics event (PRD §16). Safe to call from any screen. */
   track: (name: AnalyticsEventName, meta?: Record<string, string | number | boolean>, ids?: { providerId?: string; bookingId?: string }) => void;
-  login: (email: string, pass: string) => string | null;
+  login: (email: string, pass: string) => Promise<string | null>;
   logout: () => void;
   register: (args: {
     role: 'customer' | 'provider';
@@ -25,7 +25,7 @@ interface AppCtx {
     bio?: string;
     area?: string;
     cats?: string[];
-  }) => string | null;
+  }) => Promise<string | null>;
   toast: string | null;
   showToast: (msg: string) => void;
 }
@@ -54,13 +54,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    (email: string, pass: string): string | null => {
-      const d = repo.snapshot();
-      const u = d.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === pass);
-      if (!u) return 'Invalid email or password. Try a demo account below.';
-      repo.setSession(u.id);
-      bump();
-      return null;
+    async (email: string, pass: string): Promise<string | null> => {
+      const err = await repo.signIn(email, pass);
+      if (!err) bump();
+      return err;
     },
     [bump]
   );
@@ -82,7 +79,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    (args: {
+    async (args: {
       role: 'customer' | 'provider';
       name: string;
       email: string;
@@ -92,57 +89,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       bio?: string;
       area?: string;
       cats?: string[];
-    }): string | null => {
-      const d = repo.snapshot();
-      const name = args.name.trim();
-      const email = args.email.trim().toLowerCase();
-      if (name.length < 2) return 'Please enter your name.';
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Please enter a valid email.';
-      if (args.pass.length < 6) return 'Password must be at least 6 characters.';
-      if (d.users.some((u) => u.email.toLowerCase() === email)) return 'An account with this email already exists.';
-      const id = 'u_' + Math.random().toString(36).slice(2, 10);
-      // default area: Bukit Bintang
-      const areaName = args.area || 'Bukit Bintang, KL';
-      const coords =
-        [
-          { n: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
-          { n: 'KLCC, KL', lat: 3.1579, lng: 101.7117 },
-          { n: 'Bangsar, KL', lat: 3.136, lng: 101.675 },
-          { n: 'Mont Kiara, KL', lat: 3.167, lng: 101.652 },
-          { n: 'Damansara, KL', lat: 3.158, lng: 101.613 },
-          { n: 'Cheras, KL', lat: 3.0987, lng: 101.74 },
-          { n: 'Petaling Jaya, SY', lat: 3.125, lng: 101.625 },
-          { n: 'Subang Jaya, SY', lat: 3.075, lng: 101.587 },
-        ].find((x) => x.n === areaName) || { n: areaName, lat: 3.145, lng: 101.71 };
-      d.users.push({
-        id, role: args.role, email, password: args.pass, name, phone: args.phone,
-        area: coords.n, lat: coords.lat, lng: coords.lng, createdAt: Date.now(),
-      });
-      if (args.role === 'provider') {
-        d.profiles.push({
-          id: 'p_' + Math.random().toString(36).slice(2, 10),
-          userId: id,
-          displayName: (args.biz || '').trim() || name + ' Studio',
-          bio: (args.bio || '').trim() || 'New on Glamoora — check out my work!',
-          addr: coords.n + ' area, Kuala Lumpur',
-          lat: coords.lat, lng: coords.lng,
-          radiusKm: 10,
-          verification: 'unverified',
-          avg: 0,
-          reviewCount: 0,
-          categoryIds: args.cats?.length ? args.cats : ['c1'],
-          phone: args.phone,
-          photo: '',
-        });
-      }
-      repo.setSession(id);
-      repo.track({ name: args.role === 'provider' ? 'provider_signup' : 'signup', actorId: id });
-      if (args.role === 'provider') {
-        const created = repo.myProfile();
-        if (created) repo.track({ name: 'profile_completed', actorId: id, providerId: created.id });
-      }
-      bump();
-      return null;
+    }): Promise<string | null> => {
+      const err = await repo.signUp(args);
+      if (!err) bump();
+      return err;
     },
     [bump]
   );

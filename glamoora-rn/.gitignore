@@ -42,3 +42,5 @@ example
 /ios
 /android
 .verify/
+.env
+.env.local

@@ -19,13 +19,13 @@ export default function AuthScreen() {
   const [err, setErr] = useState<string | null>(null);
   const [cats, setCats] = useState<Record<string, boolean>>({ c1: true });
 
-  const doLogin = (em: string, pw: string) => {
-    const e = app.login(em, pw);
+  const doLogin = async (em: string, pw: string) => {
+    const e = await app.login(em, pw);
     if (e) setErr(e);
     else router.replace('/');
   };
-  const doRegister = () => {
-    const e = app.register({ role: regRole, name, email, phone, pass, biz, bio, area: 'Bukit Bintang, KL', cats: Object.keys(cats).filter((k) => cats[k]) });
+  const doRegister = async () => {
+    const e = await app.register({ role: regRole, name, email, phone, pass, biz, bio, area: 'Bukit Bintang, KL', cats: Object.keys(cats).filter((k) => cats[k]) });
     if (e) setErr(e);
     else router.replace('/');
   };

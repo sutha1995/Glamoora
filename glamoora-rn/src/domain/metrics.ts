@@ -3,7 +3,7 @@
  * and bookings. No storage imports, so the same numbers can be computed on a
  * device or later inside Postgres.
  */
-import type { AnalyticsEvent, AnalyticsEventName, Booking, DB } from '../types';
+import type { AnalyticsEvent, AnalyticsEventName, Booking, DB, SurchargePolicy } from '../types';
 
 export interface FunnelStep {
   label: string;
@@ -170,6 +170,29 @@ export function marketplaceMetrics(i: MetricsInput): MarketplaceMetrics {
   };
 }
 
+/* ================= money: travel fee & payout split ================= */
+
+/** Glamoora's commission on a paid booking (10%). */
+export const PLATFORM_FEE_PCT = 0.1;
+
+/**
+ * Distance-based travel surcharge for an at-home visit (ARD-TRAVEL-01).
+ * The first `freeKm` of straight-line distance is free; beyond that every
+ * started km is charged at `perKmRate`, rounded to the nearest sen.
+ * A studio without a policy charges nothing.
+ */
+export function travelFeeFor(distKm: number, policy: SurchargePolicy | null | undefined): number {
+  if (!policy || policy.perKmRate <= 0) return 0;
+  const billable = Math.max(0, Math.ceil(distKm - policy.freeKm));
+  if (billable <= 0) return 0;
+  return Math.round(billable * policy.perKmRate * 100) / 100;
+}
+
+/** Payout split for a paid booking: the platform keeps `fee`, the provider gets `net`. */
+export function payoutSplit(gross: number): { fee: number; net: number } {
+  const fee = Math.round(gross * PLATFORM_FEE_PCT * 100) / 100;
+  return { fee, net: Math.round((gross - fee) * 100) / 100 };
+}
 /** Provider-side events for one studio, newest first (PRD §16 provider events). */
 export function providerEvents(events: AnalyticsEvent[], providerId: string): AnalyticsEvent[] {
   return events.filter((e) => e.providerId === providerId);

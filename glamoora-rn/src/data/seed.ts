@@ -2,7 +2,7 @@ import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
 /** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
-export const SEED_VERSION = 13;
+export const SEED_VERSION = 14;
 
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
@@ -67,6 +67,8 @@ export function seed(): DB {
     customerAddresses: [],
     visits: [],
     visitEvents: [],
+    payoutAccounts: [],
+    payouts: [],
   };
 
   const mkUser = (id: string, role: 'customer' | 'provider' | 'admin', email: string, name: string, phone: string, area: string) => {
@@ -396,6 +398,13 @@ export function seed(): DB {
       { id: uid('ve'), bookingId: booking.id, type: 'kit_packed', note: 'Gel kit and lamp packed.', actorId: 'umei', occurredAt: Date.now() - 9e5 },
     );
   }
+
+  /* ================= payouts seed ================= */
+  // Restricted bank details — demo placeholder values, never real accounts.
+  db.payoutAccounts.push(
+    { providerId: 'p1', bankName: 'Maybank', accountNumber: '514288123456', accountHolderName: 'Aina Faridah', updatedAt: Date.now() - 40 * 864e5 },
+    { providerId: 'p3', bankName: 'CIMB Bank', accountNumber: '760022458891', accountHolderName: 'Priya Nair', updatedAt: Date.now() - 35 * 864e5 },
+  );
 
   /* ================= moderation seed (PRD Phase 15) ================= */
   const repPortfolio = db.portfolio.find((x) => x.providerId === 'p6');

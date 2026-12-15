@@ -88,7 +88,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
 
   const saved = listCustomerAddresses(u.id);
 
-  const saveManual = () => {
+  const saveManual = async () => {
     setErr(null);
     if (!street.trim()) {
       setErr('Fill in your street.');
@@ -104,7 +104,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
     const lng = sel?.lng ?? cap?.lng ?? AREAS[0].lng;
     const label = sel?.name ?? `${city.trim()}, ${stateSel}`;
     const addressLine = [unit.trim(), street.trim(), city.trim(), stateSel].filter(Boolean).join(', ');
-    const r = saveCustomerAddress(u.id, {
+    const r = await saveCustomerAddress(u.id, {
       label: 'Home',
       addressLine,
       lat,

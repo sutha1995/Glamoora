@@ -133,6 +133,10 @@ export interface Booking {
   payment: string;
   /** Mock payment state machine (PRD Phase 14): unpaid -> mock_paid -> refunded. */
   paymentStatus: PaymentStatus;
+  /** Why the customer or provider cancelled, captured at cancellation time. */
+  cancelReason?: string;
+  /** Why a paid booking was refunded, captured at refund time. */
+  refundReason?: string;
   /**
    * Travel-buffer hold range for at-home bookings (TDD §5): the specialist's
    * travel time is reserved around the execution window. Null for studio
@@ -140,6 +144,12 @@ export interface Booking {
    */
   holdStart?: string | null;
   holdEnd?: string | null;
+  /** Service price before the travel fee. Null on legacy rows (equals `price`). */
+  servicePrice?: number;
+  /** Distance-based travel surcharge the customer pays for at-home visits. */
+  travelFee?: number;
+  /** Straight-line distance (km) between the studio base and the visit address. */
+  distanceKm?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -252,6 +262,37 @@ export interface HomeVisit {
 
 export type VisitEventType = 'kit_packed' | 'on_the_way' | 'arrived' | 'in_service' | 'complete';
 
+/* ================= payouts (payments both sides) ================= */
+
+/** Restricted bank details Glamoora pays provider earnings into. */
+export interface PayoutAccount {
+  providerId: string;
+  bankName: string;
+  /** Bank account number — digits only, stored restricted like identity docs. */
+  accountNumber: string;
+  accountHolderName: string;
+  updatedAt: number;
+}
+
+/** Life cycle of a provider payout: earned → disbursed (or cancelled on refund). */
+export type PayoutStatus = 'pending' | 'paid' | 'cancelled';
+
+/** One earnings line per paid booking, split with the platform fee. */
+export interface Payout {
+  id: string;
+  bookingId: string;
+  providerId: string;
+  /** What the customer paid (service + travel fee). */
+  gross: number;
+  /** Glamoora commission. */
+  fee: number;
+  /** gross − fee — the amount transferred to the provider's bank account. */
+  net: number;
+  status: PayoutStatus;
+  createdAt: number;
+  paidAt: number | null;
+}
+
 /** Provider-authored, append-only visit progress (PRD-11). */
 export interface VisitEvent {
   id: string;
@@ -277,6 +318,8 @@ export type AnalyticsEventName =
   /* v2 at-home marketplace */
   | 'address_saved' | 'application_submitted' | 'application_reviewed'
   | 'travel_profile_updated' | 'visit_event'
+  | 'payout_account_saved' | 'payout_created' | 'payout_paid' | 'payout_cancelled'
+  | 'payment_refunded'
   /* ai */
   | 'ai_search' | 'ai_assistant';
 
@@ -337,6 +380,10 @@ export interface DB {
   customerAddresses: CustomerAddress[];
   visits: HomeVisit[];
   visitEvents: VisitEvent[];
+  /* payouts */
+  /** Restricted bank details keyed by provider id — owner/admin read only. */
+  payoutAccounts: PayoutAccount[];
+  payouts: Payout[];
 }
 
 export interface Area {

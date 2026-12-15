@@ -55,8 +55,8 @@ export default function ReviewScreen() {
             variant="p"
             block
             disabled={stars === 0}
-            onPress={() => {
-              const res = addReview(b.id, stars, comment);
+            onPress={async () => {
+              const res = await addReview(b.id, stars, comment);
               if (res.err) {
                 setErr(res.err);
                 return;

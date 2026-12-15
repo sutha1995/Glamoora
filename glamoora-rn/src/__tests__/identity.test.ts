@@ -21,30 +21,30 @@ const PP_PAGE = 'data:image/jpeg;base64,demo-passport-page';
 export async function identityTests(): Promise<void> {
   await repo.reset();
 
-  idt.it('only the studio owner can save identity evidence', () => {
+  idt.it('only the studio owner can save identity evidence', async () => {
     repo.setSession(CUSTOMER);
-    assert(!!repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK).err, 'a customer cannot submit for a studio');
+    assert(!!(await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK)).err, 'a customer cannot submit for a studio');
     repo.setSession('uadmin');
-    assert(!!repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK).err, 'not even an admin writes on behalf of the owner');
+    assert(!!(await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK)).err, 'not even an admin writes on behalf of the owner');
   });
 
-  idt.it('an IC needs both sides; a passport is one page only', () => {
+  idt.it('an IC needs both sides; a passport is one page only', async () => {
     repo.setSession(OWNER);
-    const noFront = repo.saveIdentityDoc(STUDIO, 'ic', '', IC_BACK);
+    const noFront = (await repo.saveIdentityDoc(STUDIO, 'ic', '', IC_BACK));
     assert(!!noFront.err, 'ic without a front refused');
-    const noBack = repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, '');
+    const noBack = (await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, ''));
     assert(!!noBack.err, 'ic without a back refused');
     assert(/front and back/i.test(noBack.err!), 'explains both sides are required');
-    const ppWithBack = repo.saveIdentityDoc(STUDIO, 'passport', PP_PAGE, IC_BACK);
+    const ppWithBack = (await repo.saveIdentityDoc(STUDIO, 'passport', PP_PAGE, IC_BACK));
     assert(!!ppWithBack.err, 'passport + back page refused');
     assert(/one page/i.test(ppWithBack.err!), 'explains the passport single-image rule');
-    const bigDoc = repo.saveIdentityDoc(STUDIO, 'ic', 'x'.repeat(700_000), IC_BACK);
+    const bigDoc = (await repo.saveIdentityDoc(STUDIO, 'ic', 'x'.repeat(700_000), IC_BACK));
     assert(!!bigDoc.err, 'oversized image refused');
   });
 
-  idt.it('saves the IC once both sides are present', () => {
+  idt.it('saves the IC once both sides are present', async () => {
     repo.setSession(OWNER);
-    const res = repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK);
+    const res = (await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK));
     assert(!res.err, `owner IC accepted: ${res.err}`);
     const doc = repo.identityDoc(STUDIO)!;
     assertEq(doc.type, 'ic', 'document type stored');
@@ -55,7 +55,7 @@ export async function identityTests(): Promise<void> {
     assert(names.includes('id_doc_saved'), 'analytics event recorded');
   });
 
-  idt.it('restricted read: only the owner and admins see the document', () => {
+  idt.it('restricted read: only the owner and admins see the document', async () => {
     repo.setSession(OWNER);
     assert(!!repo.identityDoc(STUDIO), 'owner reads their own document');
     repo.setSession(ADMIN);
@@ -66,43 +66,43 @@ export async function identityTests(): Promise<void> {
     assertEq(repo.identityDoc('p1'), undefined, 'no cross-provider leak either');
   });
 
-  idt.it('verification cannot be requested without identity evidence', () => {
+  idt.it('verification cannot be requested without identity evidence', async () => {
     repo.setSession(OWNER);
     repo.removeIdentityDoc(STUDIO);
     assert(!repo.identityDoc(STUDIO), 'document gone');
-    const res = repo.requestVerification(STUDIO);
+    const res = (await repo.requestVerification(STUDIO));
     assert(!!res.err, 'thin application refused');
     assert(/identity/i.test(res.err!), 'says the identity document is missing');
   });
 
-  idt.it('a single passport page completes the application', () => {
+  idt.it('a single passport page completes the application', async () => {
     repo.setSession(OWNER);
-    const pp = repo.saveIdentityDoc(STUDIO, 'passport', PP_PAGE);
+    const pp = (await repo.saveIdentityDoc(STUDIO, 'passport', PP_PAGE));
     assert(!pp.err, `passport accepted: ${pp.err}`);
     const doc = repo.identityDoc(STUDIO)!;
     assertEq(doc.type, 'passport', 'passport type stored');
     assertEq(doc.back, null, 'passport must have no back page');
-    const res = repo.requestVerification(STUDIO);
+    const res = (await repo.requestVerification(STUDIO));
     assert(!res.err, `request accepted with the doc: ${res.err}`);
     assertEq(repo.profileOf(STUDIO)!.verification, 'pending', 'now in the queue');
   });
 
-  idt.it('evidence is frozen once the studio is verified or suspended', () => {
+  idt.it('evidence is frozen once the studio is verified or suspended', async () => {
     repo.setSession(ADMIN);
     repo.setVerification(STUDIO, 'suspended');
     repo.setSession(OWNER);
-    assert(!!repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK).err, 'suspended studios must contact support');
+    assert(!!(await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK)).err, 'suspended studios must contact support');
     repo.setSession(ADMIN);
     repo.setVerification(STUDIO, 'verified');
     repo.setSession(OWNER);
-    assert(!!repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK).err, 'a verified studio cannot restage evidence');
+    assert(!!(await repo.saveIdentityDoc(STUDIO, 'ic', IC_FRONT, IC_BACK)).err, 'a verified studio cannot restage evidence');
     repo.setSession(OWNER);
     repo.removeIdentityDoc(STUDIO);
     assert(!!repo.identityDoc(STUDIO), 'removal refused too, pending or verified');
   });
 
-  idt.it('refuses to touch unknown studios', () => {
-    assert(!!repo.saveIdentityDoc('missing', 'ic', IC_FRONT, IC_BACK).err, 'unknown provider refused');
+  idt.it('refuses to touch unknown studios', async () => {
+    assert(!!(await repo.saveIdentityDoc('missing', 'ic', IC_FRONT, IC_BACK)).err, 'unknown provider refused');
   });
 
   repo.setSession(null);

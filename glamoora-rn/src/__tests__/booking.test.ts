@@ -32,21 +32,21 @@ function freeDay(providerId: string, serviceId: string): { date: string; start: 
   throw new Error('no free day in the next 60 days');
 }
 
-function reserve(
+async function reserve(
   customerId = CUSTOMER,
   providerId = STUDIO,
   serviceId = serviceOf(providerId).id,
   at?: { date: string; start: string }
-): { b: Booking; date: string; start: string } {
+): Promise<{ b: Booking; date: string; start: string }> {
   const slot = at || freeDay(providerId, serviceId);
-  const res = repo.createBooking({
+  const res = (await repo.createBooking({
     customerId,
     serviceId,
     date: slot.date,
     start: slot.start,
     location: 'Provider studio',
     notes: 'automated check',
-  });
+  }));
   assert(!res.err, `booking should succeed: ${res.err}`);
   dayCursor += 1;
   return { b: res.value!, date: slot.date, start: slot.start };
@@ -65,8 +65,8 @@ export async function bookingTests(): Promise<void> {
   await repo.init();
   const svc = serviceOf();
 
-  it('creates a pending booking with the right end time, price and reference', () => {
-    const { b, start } = reserve();
+  it('creates a pending booking with the right end time, price and reference', async () => {
+    const { b, start } = await reserve();
     assertEq(b.status, 'pending', 'starts pending');
     assertEq(b.paymentStatus, 'unpaid', 'starts unpaid');
     assert(b.ref.startsWith('GLM-'), 'reference format');
@@ -75,53 +75,53 @@ export async function bookingTests(): Promise<void> {
     assertEq(b.serviceId, svc.id, 'service linked');
   });
 
-  it('prevents a second booking of the same slot (no double booking)', () => {
-    const { date, start } = reserve();
-    const again = repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' });
+  it('prevents a second booking of the same slot (no double booking)', async () => {
+    const { date, start } = await reserve();
+    const again = (await repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' }));
     assert(!!again.err, 'the same slot must not be bookable twice');
     assert(/taken|available/i.test(again.err!), `explains why: ${again.err}`);
     assert(!repo.providerSlots(STUDIO, svc.id, date).includes(start), 'the slot disappears from the grid');
   });
 
-  it('still allows a different slot on the same day', () => {
-    const { date } = reserve();
+  it('still allows a different slot on the same day', async () => {
+    const { date } = await reserve();
     const slots = repo.providerSlots(STUDIO, svc.id, date);
     assert(slots.length > 0, 'other slots remain that day');
-    const res = repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start: slots[0], location: 'Provider studio', notes: '' });
+    const res = (await repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start: slots[0], location: 'Provider studio', notes: '' }));
     assert(!res.err, `a different slot should work: ${res.err}`);
   });
 
-  it('rejects a time the studio never offered', () => {
-    const { date } = reserve();
-    const res = repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start: '03:00', location: 'Provider studio', notes: '' });
+  it('rejects a time the studio never offered', async () => {
+    const { date } = await reserve();
+    const res = (await repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start: '03:00', location: 'Provider studio', notes: '' }));
     assert(!!res.err, 'a 3am slot must be rejected');
   });
 
-  it('rejects booking on a closed day', () => {
-    const res = repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date: closedDate(STUDIO), start: '11:00', location: 'Provider studio', notes: '' });
+  it('rejects booking on a closed day', async () => {
+    const res = (await repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date: closedDate(STUDIO), start: '11:00', location: 'Provider studio', notes: '' }));
     assert(!!res.err, 'closed days must be rejected');
     assert(/closed/i.test(res.err!), 'says the day is closed');
   });
 
-  it('rejects an inactive service', () => {
+  it('rejects an inactive service', async () => {
     repo.setServiceActive(svc.id, false);
     const { date, start } = freeDay(STUDIO, svc.id);
-    const res = repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' });
+    const res = (await repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' }));
     assert(!!res.err, 'inactive services cannot be booked');
     repo.setServiceActive(svc.id, true);
   });
 
-  it('rejects booking a suspended studio', () => {
+  it('rejects booking a suspended studio', async () => {
     repo.setVerification(STUDIO, 'suspended');
     const { date, start } = freeDay(STUDIO, svc.id);
-    const res = repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' });
+    const res = (await repo.createBooking({ customerId: CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' }));
     assert(!!res.err, 'suspended studios must not be bookable');
     assert(/suspended/i.test(res.err!), 'explains the suspension');
     repo.setVerification(STUDIO, 'verified');
   });
 
-  it('moves pending -> confirmed -> completed and refuses illegal jumps', () => {
-    const { b } = reserve();
+  it('moves pending -> confirmed -> completed and refuses illegal jumps', async () => {
+    const { b } = await reserve();
     repo.setSession(OWNER);
     assertEq(repo.setBookingStatus(b.id, false, 'complete'), false, 'cannot complete a pending booking');
     assertEq(repo.setBookingStatus(b.id, false, 'noshow'), false, 'cannot mark a pending booking as no-show');
@@ -131,8 +131,8 @@ export async function bookingTests(): Promise<void> {
     assertEq(repo.snapshot().bookings.find((x) => x.id === b.id)!.status, 'completed', 'status persisted');
   });
 
-  it('enforces ownership: customers cancel their own bookings only', () => {
-    const { b } = reserve();
+  it('enforces ownership: customers cancel their own bookings only', async () => {
+    const { b } = await reserve();
     repo.setSession(STRANGER);
     assertEq(repo.setBookingStatus(b.id, true, 'cancel'), false, 'another customer cannot cancel it');
 
@@ -142,44 +142,44 @@ export async function bookingTests(): Promise<void> {
     assertEq(repo.setBookingStatus(b.id, true, 'cancel'), true, 'the owner can cancel');
   });
 
-  it('enforces ownership: a different studio cannot touch this booking', () => {
-    const { b } = reserve();
+  it('enforces ownership: a different studio cannot touch this booking', async () => {
+    const { b } = await reserve();
     repo.setSession('umelissa'); // owns p2, not p1
     assertEq(repo.setBookingStatus(b.id, false, 'accept'), false, 'another provider is refused');
     repo.setSession(OWNER);
     assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'the real provider can accept');
   });
 
-  it('releases the slot when a booking is cancelled', () => {
-    const { b, date, start } = reserve();
+  it('releases the slot when a booking is cancelled', async () => {
+    const { b, date, start } = await reserve();
     assert(!repo.providerSlots(STUDIO, svc.id, date).includes(start), 'booked slot is gone');
     repo.setSession(CUSTOMER);
     repo.setBookingStatus(b.id, true, 'cancel');
     assert(repo.providerSlots(STUDIO, svc.id, date).includes(start), 'cancelled slot comes back');
-    const rebook = repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' });
+    const rebook = (await repo.createBooking({ customerId: OTHER_CUSTOMER, serviceId: svc.id, date, start, location: 'Provider studio', notes: '' }));
     assert(!rebook.err, `someone else can now take it: ${rebook.err}`);
   });
 
-  it('reviews need a completed booking, one per booking, by the right customer', () => {
-    const { b } = reserve();
+  it('reviews need a completed booking, one per booking, by the right customer', async () => {
+    const { b } = await reserve();
     repo.setSession(OWNER);
     repo.setBookingStatus(b.id, false, 'accept');
 
     repo.setSession(CUSTOMER);
-    assert(!!repo.addReview(b.id, 5, 'too early').err, 'confirmed bookings cannot be reviewed yet');
+    assert(!!(await repo.addReview(b.id, 5, 'too early')).err, 'confirmed bookings cannot be reviewed yet');
 
     repo.setSession(OWNER);
     repo.setBookingStatus(b.id, false, 'complete');
 
     repo.setSession(STRANGER);
-    assert(!!repo.addReview(b.id, 5, 'not mine').err, 'another customer cannot review it');
+    assert(!!(await repo.addReview(b.id, 5, 'not mine')).err, 'another customer cannot review it');
 
     repo.setSession(CUSTOMER);
-    assert(!!repo.addReview(b.id, 9, 'out of range').err, 'rating must be 1-5');
-    assert(!!repo.addReview(b.id, 0, 'out of range').err, 'rating must be 1-5');
-    const first = repo.addReview(b.id, 5, 'Flawless set, arrived early, spotless hygiene.');
+    assert(!!(await repo.addReview(b.id, 9, 'out of range')).err, 'rating must be 1-5');
+    assert(!!(await repo.addReview(b.id, 0, 'out of range')).err, 'rating must be 1-5');
+    const first = (await repo.addReview(b.id, 5, 'Flawless set, arrived early, spotless hygiene.'));
     assert(!first.err, `review should succeed: ${first.err}`);
-    assert(!!repo.addReview(b.id, 4, 'again').err, 'only one review per booking');
+    assert(!!(await repo.addReview(b.id, 4, 'again')).err, 'only one review per booking');
 
     const mine = repo.reviewsOf(STUDIO);
     const p = repo.profileOf(STUDIO)!;
@@ -187,26 +187,26 @@ export async function bookingTests(): Promise<void> {
     assertEq(p.avg, Math.round((mine.reduce((a, r) => a + r.rating, 0) / mine.length) * 10) / 10, 'average recomputed');
   });
 
-  it('mock payments only move unpaid -> mock_paid -> refunded', () => {
-    const { b } = reserve();
+  it('mock payments only move unpaid -> mock_paid -> refunded', async () => {
+    const { b } = await reserve();
     assertEq(repo.setPaymentStatus(b.id, 'refunded'), false, 'cannot refund an unpaid booking');
     assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'mark paid');
-    assertEq(repo.snapshot().bookings.find((x) => x.id === b.id)!.payment, 'Paid (mock)', 'mock label, never a real charge');
+    assert(/mock/i.test(repo.snapshot().bookings.find((x) => x.id === b.id)!.payment), 'mock label, never a real charge');
     assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), false, 'cannot pay twice');
     assertEq(repo.setPaymentStatus(b.id, 'refunded'), true, 'refund a paid booking');
     assertEq(repo.setPaymentStatus(b.id, 'unpaid'), false, 'refunds are final');
   });
 
-  it('admin overrides respect the legal transition table', () => {
-    const { b } = reserve();
+  it('admin overrides respect the legal transition table', async () => {
+    const { b } = await reserve();
     assertEq(repo.setBookingStatusAdmin(b.id, 'cancelled'), true, 'admin may cancel a pending booking');
     assertEq(repo.setBookingStatusAdmin(b.id, 'confirmed'), false, 'cancelled bookings cannot be revived');
     assertEq(repo.setBookingStatusAdmin(b.id, 'no_show' as never), false, 'cancelled -> no_show is illegal too');
     assertEq(repo.setBookingStatusAdmin('missing', 'cancelled'), false, 'unknown booking');
   });
 
-  it('notifies the customer through the lifecycle', () => {
-    const { b } = reserve();
+  it('notifies the customer through the lifecycle', async () => {
+    const { b } = await reserve();
     const count = () => repo.snapshot().notifs.filter((n) => n.userId === CUSTOMER).length;
     const before = count();
     repo.setSession(OWNER);
@@ -223,9 +223,9 @@ export async function bookingTests(): Promise<void> {
     assert(types.includes('review_reminder'), 'review prompt after completion');
   });
 
-  it('tracks analytics events for the marketplace funnel', () => {
+  it('tracks analytics events for the marketplace funnel', async () => {
     const before = repo.events().length;
-    const { b } = reserve();
+    const { b } = await reserve();
     repo.setSession(OWNER);
     repo.setBookingStatus(b.id, false, 'accept');
     const names = repo.events().slice(0, repo.events().length - before).map((e) => e.name);

@@ -46,6 +46,14 @@ export default function BookSuccessScreen() {
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Payment</Text>
             <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13.5 }}>{fmtRM(b.price)} · after service</Text>
           </View>
+          {b.travelFee ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
+              <Text style={{ color: C.ink3, fontSize: 12 }}>
+                Service {fmtRM(b.servicePrice ?? b.price)} + travel ({(b.distanceKm ?? 0).toFixed(1)} km)
+              </Text>
+              <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{fmtRM(b.travelFee)}</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Cancel</Text>
             <Text style={{ color: C.ink2, fontSize: 12.5 }}>Free, anytime before</Text>

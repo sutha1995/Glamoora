@@ -48,12 +48,12 @@ export function ReportSheet({ request, onClose }: { request: ReportRequest; onCl
   const [err, setErr] = useState<string | null>(null);
   const u = app.user;
 
-  const submit = () => {
+  const submit = async () => {
     if (!u) {
       setErr('Log in to file a report.');
       return;
     }
-    const res = repo.fileReport({
+    const res = await repo.fileReport({
       reporterId: u.id,
       targetType: request.targetType,
       targetId: request.targetId,

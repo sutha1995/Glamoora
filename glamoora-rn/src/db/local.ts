@@ -17,6 +17,7 @@ import {
   type TimeRange,
   type Window,
 } from '../domain/slots';
+import { payoutSplit, travelFeeFor } from '../domain/metrics';
 import type {
   AnalyticsEvent,
   Booking,
@@ -29,6 +30,8 @@ import type {
   IdDoc,
   IdDocType,
   PaymentStatus,
+  Payout,
+  PayoutAccount,
   PortfolioItem,
   PrepItem,
   ProviderProfile,
@@ -52,6 +55,7 @@ import type {
   NewBookingInput,
   NewCredentialInput,
   NewHomeVisitInput,
+  NewPayoutAccountInput,
   NewPrepItemInput,
   NewReportInput,
   NewTravelInput,
@@ -64,7 +68,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 13;
+export const DB_VERSION = 14;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -177,6 +181,19 @@ function currentApplication(providerId: string): SpecialistApplication | undefin
 }
 
 /* ================= the repository ================= */
+
+/** Distance-based travel charge for an at-home visit from the provider's base. */
+function travelCharge(provider: ProviderProfile, visitLat: number, visitLng: number): { fee: number; dist: number } {
+  const dist = haversine(visitLat, visitLng, provider.lat, provider.lng);
+  const tp = db.travelProfiles.find((t) => t.providerId === provider.id);
+  return { fee: travelFeeFor(dist, tp?.surchargePolicy ?? null), dist };
+}
+
+/** Fee-bearing booking price fields, from the service price plus travel charge. */
+function pricedFields(price: number, fee: number, dist: number) {
+  return { servicePrice: price, travelFee: fee, distanceKm: Math.round(dist * 10) / 10, price: Math.round((price + fee) * 100) / 100 };
+}
+
 export const localRepository: Repository = {
   /* ---------------- lifecycle ---------------- */
   async init() {
@@ -219,6 +236,62 @@ export const localRepository: Repository = {
   setSession(userId) {
     db.session = userId;
     persist();
+  },
+  async signIn(email, pass) {
+    const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === pass);
+    if (!u) return 'Invalid email or password. Try a demo account below.';
+    db.session = u.id;
+    persist();
+    return null;
+  },
+  async signUp(args): Promise<string | null> {
+    const name = args.name.trim();
+    const email = args.email.trim().toLowerCase();
+    if (name.length < 2) return 'Please enter your name.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Please enter a valid email.';
+    if (args.pass.length < 6) return 'Password must be at least 6 characters.';
+    if (db.users.some((u) => u.email.toLowerCase() === email)) return 'An account with this email already exists.';
+    const areaName = args.area || 'Bukit Bintang, KL';
+    const areas: Record<string, { lat: number; lng: number }> = {
+      'Bukit Bintang, KL': { lat: 3.145, lng: 101.71 },
+      'KLCC, KL': { lat: 3.1579, lng: 101.7117 },
+      'Bangsar, KL': { lat: 3.136, lng: 101.675 },
+      'Mont Kiara, KL': { lat: 3.167, lng: 101.652 },
+      'Damansara, KL': { lat: 3.158, lng: 101.613 },
+      'Cheras, KL': { lat: 3.0987, lng: 101.74 },
+      'Petaling Jaya, SY': { lat: 3.125, lng: 101.625 },
+      'Subang Jaya, SY': { lat: 3.075, lng: 101.587 },
+    };
+    const coords = areas[areaName] || { lat: 3.145, lng: 101.71 };
+    const id = 'u_' + Math.random().toString(36).slice(2, 10);
+    db.users.push({ id, role: args.role, email, password: args.pass, name, phone: args.phone, area: areaName, lat: coords.lat, lng: coords.lng, createdAt: Date.now() });
+    if (args.role === 'provider') {
+      const pid = 'p_' + Math.random().toString(36).slice(2, 10);
+      db.profiles.push({
+        id: pid,
+        userId: id,
+        displayName: (args.biz || '').trim() || name + ' Studio',
+        bio: (args.bio || '').trim() || 'New on Glamoora — check out my work!',
+        addr: areaName + ' area, Kuala Lumpur',
+        lat: coords.lat,
+        lng: coords.lng,
+        radiusKm: 10,
+        verification: 'unverified',
+        avg: 0,
+        reviewCount: 0,
+        categoryIds: args.cats?.length ? args.cats : ['c1'],
+        phone: args.phone,
+        photo: '',
+      });
+    }
+    db.session = id;
+    record(args.role === 'provider' ? 'provider_signup' : 'signup', id);
+    if (args.role === 'provider') {
+      const created = db.profiles.find((p) => p.userId === id);
+      if (created) record('profile_completed', id, { providerId: created.id });
+    }
+    persist();
+    return null;
   },
 
   /* ---------------- lookups ---------------- */
@@ -263,7 +336,7 @@ export const localRepository: Repository = {
   },
 
   /* ---------------- bookings ---------------- */
-  createBooking(input: NewBookingInput): Ok<Booking> {
+  async createBooking(input: NewBookingInput): Promise<Ok<Booking>> {
     const s = db.services.find((x) => x.id === input.serviceId);
     if (!s) return { err: 'Service not found' };
     if (!s.active) return { err: 'This service is no longer offered.' };
@@ -287,6 +360,14 @@ export const localRepository: Repository = {
         : 'That time is no longer available. Please pick another slot.' };
     }
 
+    // At-home visits carry a distance-based travel fee on top of the service
+    // price. Studio services never charge travel, whatever was passed in.
+    let priced = { servicePrice: s.price, travelFee: 0, distanceKm: 0, price: s.price };
+    if (s.locationType !== 'provider' && input.visitLat !== undefined && input.visitLng !== undefined) {
+      const tc = travelCharge(provider, input.visitLat, input.visitLng);
+      priced = pricedFields(s.price, tc.fee, tc.dist);
+    }
+
     const booking: Booking = {
       id: uid('bkg'),
       ref: newRef(),
@@ -296,7 +377,10 @@ export const localRepository: Repository = {
       date: input.date,
       start: input.start,
       end,
-      price: s.price,
+      price: priced.price,
+      servicePrice: priced.servicePrice,
+      travelFee: priced.travelFee,
+      distanceKm: priced.distanceKm || undefined,
       location: input.location,
       locType: s.locationType,
       notes: input.notes,
@@ -311,13 +395,13 @@ export const localRepository: Repository = {
     const customer = db.users.find((u) => u.id === input.customerId);
     const who = customer ? customer.name : 'A customer';
     notify(provider.userId, 'booking_new', 'New booking request', `${who} requested ${s.name} on ${input.date} at ${input.start}.`);
-    record('booking_created', input.customerId, { providerId: s.providerId, bookingId: booking.id, meta: { price: s.price } });
+    record('booking_created', input.customerId, { providerId: s.providerId, bookingId: booking.id, meta: { price: priced.price, travelFee: priced.travelFee } });
     record('booking_received', provider.userId, { providerId: s.providerId, bookingId: booking.id });
     persist();
     return { value: booking };
   },
 
-  setBookingStatus(bookingId, byCustomer, action) {
+  setBookingStatus(bookingId, byCustomer, action, reason) {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return false;
     const [from, to] = TRANSITIONS[action];
@@ -352,8 +436,10 @@ export const localRepository: Repository = {
       record('booking_rejected', p?.userId || 'system', { providerId: b.providerId, bookingId: b.id });
     }
     if (action === 'cancel') {
+      if (reason) b.cancelReason = reason;
       notify(b.customerId, 'booking_cancelled', 'Booking cancelled', `Your ${what} on ${b.date} was cancelled.`);
       if (!byCustomer && p) notify(p.userId, 'booking_cancelled', 'Booking cancelled', `${cu ? cu.name : 'A customer'} cancelled the ${what} on ${b.date}.`);
+      if (byCustomer && p) notify(p.userId, 'booking_cancelled', 'Booking cancelled', `${cu ? cu.name : 'A customer'} cancelled the ${what} on ${b.date}${reason ? ` — ${reason}` : ''}.`);
       record('booking_cancelled', byCustomer ? b.customerId : p?.userId || 'system', { providerId: b.providerId, bookingId: b.id });
     }
     if (action === 'complete') {
@@ -378,19 +464,117 @@ export const localRepository: Repository = {
     return true;
   },
 
-  setPaymentStatus(bookingId, status) {
+  setPaymentStatus(bookingId, status, method, reason) {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return false;
     if (!PAYMENT_TRANSITIONS[b.paymentStatus]?.includes(status)) return false;
     b.paymentStatus = status;
-    b.payment = status === 'mock_paid' ? 'Paid (mock)' : status === 'refunded' ? 'Refunded (mock)' : 'Pay after service';
+    b.payment =
+      status === 'mock_paid'
+        ? `Paid via ${method || 'card'} (mock)`
+        : status === 'refunded'
+        ? 'Refunded (mock)'
+        : 'Pay after service';
     b.updatedAt = Date.now();
+
+    // Payments both sides: a settled booking opens a payout line for the
+    // provider's earnings (gross minus the platform fee). A refund cancels a
+    // payout that has not been disbursed yet.
+    const ex = db.payouts.find((x) => x.bookingId === bookingId);
+    if (status === 'mock_paid' && !ex) {
+      const { fee, net } = payoutSplit(b.price);
+      db.payouts.push({
+        id: uid('po'),
+        bookingId: b.id,
+        providerId: b.providerId,
+        gross: b.price,
+        fee,
+        net,
+        status: 'pending',
+        createdAt: Date.now(),
+        paidAt: null,
+      });
+      record('payout_created', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: { method: method || 'card', net } });
+    }
+    if (status === 'refunded' && ex && ex.status === 'pending') {
+      ex.status = 'cancelled';
+      record('payout_cancelled', db.session || 'system', { providerId: b.providerId, bookingId: b.id });
+    }
+    if (status === 'refunded') {
+      if (reason) b.refundReason = reason;
+      const owner = db.profiles.find((x) => x.id === b.providerId);
+      if (owner) notify(owner.userId, 'payout_cancelled', 'Payment refunded', `${b.payment} — the payout for ${b.date} was cancelled${reason ? `: ${reason}` : ''}.`);
+      record('payment_refunded', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: reason ? { reason } : undefined });
+    }
     persist();
     return true;
   },
 
+  /* ---------------- payouts (payments both sides) ---------------- */
+  async savePayoutAccount(providerId, input: NewPayoutAccountInput): Promise<Ok<PayoutAccount>> {
+    const p = db.profiles.find((x) => x.id === providerId);
+    if (!p) return { err: 'Profile not found' };
+    if (p.userId !== db.session) return { err: 'Only the studio owner can manage payout details.' };
+    const bankName = input.bankName.trim().slice(0, 60);
+    const digits = input.accountNumber.replace(/[\s-]/g, '');
+    const holder = input.accountHolderName.trim().slice(0, 80);
+    if (!bankName) return { err: 'Choose or enter your bank.' };
+    if (!/^\d{6,20}$/.test(digits)) return { err: 'Enter a valid bank account number (6–20 digits).' };
+    if (!holder) return { err: "Enter the account holder's full name." };
+
+    const ex = db.payoutAccounts.find((x) => x.providerId === providerId);
+    const next: PayoutAccount = { providerId, bankName, accountNumber: digits, accountHolderName: holder, updatedAt: Date.now() };
+    if (ex) Object.assign(ex, next);
+    else db.payoutAccounts.push(next);
+    record('payout_account_saved', db.session || 'system', { providerId });
+    persist();
+    return { value: next };
+  },
+  payoutAccountOf(providerId) {
+    const p = db.profiles.find((x) => x.id === providerId);
+    if (!p) return undefined;
+    // Restricted read: the owner and admins only.
+    if (db.session !== p.userId && db.users.find((u) => u.id === db.session)?.role !== 'admin') {
+      return undefined;
+    }
+    return db.payoutAccounts.find((x) => x.providerId === providerId);
+  },
+  payoutsFor(providerId) {
+    const p = db.profiles.find((x) => x.id === providerId);
+    if (!p) return [];
+    const isOwner = p.userId === db.session;
+    const isAdmin = db.users.find((u) => u.id === db.session)?.role === 'admin';
+    if (!isOwner && !isAdmin) return [];
+    return db.payouts
+      .filter((x) => x.providerId === providerId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  },
+  async setPayoutStatus(payoutId, status): Promise<Ok<Payout>> {
+    if (db.users.find((u) => u.id === db.session)?.role !== 'admin') {
+      return { err: 'Only a Glamoora admin can update payouts.' };
+    }
+    const po = db.payouts.find((x) => x.id === payoutId);
+    if (!po) return { err: 'Payout not found' };
+    if (po.status === 'paid') return { err: 'This payout was already disbursed.' };
+    if (po.status === 'cancelled') return { err: 'This payout was cancelled by a refund.' };
+    if (status !== 'paid') return { err: 'Pending payouts can only be marked as paid.' };
+    po.status = 'paid';
+    po.paidAt = Date.now();
+    const b = db.bookings.find((x) => x.id === po.bookingId);
+    if (b) {
+      notify(b.customerId, 'payout', 'Payment received', 'Your payment has been settled and paid out.');
+    }
+    const p = db.profiles.find((x) => x.id === po.providerId);
+    if (p) {
+      notify(p.userId, 'payout', 'Payout sent', `RM ${po.net.toFixed(2)} was transferred to your ${db.payoutAccounts.find((a) => a.providerId === po.providerId)?.bankName || 'bank'} account.`);
+    }
+    record('payout_paid', db.session || 'system', { providerId: po.providerId, bookingId: po.bookingId, meta: { net: po.net } });
+    persist();
+    return { value: po };
+  },
+
   /* ---------------- reviews ---------------- */
-  addReview(bookingId, rating, comment): Ok<Review> {
+  async addReview(bookingId, rating, comment): Promise<Ok<Review>> {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return { err: 'Booking not found' };
     if (b.customerId !== db.session) return { err: 'You can only review your own completed booking.' };
@@ -538,7 +722,7 @@ export const localRepository: Repository = {
     if (i >= 0) db.breaks.splice(i, 1);
     persist();
   },
-  addBlocked(providerId, date, start, end, reason): Ok<never> {
+  async addBlocked(providerId, date, start, end, reason): Promise<Ok<never>> {
     if (timeToMin(end) <= timeToMin(start)) return { err: 'End time must be after the start time.' };
     if (conflictsWith(heldRanges(providerId, date), start, end)) {
       return { err: 'That time overlaps an existing booking — it stays reserved.' };
@@ -565,7 +749,7 @@ export const localRepository: Repository = {
     persist();
   },
   /* ---------------- identity documents (PRD-03, PRD §7) ---------------- */
-  saveIdentityDoc(providerId, type: IdDocType, front: string, back?: string | null): Ok<never> {
+  async saveIdentityDoc(providerId, type: IdDocType, front: string, back?: string | null): Promise<Ok<never>> {
     const p = db.profiles.find((x) => x.id === providerId);
     if (!p) return { err: 'Profile not found' };
     // Restricted evidence: only the applicant's own signed-in account writes it.
@@ -610,7 +794,7 @@ export const localRepository: Repository = {
     }
     return db.idDocs[providerId];
   },
-  requestVerification(providerId): Ok<never> {
+  async requestVerification(providerId): Promise<Ok<never>> {
     const p = db.profiles.find((x) => x.id === providerId);
     if (!p) return { err: 'Profile not found' };
     if (p.verification === 'verified') return { err: 'You are already verified.' };
@@ -647,7 +831,7 @@ export const localRepository: Repository = {
   },
 
   /* ---------------- v2 at-home marketplace (TDD §4) ---------------- */
-  saveCustomerAddress(customerId, input: NewAddressInput): Ok<CustomerAddress> {
+  async saveCustomerAddress(customerId, input: NewAddressInput): Promise<Ok<CustomerAddress>> {
     if (db.session !== customerId && db.users.find((u) => u.id === db.session)?.role !== 'admin') {
       return { err: 'You can only manage your own addresses.' };
     }
@@ -681,7 +865,7 @@ export const localRepository: Repository = {
     return db.customerAddresses.filter((a) => a.customerId === customerId);
   },
 
-  saveApplicationDraft(providerId): Ok<SpecialistApplication> {
+  async saveApplicationDraft(providerId): Promise<Ok<SpecialistApplication>> {
     const p = db.profiles.find((x) => x.id === providerId);
     if (!p) return { err: 'Profile not found' };
     if (p.userId !== db.session) return { err: 'Only the studio owner can manage the application.' };
@@ -714,7 +898,7 @@ export const localRepository: Repository = {
     persist();
     return { value: app0 };
   },
-  submitApplication(applicationId): Ok<SpecialistApplication> {
+  async submitApplication(applicationId): Promise<Ok<SpecialistApplication>> {
     const a = db.applications.find((x) => x.id === applicationId);
     if (!a) return { err: 'Application not found' };
     const p = db.profiles.find((x) => x.id === a.providerId);
@@ -747,7 +931,7 @@ export const localRepository: Repository = {
     persist();
     return { value: a };
   },
-  reviewApplication({ applicationId, decision, reason }: ApplicationReviewInput): Ok<SpecialistApplication> {
+  async reviewApplication({ applicationId, decision, reason }: ApplicationReviewInput): Promise<Ok<SpecialistApplication>> {
     if (db.users.find((u) => u.id === db.session)?.role !== 'admin') {
       return { err: 'Only a Glamoora admin can review applications.' };
     }
@@ -787,7 +971,7 @@ export const localRepository: Repository = {
     return currentApplication(providerId);
   },
 
-  saveCredentialEvidence(providerId, input: NewCredentialInput): Ok<CredentialEvidence> {
+  async saveCredentialEvidence(providerId, input: NewCredentialInput): Promise<Ok<CredentialEvidence>> {
     const p = db.profiles.find((x) => x.id === providerId);
     if (!p) return { err: 'Profile not found' };
     if (p.userId !== db.session) return { err: 'Only the studio owner can attach evidence.' };
@@ -826,7 +1010,7 @@ export const localRepository: Repository = {
     return db.credentials.filter((c) => c.applicationId === applicationId);
   },
 
-  saveTravelProfile(providerId, input: NewTravelInput): Ok<TravelProfile> {
+  async saveTravelProfile(providerId, input: NewTravelInput): Promise<Ok<TravelProfile>> {
     const p = db.profiles.find((x) => x.id === providerId);
     if (!p) return { err: 'Profile not found' };
     if (p.userId !== db.session) return { err: 'Only the studio owner can change travel settings.' };
@@ -853,7 +1037,7 @@ export const localRepository: Repository = {
     return db.travelProfiles.find((t) => t.providerId === providerId);
   },
 
-  createHomeVisitBooking(input: NewHomeVisitInput): Ok<Booking> {
+  async createHomeVisitBooking(input: NewHomeVisitInput): Promise<Ok<Booking>> {
     const s = db.services.find((x) => x.id === input.serviceId);
     if (!s) return { err: 'Service not found' };
     if (!s.active) return { err: 'This service is no longer offered.' };
@@ -904,6 +1088,10 @@ export const localRepository: Repository = {
         : 'That time is no longer available. Please pick another slot.' };
     }
 
+    // Distance-based travel fee (ARD-TRAVEL-01): free radius then per-km.
+    const tc = travelCharge(provider, address.lat, address.lng);
+    const priced = pricedFields(s.price, tc.fee, tc.dist);
+
     const booking: Booking = {
       id: uid('bkg'),
       ref: newRef(),
@@ -915,7 +1103,10 @@ export const localRepository: Repository = {
       end,
       holdStart: hold.start,
       holdEnd: hold.end,
-      price: s.price,
+      price: priced.price,
+      servicePrice: priced.servicePrice,
+      travelFee: priced.travelFee,
+      distanceKm: priced.distanceKm || undefined,
       // Only the label travels with the booking row; the exact address
       // snapshot stays in the restricted HomeVisit record (ARD-CUST-03).
       location: address.label + ' (at-home visit)',
@@ -948,7 +1139,7 @@ export const localRepository: Repository = {
     const customer = db.users.find((u) => u.id === input.customerId);
     const who = customer ? customer.name : 'A customer';
     notify(provider.userId, 'booking_new', 'New at-home booking request', `${who} requested ${s.name} on ${input.date}, arriving between ${hold.start} and ${input.start}.`);
-    record('booking_created', input.customerId, { providerId: s.providerId, bookingId: booking.id, meta: { price: s.price, homeVisit: true } });
+    record('booking_created', input.customerId, { providerId: s.providerId, bookingId: booking.id, meta: { price: priced.price, travelFee: priced.travelFee, homeVisit: true } });
     record('booking_received', provider.userId, { providerId: s.providerId, bookingId: booking.id });
     persist();
     return { value: booking };
@@ -963,7 +1154,7 @@ export const localRepository: Repository = {
     return db.visits.find((v) => v.bookingId === bookingId);
   },
 
-  appendVisitEvent(bookingId, input: NewVisitEventInput): Ok<VisitEvent> {
+  async appendVisitEvent(bookingId, input: NewVisitEventInput): Promise<Ok<VisitEvent>> {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return { err: 'Booking not found' };
     const p = db.profiles.find((x) => x.id === b.providerId);
@@ -1012,7 +1203,7 @@ export const localRepository: Repository = {
       .sort((x, y) => x.occurredAt - y.occurredAt);
   },
 
-  savePreparationItems(bookingId, items: NewPrepItemInput[]): Ok<never> {
+  async savePreparationItems(bookingId, items: NewPrepItemInput[]): Promise<Ok<never>> {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return { err: 'Booking not found' };
     const p = db.profiles.find((x) => x.id === b.providerId);
@@ -1028,7 +1219,7 @@ export const localRepository: Repository = {
     persist();
     return {};
   },
-  togglePreparationItem(bookingId, itemId): Ok<PrepItem> {
+  async togglePreparationItem(bookingId, itemId): Promise<Ok<PrepItem>> {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return { err: 'Booking not found' };
     if (b.customerId !== db.session) return { err: 'Only the customer can tick off preparation items.' };
@@ -1066,7 +1257,7 @@ export const localRepository: Repository = {
   },
 
   /* ---------------- moderation ---------------- */
-  fileReport(input: NewReportInput): Ok<Report> {
+  async fileReport(input: NewReportInput): Promise<Ok<Report>> {
     const reason = input.reason.trim();
     if (!reason) return { err: 'Choose a reason for the report.' };
     const providerId = resolveProviderId(input.targetType, input.targetId);
@@ -1098,7 +1289,7 @@ export const localRepository: Repository = {
     return { value: report };
   },
 
-  resolveReport(reportId, resolution, action: ReportAction, status: ReportStatus = 'resolved'): Ok<never> {
+  async resolveReport(reportId, resolution, action: ReportAction, status: ReportStatus = 'resolved'): Promise<Ok<never>> {
     const r = db.reports.find((x) => x.id === reportId);
     if (!r) return { err: 'Report not found' };
     if (r.status !== 'open') return { err: 'That report is already closed.' };

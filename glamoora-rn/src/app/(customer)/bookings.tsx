@@ -1,20 +1,55 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
-import { Avatar, Btn, Card, Empty, Pill, Row, Seg } from '../../components/ui';
-import { profileOf, serviceOf, setBookingStatus } from '../../db/core';
+import { Avatar, Btn, Card, Chip, Empty, Pill, Row, Seg } from '../../components/ui';
+import { PayLogos } from '../../components/paylogo';
+import { profileOf, serviceOf, setBookingStatus, setPaymentStatus } from '../../db/core';
+import { hitpayConfigured, startCheckout } from '../../payments/hitpay';
+import { PAY_METHODS } from '../../payments/methods';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM, todayISO } from '../../utils';
 
 type Tab = 'upcoming' | 'completed' | 'cancelled';
 
+const CANCEL_REASONS = [
+  'Plans changed',
+  'Booked by mistake',
+  'Found another professional',
+  'Price or timing no longer works',
+  'Other',
+];
+
+const REFUND_REASONS = [
+  'Service not as described',
+  'Cancelled by the studio',
+  'Paid by mistake',
+  'Duplicate payment',
+  'Other',
+];
+
 export default function BookingsScreen() {
   const app = useApp();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState<string | null>(null);
+  const [otherReason, setOtherReason] = useState('');
+  const closeCancel = () => {
+    setConfirmCancel(null);
+    setCancelReason(null);
+    setOtherReason('');
+  };
+  const [payTarget, setPayTarget] = useState<string | null>(null);
+  const [refundTarget, setRefundTarget] = useState<string | null>(null);
+  const [refundReason, setRefundReason] = useState<string | null>(null);
+  const [refundOther, setRefundOther] = useState('');
+  const closeRefund = () => {
+    setRefundTarget(null);
+    setRefundReason(null);
+    setRefundOther('');
+  };
   const u = app.user;
   if (!u) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
@@ -69,6 +104,12 @@ export default function BookingsScreen() {
                   </Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
+                  {b.paymentStatus === 'unpaid' && ['confirmed', 'completed'].includes(b.status) && (
+                    <Btn label="Pay now (mock)" variant="p" size="sm" block onPress={() => setPayTarget(b.id)} />
+                  )}
+                  {b.paymentStatus === 'mock_paid' && (
+                    <Btn label="Refund (mock)" variant="d" size="sm" block onPress={() => { setRefundTarget(b.id); setRefundReason(null); setRefundOther(''); }} />
+                  )}
                   {['pending', 'confirmed'].includes(b.status) && (
                     <Btn label="Cancel" variant="d" size="sm" block onPress={() => setConfirmCancel(b.id)} />
                   )}
@@ -104,23 +145,130 @@ export default function BookingsScreen() {
         )}
       </ScrollView>
 
-      {confirmCancel ? (
-        <View style={{ ...StyleSheet_overlay }}>
-          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setConfirmCancel(null)} />
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
-            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Cancel booking?</Text>
-            <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 14 }}>The provider will be notified and the time slot released. This cannot be undone.</Text>
+      {payTarget ? (
+        <View style={{ ...StyleSheet_overlay, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setPayTarget(null)} />
+          <View style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 4 }}>Choose a payment method</Text>
+            <Text style={{ color: C.ink3, fontSize: 12.5, marginBottom: 14 }}>
+              {fmtRM(app.db.bookings.find((b) => b.id === payTarget)?.price || 0)} · {hitpayConfigured() ? 'secure HitPay checkout' : 'mock checkout — no real charge'}
+            </Text>
+            <View style={{ gap: 8 }}>
+              {PAY_METHODS.map((m) => (
+                <Pressable
+                  key={m.key}
+                  onPress={async () => {
+                    const target = payTarget;
+                    setPayTarget(null);
+                    const booking = app.db.bookings.find((b) => b.id === target);
+                    if (!booking) return;
+                    const r = await startCheckout(booking, m.key);
+                    if (r.ok) {
+                      app.showToast(r.pending
+                        ? 'Opening the HitPay checkout — the payment is confirmed automatically when it completes.'
+                        : 'Payment recorded (mock)');
+                    } else {
+                      app.showToast(r.error || 'Could not start the payment. Try again.');
+                    }
+                    app.bump();
+                  }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line2, backgroundColor: C.white, borderRadius: R.md, padding: 13 }}
+                >
+                  <View style={{ width: 58, height: 20, alignItems: 'center', justifyContent: 'center' }}>
+                    <PayLogos method={m.key} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, color: C.ink, fontWeight: '600' }}>{m.label}</Text>
+                    <Text style={{ fontSize: 11.5, color: C.ink3 }}>{m.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={C.ink3} />
+                </Pressable>
+              ))}
+            </View>
+            <Btn label="Cancel" variant="o" size="sm" block style={{ marginTop: 12 }} onPress={() => setPayTarget(null)} />
+          </View>
+        </View>
+      ) : null}
+      {refundTarget ? (
+        <View style={{ ...StyleSheet_overlay, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => closeRefund()} />
+          <View style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Refund this payment?</Text>
+            <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 12 }}>
+              {fmtRM(app.db.bookings.find((b) => b.id === refundTarget)?.price || 0)} · mock checkout, nothing real is refunded. The pending payout to the studio is cancelled.
+            </Text>
+            <Text style={{ fontSize: 12.5, color: C.ink2, fontWeight: '600', marginBottom: 8 }}>Why are you asking for a refund?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
+              {REFUND_REASONS.map((r) => (
+                <Chip key={r} on={refundReason === r} onPress={() => setRefundReason(r)}>{r}</Chip>
+              ))}
+            </View>
+            {refundReason === 'Other' ? (
+              <TextInput
+                value={refundOther}
+                onChangeText={setRefundOther}
+                placeholder="Type your reason…"
+                placeholderTextColor={C.ink3}
+                multiline
+                maxLength={300}
+                style={{ borderWidth: 1, borderColor: C.line2, backgroundColor: C.white, borderRadius: R.md, padding: 10, fontSize: 13.5, color: C.ink, minHeight: 64, textAlignVertical: 'top', marginBottom: 10 }}
+              />
+            ) : null}
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Btn label="Keep booking" variant="o" size="sm" block onPress={() => setConfirmCancel(null)} />
+              <Btn label="Keep payment" variant="o" size="sm" block onPress={() => closeRefund()} />
+              <Btn
+                label="Refund it"
+                variant="d"
+                size="sm"
+                block
+                disabled={!refundReason || (refundReason === 'Other' && !refundOther.trim())}
+                onPress={() => {
+                  setPaymentStatus(refundTarget, 'refunded', undefined, refundReason === 'Other' ? refundOther.trim() : refundReason || undefined);
+                  app.showToast('Refund recorded (mock) — the studio has been notified.');
+                  app.bump();
+                  closeRefund();
+                }}
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
+      {confirmCancel ? (
+        <View style={{ ...StyleSheet_overlay, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => closeCancel()} />
+          <View style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Cancel booking?</Text>
+            <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 12 }}>The provider will be notified and the time slot released. This cannot be undone.</Text>
+            <Text style={{ fontSize: 12.5, color: C.ink2, fontWeight: '600', marginBottom: 8 }}>Why are you cancelling?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
+              {CANCEL_REASONS.map((r) => (
+                <Chip key={r} on={cancelReason === r} onPress={() => setCancelReason(r)}>{r}</Chip>
+              ))}
+            </View>
+            {cancelReason === 'Other' ? (
+              <TextInput
+                value={otherReason}
+                onChangeText={setOtherReason}
+                placeholder="Type your reason…"
+                placeholderTextColor={C.ink3}
+                multiline
+                maxLength={300}
+                style={{ borderWidth: 1, borderColor: C.line2, backgroundColor: C.white, borderRadius: R.md, padding: 10, fontSize: 13.5, color: C.ink, minHeight: 64, textAlignVertical: 'top', marginBottom: 10 }}
+              />
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Btn label="Keep booking" variant="o" size="sm" block onPress={() => closeCancel()} />
               <Btn
                 label="Cancel it"
                 variant="d"
                 size="sm"
                 block
+                disabled={!cancelReason || (cancelReason === 'Other' && !otherReason.trim())}
                 onPress={() => {
-                  setBookingStatus(confirmCancel, true, 'cancel');
+                  setBookingStatus(confirmCancel, true, 'cancel', cancelReason === 'Other' ? otherReason.trim() : cancelReason || undefined);
+                  app.showToast('Booking cancelled — the slot has been released.');
                   app.bump();
-                  setConfirmCancel(null);
+                  closeCancel();
                 }}
               />
             </View>

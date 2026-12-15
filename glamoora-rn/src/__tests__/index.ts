@@ -16,6 +16,7 @@ import { assistantTests } from './assistant.test';
 import { recommendTests } from './recommend.test';
 import { identityTests } from './identity.test';
 import { travelTests, mapshareTests } from './travel.test';
+import { paymentsTests } from './payments.test';
 import { applicationTests } from './applications.test';
 
 async function main(): Promise<void> {
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
   await runSuite(identityTests);
   await runSuite(travelTests);
   await runSuite(mapshareTests);
+  await runSuite(paymentsTests);
   await runSuite(applicationTests);
 
   process.exit(await summary());

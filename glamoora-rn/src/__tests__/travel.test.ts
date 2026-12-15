@@ -1,6 +1,6 @@
-﻿/**
- * Travel-aware at-home booking (TDD Â§5, ARD-TRAVEL/BOOK, PRD-09).
- * The hold range â€” execution window padded by the travel buffer â€” is the
+/**
+ * Travel-aware at-home booking (TDD §5, ARD-TRAVEL/BOOK, PRD-09).
+ * The hold range — execution window padded by the travel buffer — is the
  * conflict-prevention source of truth.
  */
 import { localRepository as repo } from '../db/local';
@@ -10,12 +10,12 @@ import { approxCoords, gmapsDirections, wazeDirections } from '../components/map
 import { addDays, dISO } from '../utils';
 import { assert, assertEq, describe } from './harness';
 
-const trv = describe('Travel & at-home booking (TDD Â§5)');
+const trv = describe('Travel & at-home booking (TDD §5)');
 
 const CUSTOMER = 'umaya';
-const MOBILE = 'p6';      // Mei â€” mobile nails, radius 25 km, buffer 30
+const MOBILE = 'p6';      // Mei — mobile nails, radius 25 km, buffer 30
 const OWNER = 'umei';
-const STUDIO = 'p1';      // Aina â€” studio-based, travel disabled
+const STUDIO = 'p1';      // Aina — studio-based, travel disabled
 const ADMIN = 'uadmin';
 const HOME = { lat: AREAS[0].lat, lng: AREAS[0].lng, label: 'Bukit Bintang' };
 
@@ -49,7 +49,7 @@ function defaultAddressId(): string {
 export async function travelTests(): Promise<void> {
   await repo.reset();
 
-  trv.it('customer addresses are private to the owner', () => {
+  trv.it('customer addresses are private to the owner', async () => {
     repo.setSession(CUSTOMER);
     const mine = repo.listCustomerAddresses(CUSTOMER);
     assert(mine.length >= 1, 'owner sees their addresses');
@@ -59,39 +59,39 @@ export async function travelTests(): Promise<void> {
     assert(repo.listCustomerAddresses(CUSTOMER).length >= 1, 'admin sees for operations');
   });
 
-  trv.it('saves an address with validation and a default', () => {
+  trv.it('saves an address with validation and a default', async () => {
     repo.setSession(CUSTOMER);
-    const bad = repo.saveCustomerAddress(CUSTOMER, { label: '', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' });
+    const bad = (await repo.saveCustomerAddress(CUSTOMER, { label: '', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' }));
     assert(!!bad.err, 'label required');
-    const other = repo.saveCustomerAddress('ulina', { label: 'Home', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' });
-    assert(!!other.err, 'cannot manage someone elseâ€™s addresses');
-    const ok = repo.saveCustomerAddress(CUSTOMER, { label: 'Studio flat', addressLine: 'Jalan Test 1, Bangsar', lat: AREAS[2].lat, lng: AREAS[2].lng, instructions: 'Level 3' });
+    const other = (await repo.saveCustomerAddress('ulina', { label: 'Home', addressLine: 'x', lat: 3.1, lng: 101.7, instructions: '' }));
+    assert(!!other.err, 'cannot manage someone else’s addresses');
+    const ok = (await repo.saveCustomerAddress(CUSTOMER, { label: 'Studio flat', addressLine: 'Jalan Test 1, Bangsar', lat: AREAS[2].lat, lng: AREAS[2].lng, instructions: 'Level 3' }));
     assert(!ok.err, `saved: ${ok.err}`);
     assertEq(ok.value!.isDefault, false, 'existing default kept');
   });
 
-  trv.it('studio-based studios refuse at-home bookings', () => {
+  trv.it('studio-based studios refuse at-home bookings', async () => {
     repo.setSession(CUSTOMER);
-    const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: studioServiceId(), date: nextWorkDate(), start: '15:00', addressId: defaultAddressId(), notes: '' });
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: studioServiceId(), date: nextWorkDate(), start: '15:00', addressId: defaultAddressId(), notes: '' }));
     assert(!!res.err, 'travel-disabled studio refused');
     assert(/studio|mobile/i.test(res.err!), 'explains why');
   });
 
-  trv.it('rejects an address outside the travel radius', () => {
+  trv.it('rejects an address outside the travel radius', async () => {
     repo.setSession(CUSTOMER);
     // KLIA-area coordinates: well beyond the 25 km radius from Petaling Jaya.
-    const far = repo.saveCustomerAddress(CUSTOMER, { label: 'Far away', addressLine: 'Jauh 99, KLIA', lat: 2.75, lng: 101.55, instructions: '' }).value!;
-    const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '15:00', addressId: far.id, notes: '' });
+    const far = (await repo.saveCustomerAddress(CUSTOMER, { label: 'Far away', addressLine: 'Jauh 99, KLIA', lat: 2.75, lng: 101.55, instructions: '' })).value!;
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '15:00', addressId: far.id, notes: '' }));
     assert(!!res.err, 'outside 25 km refused');
     assert(/service area/i.test(res.err!), 'states the radius');
   });
 
-  trv.it('creates a home visit with a hold range and immutable snapshot', () => {
+  trv.it('creates a home visit with a hold range and immutable snapshot', async () => {
     repo.setSession(CUSTOMER);
-    const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '15:00', addressId: defaultAddressId(), notes: 'Gate code 99' });
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '15:00', addressId: defaultAddressId(), notes: 'Gate code 99' }));
     assert(!res.err, `home visit created: ${res.err}`);
     const b = res.value!;
-    // 30-minute buffer on both sides of the 15:00â€“16:00 execution window.
+    // 30-minute buffer on both sides of the 15:00–16:00 execution window.
     assertEq(b.holdStart, '14:30', 'buffer reserved before arrival');
     assertEq(b.holdEnd, '16:30', 'buffer reserved after service');
     assertEq(b.locType, 'customer', 'at-home booking');
@@ -104,18 +104,18 @@ export async function travelTests(): Promise<void> {
     assertEq(visit.arrivalEnd, '15:00', 'arrival window end');
   });
 
-  trv.it('the travel buffer blocks adjacent bookings', () => {
+  trv.it('the travel buffer blocks adjacent bookings', async () => {
     repo.setSession(CUSTOMER);
-    // 14:30 execution would hold 14:00â€“16:00, overlapping the 14:30â€“16:30 hold above.
-    const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '14:30', addressId: defaultAddressId(), notes: '' });
+    // 14:30 execution would hold 14:00–16:00, overlapping the 14:30–16:30 hold above.
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '14:30', addressId: defaultAddressId(), notes: '' }));
     assert(!!res.err, 'slot whose buffer overlaps the previous hold refused');
     assert(/overlaps/i.test(res.err!), 'explains the buffer conflict');
-    // 17:00â€“18:00 with hold 16:30â€“18:30 clears the earlier hold.
-    const ok = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '17:00', addressId: defaultAddressId(), notes: '' });
+    // 17:00–18:00 with hold 16:30–18:30 clears the earlier hold.
+    const ok = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '17:00', addressId: defaultAddressId(), notes: '' }));
     assert(!ok.err, `slot after the hold accepted: ${ok.err}`);
   });
 
-  trv.it('slot counts honour hold ranges in search', () => {
+  trv.it('slot counts honour hold ranges in search', async () => {
     repo.setSession(null);
     const booked = nextWorkDate();
     const date = workDate(1); // a later work day with no hold-carrying bookings
@@ -131,34 +131,34 @@ export async function travelTests(): Promise<void> {
     assertEq(shown, slots > 0, 'discovery on the held day matches real availability');
   });
 
-  trv.it('owner-only travel profile updates are validated', () => {
+  trv.it('owner-only travel profile updates are validated', async () => {
     repo.setSession(OWNER);
-    const off = repo.saveTravelProfile(MOBILE, { mobileEnabled: false });
+    const off = (await repo.saveTravelProfile(MOBILE, { mobileEnabled: false }));
     assert(!off.err, `toggle off saved: ${off.err}`);
     repo.setSession(CUSTOMER);
-    const res = repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '11:00', addressId: defaultAddressId(), notes: '' });
+    const res = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: mobileServiceId(), date: nextWorkDate(), start: '11:00', addressId: defaultAddressId(), notes: '' }));
     assert(!!res.err, 'mobile-off studio cannot take home visits');
     repo.setSession(OWNER);
     assert(searchProviders(repo.snapshot(), { ...EMPTY_FILTERS, type: 'customer' }, HOME).every((h) => h.p.id !== MOBILE), 'disappears from mobile discovery (ARD-DISC-01)');
-    repo.saveTravelProfile(MOBILE, { mobileEnabled: true });
-    const badRadius = repo.saveTravelProfile(MOBILE, { radiusKm: 0 });
+    (await repo.saveTravelProfile(MOBILE, { mobileEnabled: true }));
+    const badRadius = (await repo.saveTravelProfile(MOBILE, { radiusKm: 0 }));
     assert(!!badRadius.err, 'zero radius refused while mobile');
-    repo.saveTravelProfile(MOBILE, { radiusKm: 25 });
+    (await repo.saveTravelProfile(MOBILE, { radiusKm: 25 }));
     repo.setSession('ulina');
-    assert(!!repo.saveTravelProfile(MOBILE, { radiusKm: 99 }).err, 'non-owner cannot edit travel settings');
+    assert(!!(await repo.saveTravelProfile(MOBILE, { radiusKm: 99 })).err, 'non-owner cannot edit travel settings');
   });
 
   repo.setSession(null);
 }
 
 export function mapshareTests(): void {
-  trv.it('navigation handoff approximates coordinates to ~110 m', () => {
+  trv.it('navigation handoff approximates coordinates to ~110 m', async () => {
     const a = approxCoords(HOME.lat, HOME.lng);
     assertEq(a.lat, Math.round(HOME.lat * 1000) / 1000, '3-decimal grid');
     assertEq(a.lng, Math.round(HOME.lng * 1000) / 1000, '3-decimal grid');
   });
 
-  trv.it('never embeds the street address or access codes in the map URLs', () => {
+  trv.it('never embeds the street address or access codes in the map URLs', async () => {
     const urls = [gmapsDirections(HOME.lat, HOME.lng), wazeDirections(HOME.lat, HOME.lng)];
     for (const u of urls) {
       assert(!u.includes('Jalan') && !u.includes('4412'), 'personal details stay in-app');

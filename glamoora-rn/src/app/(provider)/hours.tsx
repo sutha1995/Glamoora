@@ -201,10 +201,10 @@ function BlockForm({ selectedDate, onPick }: { selectedDate: string | null; onPi
         size="sm"
         block
         style={{ marginTop: 12 }}
-        onPress={() => {
+        onPress={async () => {
           if (!selectedDate) { setErr('Pick a date first.'); return; }
           if (parseInt(start) >= parseInt(end)) { setErr('End must be after start.'); return; }
-          const res = addBlocked(p.id, selectedDate, start, end, reason.trim());
+          const res = await addBlocked(p.id, selectedDate, start, end, reason.trim());
           if (res.err) { setErr(res.err); return; }
           setErr(null);
           setReason('');

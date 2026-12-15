@@ -47,7 +47,11 @@ src/__tests__/    the verification suites (run with npm run verify)
 
 ## Swapping in a real backend
 
-`src/db/repository.ts` is the seam. Implement `supabaseRepository: Repository` in
-`src/db/supabase.ts`, set `EXPO_PUBLIC_BACKEND=supabase`, and return it from `select()` in
-`src/db/index.ts`. No screen, component or domain rule changes — until then, that env var
-logs a visible warning and falls back to the local store rather than showing a blank app.
+**Done.** `EXPO_PUBLIC_BACKEND=supabase` (with `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env`) runs `src/db/supabase.ts` — a hydrated
+synchronous cache kept fresh with Supabase Realtime, rule-bearing writes through the
+SECURITY DEFINER RPCs of `backend/supabase/migrations`, real Supabase Auth for
+login/signup, and HitPay checkout on server-side bookings. Without those env vars the
+app falls back to the seeded offline store. Demo accounts are unchanged
+(`maya@glamoora.my` / `demo123`), and `node scripts/smoke-supabase.mjs` verifies the
+hosted path end to end.

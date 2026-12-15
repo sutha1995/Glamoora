@@ -52,8 +52,8 @@ export function ReportsPanel() {
     };
   };
 
-  const act = (r: Report, action: ReportAction, status: Report['status'], resolution: string) => {
-    const res = repo.resolveReport(r.id, resolution, action, status);
+  const act = async (r: Report, action: ReportAction, status: Report['status'], resolution: string) => {
+    const res = await repo.resolveReport(r.id, resolution, action, status);
     if (res.err) {
       app.showToast(res.err);
       return;
@@ -177,12 +177,12 @@ export function VerificationQueue() {
   const pending = app.db.profiles.filter((p) => p.verification === 'pending');
   if (!pending.length) return null;
 
-  const review = (
+  const review = async (
     applicationId: string,
     decision: 'under_review' | 'approved' | 'changes_requested' | 'rejected',
     name: string
   ) => {
-    const res = repo.reviewApplication({ applicationId, decision, reason });
+    const res = await repo.reviewApplication({ applicationId, decision, reason });
     if (res.err) {
       app.showToast(res.err);
       return;
