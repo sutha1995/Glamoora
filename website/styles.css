@@ -483,8 +483,8 @@ footer img { height: 44px; width: auto; }
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 26px 28px;
-  max-width: 640px;
+  padding: 30px 34px;
+  max-width: 860px;
   margin: 0 auto;
   text-align: left;
 }
