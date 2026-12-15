@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "glamoora",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "website"
+  },
+  "routes": [
+    { "pattern": "glamoora.app", "custom_domain": true },
+    { "pattern": "www.glamoora.app", "custom_domain": true }
+  ]
+}

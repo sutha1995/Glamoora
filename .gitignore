@@ -6,3 +6,6 @@ tmp/
 
 # Generated xlsx inspection dumps
 *.inspect.ndjson
+
+# Wrangler local state
+.wrangler/
