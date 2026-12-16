@@ -83,17 +83,24 @@ Deno.serve(async (req) => {
 
   const headers = { 'X-BUSINESS-API-KEY': apiKey, 'Content-Type': 'application/json' };
 
-  // Prefer the customer's chosen method; if it is not enabled on the HitPay
-  // account yet, retry without a method filter — HitPay then shows its hosted
-  // checkout page with every method the account has enabled.
+  // Resolve the requested method: app keys ("DuitNow QR") map through the
+  // enum table; raw HitPay enums ("duitnow") pass through; anything unknown
+  // sends no filter at all, so HitPay shows every method the account has
+  // enabled instead of silently offering an unapproved one.
+  const requested = body.method ?? '';
+  const resolved = METHOD_ENUM[requested]
+    ?? (Object.values(METHOD_ENUM).includes(requested) ? requested : null);
+  if (resolved) base.payment_methods = [resolved];
+
   let res = await fetch(`${apiBase}/payment-requests`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ ...base, payment_methods: [METHOD_ENUM[body.method ?? ''] ?? 'card'] }),
+    body: JSON.stringify(base),
   });
   let data = await res.json().catch(() => null);
-  if (!res.ok && data?.message?.includes('unavailable')) {
-    res = await fetch(`${apiBase}/payment-requests`, { method: 'POST', headers, body: JSON.stringify(base) });
+  if (!res.ok && data?.message?.includes('unavailable') && resolved) {
+    const { payment_methods: _drop, ...withoutMethod } = base;
+    res = await fetch(`${apiBase}/payment-requests`, { method: 'POST', headers, body: JSON.stringify(withoutMethod) });
     data = await res.json().catch(() => null);
   }
 
