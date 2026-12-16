@@ -87,7 +87,9 @@ export default function SettingsScreen() {
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.green }}>{fmtRM(paidTotal)}</Text>
               </View>
             </View>
-            <Text style={{ fontSize: 11, color: C.ink3, paddingHorizontal: 14, marginBottom: 6 }}>Latest payouts · 10% platform fee deducted</Text>
+            <Text style={{ fontSize: 11, color: C.ink3, paddingHorizontal: 14, marginBottom: 6 }}>
+              Latest payouts · 10% platform fee deducted · paid out every Friday 8:00 pm
+            </Text>
             {payouts.slice(0, 6).map((x) => (
               <LRow
                 key={x.id}

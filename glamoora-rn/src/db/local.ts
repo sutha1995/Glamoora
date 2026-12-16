@@ -17,7 +17,7 @@ import {
   type TimeRange,
   type Window,
 } from '../domain/slots';
-import { payoutSplit, travelFeeFor } from '../domain/metrics';
+import { LATE_CANCEL_FEE, lateCancellationFee, payoutSplit, travelFeeFor } from '../domain/metrics';
 import type {
   AnalyticsEvent,
   Booking,
@@ -32,9 +32,11 @@ import type {
   PaymentStatus,
   Payout,
   PayoutAccount,
+  PayoutBatch,
   PortfolioItem,
   PrepItem,
   ProviderProfile,
+  RefundRequest,
   Report,
   ReportStatus,
   Review,
@@ -68,7 +70,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 14;
+export const DB_VERSION = 15;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -140,6 +142,10 @@ function heldRanges(providerId: string, date: string): TimeRange[] {
   return db.bookings
     .filter((b) => b.providerId === providerId && b.date === date && holdsSlot(b.status) && b.start && b.end)
     .map((b) => ({ start: b.holdStart || b.start!, end: b.holdEnd || b.end! }));
+}
+
+function isAdminSession(): boolean {
+  return db.users.find((u) => u.id === db.session)?.role === 'admin';
 }
 
 const TRANSITIONS: Record<BookingAction, [BookingStatus, BookingStatus]> = {
@@ -404,22 +410,77 @@ export const localRepository: Repository = {
   setBookingStatus(bookingId, byCustomer, action, reason) {
     const b = db.bookings.find((x) => x.id === bookingId);
     if (!b) return false;
-    const [from, to] = TRANSITIONS[action];
-    if (b.status !== from) return false;
 
-    // Ownership guard (PRD §14): customers may only cancel their own booking.
+    // Ownership guard (PRD A14): customers may only cancel their own booking —
+    // pending freely, confirmed under the late-cancellation fee rule. Providers
+    // act on their own bookings only.
     if (byCustomer) {
       if (b.customerId !== db.session) return false;
       if (action !== 'cancel') return false;
-    } else if (b.providerId !== db.profiles.find((p) => p.userId === db.session)?.id) {
-      // Providers act on their own bookings only. `db.session` is null in seed
-      // flows, so fall back to allowing the explicit provider-side call.
-      const ownsIt = db.profiles.some((p) => p.id === b.providerId && p.userId === db.session);
-      if (db.session && !ownsIt) return false;
+      if (b.status !== 'pending' && b.status !== 'confirmed') return false;
+    } else {
+      const [from, to] = TRANSITIONS[action];
+      if (b.status !== from) return false;
+      if (b.providerId !== db.profiles.find((p) => p.userId === db.session)?.id) {
+        // `db.session` is null in seed flows, so fall back to allowing the
+        // explicit provider-side call.
+        const ownsIt = db.profiles.some((p) => p.id === b.providerId && p.userId === db.session);
+        if (db.session && !ownsIt) return false;
+      }
     }
 
-    b.status = to;
+    // Late-cancellation fee: RM50 inside the last hour before the start, but
+    // instant bookings (created within that hour) are exempt. Only a customer
+    // cancelling a confirmed booking can incur it.
+    const lateFee = byCustomer && b.status === 'confirmed'
+      ? lateCancellationFee(Date.now(), b)
+      : 0;
+
+    b.status = byCustomer ? 'cancelled' : TRANSITIONS[action][1];
     b.updatedAt = Date.now();
+    if (reason) b.cancelReason = reason;
+    b.cancellationFee = lateFee || undefined;
+
+    // Money on cancellation: a paid booking is refunded — in full when there
+    // is no fee, otherwise the fee is retained by the studio (minus the
+    // platform's 10%) as compensation. Unpaid bookings record the fee for
+    // manual collection; no money has moved yet.
+    const paidNow = b.paymentStatus === 'mock_paid';
+    if (paidNow) {
+      const refund = Math.round((b.price - lateFee) * 100) / 100;
+      b.paymentStatus = 'refunded';
+      b.refundReason = lateFee > 0
+        ? `Late cancellation (within 1 hour) — RM${LATE_CANCEL_FEE.toFixed(0)} fee retained`
+        : reason || 'Cancelled by customer';
+      b.payment = lateFee > 0
+        ? `Refunded (mock) · RM${refund.toFixed(2)} back, RM${LATE_CANCEL_FEE.toFixed(0)} late fee retained`
+        : 'Refunded (mock)';
+      const ex = db.payouts.find((x) => x.bookingId === b.id && x.status === 'pending');
+      if (lateFee > 0) {
+        const { fee, net } = payoutSplit(lateFee);
+        if (ex) {
+          ex.gross = lateFee;
+          ex.fee = fee;
+          ex.net = net;
+        } else {
+          db.payouts.push({
+            id: uid('po'),
+            bookingId: b.id,
+            providerId: b.providerId,
+            gross: lateFee,
+            fee,
+            net,
+            status: 'pending',
+            createdAt: Date.now(),
+            paidAt: null,
+          });
+        }
+      } else if (ex) {
+        ex.status = 'cancelled';
+        record('payout_cancelled', db.session || 'system', { providerId: b.providerId, bookingId: b.id });
+      }
+      record('payment_refunded', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: { refund, lateFee } });
+    }
 
     const p = db.profiles.find((x) => x.id === b.providerId);
     const cu = db.users.find((x) => x.id === b.customerId);
@@ -436,11 +497,14 @@ export const localRepository: Repository = {
       record('booking_rejected', p?.userId || 'system', { providerId: b.providerId, bookingId: b.id });
     }
     if (action === 'cancel') {
-      if (reason) b.cancelReason = reason;
       notify(b.customerId, 'booking_cancelled', 'Booking cancelled', `Your ${what} on ${b.date} was cancelled.`);
       if (!byCustomer && p) notify(p.userId, 'booking_cancelled', 'Booking cancelled', `${cu ? cu.name : 'A customer'} cancelled the ${what} on ${b.date}.`);
       if (byCustomer && p) notify(p.userId, 'booking_cancelled', 'Booking cancelled', `${cu ? cu.name : 'A customer'} cancelled the ${what} on ${b.date}${reason ? ` — ${reason}` : ''}.`);
-      record('booking_cancelled', byCustomer ? b.customerId : p?.userId || 'system', { providerId: b.providerId, bookingId: b.id });
+      if (byCustomer && lateFee > 0) {
+        notify(b.customerId, 'booking_cancelled', 'Late-cancellation fee', `Cancelled inside 1 hour — a RM${LATE_CANCEL_FEE.toFixed(0)} fee applies. ${paidNow ? 'Your refund is the price minus the fee.' : 'The fee will be collected separately.'}`);
+        if (p) notify(p.userId, 'booking_cancelled', 'Late-cancellation fee retained', `The customer cancelled inside 1 hour — RM${LATE_CANCEL_FEE.toFixed(0)} is retained as compensation (payout after the platform fee).`);
+      }
+      record('booking_cancelled', byCustomer ? b.customerId : p?.userId || 'system', { providerId: b.providerId, bookingId: b.id, meta: lateFee ? { lateFee } : undefined });
     }
     if (action === 'complete') {
       notify(b.customerId, 'booking_completed', 'Booking completed', `${what} with ${studio} is complete. We would love your review!`);
@@ -571,6 +635,140 @@ export const localRepository: Repository = {
     record('payout_paid', db.session || 'system', { providerId: po.providerId, bookingId: po.bookingId, meta: { net: po.net } });
     persist();
     return { value: po };
+  },
+
+  /* ---------------- refunds & weekly payout runs ---------------- */
+  async requestRefund(bookingId, reason): Promise<Ok<RefundRequest>> {
+    const b = db.bookings.find((x) => x.id === bookingId);
+    if (!b) return { err: 'Booking not found' };
+    if (b.customerId !== db.session) return { err: 'Only the customer on this booking can request a refund.' };
+    if (b.paymentStatus !== 'mock_paid') return { err: 'Only paid bookings can be refunded.' };
+    if (db.refundRequests.some((r) => r.bookingId === bookingId && r.status === 'requested')) {
+      return { err: 'A refund request for this booking is already being reviewed.' };
+    }
+    const clean = reason.trim().slice(0, 140);
+    if (!clean) return { err: 'Please choose a reason for the refund.' };
+    const req: RefundRequest = {
+      id: uid('rf'),
+      bookingId: b.id,
+      customerId: b.customerId,
+      providerId: b.providerId,
+      reason: clean,
+      status: 'requested',
+      amount: Math.round((b.price - (b.cancellationFee || 0)) * 100) / 100,
+      createdAt: Date.now(),
+      handledAt: null,
+    };
+    db.refundRequests.unshift(req);
+    for (const a of db.users.filter((u) => u.role === 'admin')) {
+      notify(a.id, 'refund_requested', 'Refund request', `${b.ref}: ${req.reason} — RM ${req.amount.toFixed(2)}.`);
+    }
+    record('refund_requested', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: { amount: req.amount } });
+    persist();
+    return { value: req };
+  },
+  async handleRefundRequest(requestId, approve, note): Promise<Ok<RefundRequest>> {
+    if (!isAdminSession()) return { err: 'Only a Glamoora admin can handle refund requests.' };
+    const r = db.refundRequests.find((x) => x.id === requestId);
+    if (!r) return { err: 'Refund request not found' };
+    if (r.status !== 'requested') return { err: 'This request was already handled.' };
+    const b = db.bookings.find((x) => x.id === r.bookingId);
+    if (!b) return { err: 'Booking not found' };
+    r.handledAt = Date.now();
+    if (note) r.note = note.trim().slice(0, 200);
+    if (!approve) {
+      r.status = 'refused';
+      const cu = db.users.find((u) => u.id === b.customerId);
+      if (cu) notify(cu.id, 'refund_requested', 'Refund refused', `Your refund request for ${b.ref} was refused${r.note ? `: ${r.note}` : '.'}`);
+      record('refund_handled', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: { approved: false } });
+      persist();
+      return { value: r };
+    }
+    if (b.paymentStatus !== 'mock_paid') {
+      return { err: 'This payment can no longer be refunded.' };
+    }
+    // Same settlement path as a direct refund: label flips, pending payout
+    // cancels, the studio is notified.
+    if (!this.setPaymentStatus(b.id, 'refunded', undefined, r.reason)) {
+      r.status = 'requested';
+      r.handledAt = null;
+      return { err: 'The payment can no longer be refunded in its current state.' };
+    }
+    r.status = 'settled';
+    const cu = db.users.find((u) => u.id === b.customerId);
+    if (cu) notify(cu.id, 'refund_requested', 'Refund approved', `RM ${r.amount.toFixed(2)} for ${b.ref} is on its way back to your payment method.`);
+    record('refund_handled', db.session || 'system', { providerId: b.providerId, bookingId: b.id, meta: { approved: true, amount: r.amount } });
+    persist();
+    return { value: r };
+  },
+  refundRequestOf(bookingId) {
+    const r = db.refundRequests.find((x) => x.bookingId === bookingId);
+    if (!r) return undefined;
+    const b = db.bookings.find((x) => x.id === bookingId);
+    if (b && b.customerId === db.session) return r;
+    if (isAdminSession()) return r;
+    return undefined;
+  },
+  refundRequests() {
+    if (!isAdminSession()) return [];
+    return [...db.refundRequests].sort((a, b) => b.createdAt - a.createdAt);
+  },
+  async runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>> {
+    const open = db.payoutBatches.find((x) => x.status === 'open');
+    if (open) return { value: open };
+    const pending = db.payouts.filter((x) => x.status === 'pending' && !x.batchId);
+    if (!pending.length) return { err: 'No pending payouts to sweep.' };
+    const now = new Date();
+    const fri = new Date(now);
+    fri.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7));
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const label = `Fri ${fri.getDate()} ${months[fri.getMonth()]} · 8:00 pm payout run`;
+    const batch: PayoutBatch = {
+      id: uid('pb'),
+      label,
+      count: pending.length,
+      totalGross: Math.round(pending.reduce((a, x) => a + x.gross, 0) * 100) / 100,
+      totalFee: Math.round(pending.reduce((a, x) => a + x.fee, 0) * 100) / 100,
+      totalNet: Math.round(pending.reduce((a, x) => a + x.net, 0) * 100) / 100,
+      status: 'open',
+      createdAt: Date.now(),
+      paidAt: null,
+    };
+    db.payoutBatches.unshift(batch);
+    pending.forEach((x) => {
+      x.batchId = batch.id;
+      const p = db.profiles.find((pr) => pr.id === x.providerId);
+      if (p) notify(p.userId, 'payout', 'Weekly payout scheduled', `RM ${x.net.toFixed(2)} is in the ${label} — paid out after 8:00 pm Friday.`);
+    });
+    record('payout_batch_created', db.session || 'system', { meta: { count: batch.count, totalNet: batch.totalNet } });
+    persist();
+    return { value: batch };
+  },
+  async confirmPayoutBatch(batchId): Promise<Ok<PayoutBatch>> {
+    if (!isAdminSession()) return { err: 'Only a Glamoora admin can confirm payout runs.' };
+    const batch = db.payoutBatches.find((x) => x.id === batchId);
+    if (!batch) return { err: 'Payout run not found' };
+    if (batch.status !== 'open') return { err: 'This payout run was already confirmed.' };
+    const lines = db.payouts.filter((x) => x.batchId === batchId && x.status === 'pending');
+    lines.forEach((x) => {
+      x.status = 'paid';
+      x.paidAt = Date.now();
+    });
+    batch.status = 'paid';
+    batch.paidAt = Date.now();
+    const byProvider = new Map<string, number>();
+    lines.forEach((x) => byProvider.set(x.providerId, (byProvider.get(x.providerId) || 0) + x.net));
+    for (const [providerId, net] of byProvider) {
+      const p = db.profiles.find((pr) => pr.id === providerId);
+      if (p) notify(p.userId, 'payout', 'Payout sent', `RM ${net.toFixed(2)} was transferred in the ${batch.label}.`);
+    }
+    record('payout_batch_paid', db.session || 'system', { meta: { count: lines.length, totalNet: batch.totalNet } });
+    persist();
+    return { value: batch };
+  },
+  payoutBatches() {
+    if (!isAdminSession()) return [];
+    return [...db.payoutBatches].sort((a, b) => b.createdAt - a.createdAt);
   },
 
   /* ---------------- reviews ---------------- */

@@ -76,6 +76,16 @@ export const payoutsFor = (providerId: string) => repo.payoutsFor(providerId);
 export const setPayoutStatus = (payoutId: string, status: Parameters<typeof repo.setPayoutStatus>[1]) =>
   repo.setPayoutStatus(payoutId, status);
 
+/* ---------------- refunds & weekly payout runs (money rules) ---------------- */
+export const requestRefund = (bookingId: string, reason: string) => repo.requestRefund(bookingId, reason);
+export const handleRefundRequest = (requestId: string, approve: boolean, note?: string) =>
+  repo.handleRefundRequest(requestId, approve, note);
+export const refundRequestOf = (bookingId: string) => repo.refundRequestOf(bookingId);
+export const refundRequests = () => repo.refundRequests();
+export const runWeeklyPayoutBatch = () => repo.runWeeklyPayoutBatch();
+export const confirmPayoutBatch = (batchId: string) => repo.confirmPayoutBatch(batchId);
+export const payoutBatches = () => repo.payoutBatches();
+
 /* ---------------- reviews ---------------- */
 export async function addReview(
   bookingId: string,

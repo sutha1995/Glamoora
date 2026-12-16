@@ -41,7 +41,9 @@ import type {
   PaymentStatus,
   Payout,
   PayoutAccount,
+  PayoutBatch,
   PortfolioItem,
+  RefundRequest,
   PrepItem,
   ProviderProfile,
   Report,
@@ -162,6 +164,7 @@ function mapBooking(r: Row): Booking {
     status: toStr(r.status) as Booking['status'],
     payment: toStr(r.payment),
     paymentStatus: toStr(r.payment_status) as PaymentStatus,
+    cancellationFee: r.cancellation_fee == null ? undefined : toNum(r.cancellation_fee),
     createdAt: toMs(r.created_at),
     updatedAt: toMs(r.updated_at),
   };
@@ -301,8 +304,38 @@ function mapPayout(r: Row): Payout {
     fee: toNum(r.fee),
     net: toNum(r.net),
     status: toStr(r.status) as Payout['status'],
+    batchId: r.batch_id == null ? null : toStr(r.batch_id),
     createdAt: toMs(r.created_at),
     paidAt: r.paid_at ? toMs(r.paid_at) : null,
+  };
+}
+
+function mapPayoutBatch(r: Row): PayoutBatch {
+  return {
+    id: toStr(r.id),
+    label: toStr(r.label),
+    count: toNum(r.count),
+    totalGross: toNum(r.total_gross),
+    totalFee: toNum(r.total_fee),
+    totalNet: toNum(r.total_net),
+    status: toStr(r.status) as PayoutBatch['status'],
+    createdAt: toMs(r.created_at),
+    paidAt: r.paid_at ? toMs(r.paid_at) : null,
+  };
+}
+
+function mapRefundRequest(r: Row): RefundRequest {
+  return {
+    id: toStr(r.id),
+    bookingId: toStr(r.booking_id),
+    customerId: toStr(r.customer_id),
+    providerId: toStr(r.provider_id),
+    reason: toStr(r.reason),
+    status: toStr(r.status) as RefundRequest['status'],
+    amount: toNum(r.amount),
+    note: r.note == null ? undefined : toStr(r.note),
+    createdAt: toMs(r.created_at),
+    handledAt: r.handled_at ? toMs(r.handled_at) : null,
   };
 }
 
@@ -345,6 +378,8 @@ function blankDb(): DB {
     visitEvents: [],
     payoutAccounts: [],
     payouts: [],
+    payoutBatches: [],
+    refundRequests: [],
   };
 }
 
@@ -416,6 +451,7 @@ async function pull(): Promise<void> {
   const [
     cats, profs, svcs, port, avail, brks, blocked, books, revs, favs,
     nots, events, reports, tps, apps, creds, docs, addrs, visits, vevs, payouts, paccts,
+    pbatches, rreqs,
   ] = await Promise.all([
     sel('categories'), sel('profiles'), sel('services'), sel('portfolio'),
     sel('availability'), sel('breaks'), sel('blocked_slots'), sel('bookings'),
@@ -423,6 +459,7 @@ async function pull(): Promise<void> {
     sel('reports'), sel('travel_profiles'), sel('applications'), sel('credentials'),
     sel('id_docs'), sel('customer_addresses'), sel('home_visits'), sel('visit_events'),
     sel('payouts'), sel('payout_accounts'),
+    sel('payout_batches'), sel('refund_requests'),
   ]);
   const rows = (res: { data: unknown }): Row[] => ((res.data as Row[]) || []);
 
@@ -505,6 +542,8 @@ async function pull(): Promise<void> {
     visitEvents: rows(vevs).map(mapVisitEvent),
     payoutAccounts: rows(paccts).map(mapPayoutAccount),
     payouts: rows(payouts).map(mapPayout),
+    payoutBatches: rows(pbatches).map(mapPayoutBatch).sort((a, b) => b.createdAt - a.createdAt),
+    refundRequests: rows(rreqs).map(mapRefundRequest).sort((a, b) => b.createdAt - a.createdAt),
   };
 }
 
@@ -792,16 +831,19 @@ export const supabaseRepository: Repository = {
   setBookingStatus(bookingId, byCustomer, action, reason): boolean {
     const b = cache.bookings.find((x) => x.id === bookingId);
     if (!b) return false;
-    const [from, to] = TRANSITIONS[action];
-    if (b.status !== from) return false;
     if (byCustomer) {
+      // Customers cancel pending freely; confirmed under the late-cancellation
+      // fee rule — both run through the same server RPC.
       if (b.customerId !== authUid) return false;
       if (action !== 'cancel') return false;
+      if (b.status !== 'pending' && b.status !== 'confirmed') return false;
     } else {
+      const [from, to] = TRANSITIONS[action];
+      if (b.status !== from) return false;
       const p = cache.profiles.find((x) => x.id === b.providerId);
       if (authUid && p?.userId !== authUid) return false;
     }
-    b.status = to;
+    b.status = byCustomer ? 'cancelled' : TRANSITIONS[action][1];
     if (reason) b.cancelReason = reason;
     b.updatedAt = Date.now();
     fireRpc('set_booking_status', { p_booking_id: bookingId, p_action: action });
@@ -876,6 +918,60 @@ export const supabaseRepository: Repository = {
     const i = cache.payouts.findIndex((x) => x.id === payoutId);
     if (i >= 0) cache.payouts[i] = po;
     return { value: po };
+  },
+
+  /* ---------------- refunds & weekly payout runs ---------------- */
+  async requestRefund(bookingId, reason): Promise<Ok<RefundRequest>> {
+    const { data, err } = await rpc('request_refund', { p_booking_id: bookingId, p_reason: reason });
+    if (err) return { err };
+    const req = mapRefundRequest(data as Row);
+    const i = cache.refundRequests.findIndex((x) => x.id === req.id);
+    if (i >= 0) cache.refundRequests[i] = req;
+    else cache.refundRequests.unshift(req);
+    return { value: req };
+  },
+  async handleRefundRequest(requestId, approve, note): Promise<Ok<RefundRequest>> {
+    const { data, err } = await rpc('handle_refund_request', { p_request_id: requestId, p_approve: approve, p_note: note ?? null });
+    if (err) return { err };
+    const req = mapRefundRequest(data as Row);
+    const i = cache.refundRequests.findIndex((x) => x.id === req.id);
+    if (i >= 0) cache.refundRequests[i] = req;
+    await pull();
+    return { value: req };
+  },
+  refundRequestOf(bookingId) {
+    const b = cache.bookings.find((x) => x.id === bookingId);
+    if (b && b.customerId === authUid) return cache.refundRequests.find((x) => x.bookingId === bookingId);
+    if (isAdmin()) return cache.refundRequests.find((x) => x.bookingId === bookingId);
+    return undefined;
+  },
+  refundRequests() {
+    if (!isAdmin()) return [];
+    return [...cache.refundRequests];
+  },
+  async runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>> {
+    const { data, err } = await rpc('run_weekly_payout_batch', {});
+    if (err) return { err };
+    if (!data) return { err: 'No pending payouts to sweep.' };
+    const batch = mapPayoutBatch(data as Row);
+    const i = cache.payoutBatches.findIndex((x) => x.id === batch.id);
+    if (i >= 0) cache.payoutBatches[i] = batch;
+    else cache.payoutBatches.unshift(batch);
+    await pull();
+    return { value: batch };
+  },
+  async confirmPayoutBatch(batchId): Promise<Ok<PayoutBatch>> {
+    const { data, err } = await rpc('confirm_payout_batch', { p_batch_id: batchId });
+    if (err) return { err };
+    const batch = mapPayoutBatch(data as Row);
+    const i = cache.payoutBatches.findIndex((x) => x.id === batch.id);
+    if (i >= 0) cache.payoutBatches[i] = batch;
+    await pull();
+    return { value: batch };
+  },
+  payoutBatches() {
+    if (!isAdmin()) return [];
+    return [...cache.payoutBatches];
   },
 
   /* ---------------- reviews ---------------- */

@@ -172,5 +172,137 @@ export async function paymentsTests(): Promise<void> {
     assertEq(repo.payoutAccountOf(MOBILE)!.bankName, 'Maybank', 'owner reads their own');
   });
 
+  /* ---------- late-cancellation fee, refund requests, weekly payouts ---------- */
+
+  /** Malaysia wall-clock (UTC+8) parts for an epoch, matching the fee maths. */
+  function mytParts(ms: number): { date: string; start: string } {
+    const d = new Date(ms + 8 * 3600e3);
+    return { date: d.toISOString().slice(0, 10), start: d.toISOString().slice(11, 16) };
+  }
+
+  pay.it('a late cancellation inside 1 hour keeps the studio a RM50 fee (minus the platform cut)', async () => {
+    repo.setSession(CUSTOMER);
+    const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 3), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setSession(OWNER);
+    assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'studio accepts');
+    repo.setSession(CUSTOMER);
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'paid first');
+    // Simulate an appointment 30 minutes out that was booked 3 hours ago.
+    const live = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    const appt = mytParts(Date.now() + 30 * 60e3);
+    live.date = appt.date;
+    live.start = appt.start;
+    live.createdAt = Date.now() - 3 * 36e5;
+    assertEq(repo.setBookingStatus(b.id, true, 'cancel', 'Change of plans'), true, 'customer may cancel a confirmed booking');
+    const after = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    assertEq(after.status, 'cancelled', 'cancelled');
+    assertEq(after.cancellationFee, 50, 'fee recorded');
+    assert(after.payment.includes('RM50 late fee retained'), 'refund label names the fee');
+    assertEq(after.paymentStatus, 'refunded', 'customer refunded');
+    repo.setSession(OWNER);
+    const po = repo.payoutsFor(MOBILE).find((x) => x.bookingId === b.id)!;
+    assert(!!po, 'fee payout exists');
+    const split = payoutSplit(50);
+    assertEq(po.gross, 50, 'the fee is the payout gross');
+    assertEq(po.fee, split.fee, 'platform still takes its 10% of the fee');
+    assertEq(po.net, split.net, 'studio keeps the net');
+  });
+
+  pay.it('an instant booking — created inside the hour — cancels free', async () => {
+    repo.setSession(CUSTOMER);
+    const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 4), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setSession(OWNER);
+    assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'studio accepts');
+    repo.setSession(CUSTOMER);
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'paid');
+    // Appointment 30 minutes out, booked just now: nothing was really held.
+    const live = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    const appt = mytParts(Date.now() + 30 * 60e3);
+    live.date = appt.date;
+    live.start = appt.start;
+    assertEq(repo.setBookingStatus(b.id, true, 'cancel'), true, 'cancel allowed');
+    const after = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    assert(!after.cancellationFee, 'no fee for instant bookings');
+    assertEq(after.payment, 'Refunded (mock)', 'full refund');
+    repo.setSession(OWNER);
+    assertEq(repo.payoutsFor(MOBILE).find((x) => x.bookingId === b.id)!.status, 'cancelled', 'payout cancelled in full');
+  });
+
+  pay.it('cancelling a paid pending booking refunds in full', async () => {
+    repo.setSession(CUSTOMER);
+    const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 5), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'paid while pending');
+    assertEq(repo.setBookingStatus(b.id, true, 'cancel'), true, 'pending cancel');
+    const after = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    assert(!after.cancellationFee, 'no fee before confirmation');
+    assertEq(after.paymentStatus, 'refunded', 'money returned');
+  });
+
+  pay.it('customer refund requests flow through admin review', async () => {
+    repo.setSession(CUSTOMER);
+    const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 6), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setSession(OWNER);
+    assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'studio accepts');
+    repo.setSession(CUSTOMER);
+    repo.setBookingStatus(b.id, true, 'complete');
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'paid');
+    const r1 = await repo.requestRefund(b.id, 'Paid by mistake');
+    assert(!r1.err, `requested: ${r1.err}`);
+    assertEq(r1.value!.status, 'requested', 'awaiting review');
+    assert(!!(await repo.requestRefund(b.id, 'Again')).err, 'one open request per booking');
+    repo.setSession('ulina');
+    assertEq(repo.refundRequests().length, 0, 'other customers see no queue');
+    assert(!!(await repo.handleRefundRequest(r1.value!.id, true)).err, 'non-admin cannot handle requests');
+    repo.setSession(ADMIN);
+    assert(repo.refundRequests().some((x) => x.id === r1.value!.id), 'admin sees the queue');
+    const done = await repo.handleRefundRequest(r1.value!.id, true);
+    assert(!done.err, `approved: ${done.err}`);
+    assertEq(done.value!.status, 'settled', 'settled');
+    const after = repo.snapshot().bookings.find((x) => x.id === b.id)!;
+    assertEq(after.paymentStatus, 'refunded', 'booking refunded on approval');
+    // Refusal path: the booking stays paid.
+    repo.setSession(CUSTOMER);
+    const b2 = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 7), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setSession(OWNER);
+    assertEq(repo.setBookingStatus(b2.id, false, 'accept'), true, 'studio accepts second');
+    repo.setSession(CUSTOMER);
+    repo.setBookingStatus(b2.id, true, 'complete');
+    assertEq(repo.setPaymentStatus(b2.id, 'mock_paid'), true, 'second paid');
+    const r2 = await repo.requestRefund(b2.id, 'Service not as described');
+    assert(!r2.err, `second request: ${r2.err}`);
+    repo.setSession(ADMIN);
+    const refused = await repo.handleRefundRequest(r2.value!.id, false, 'Reviewed — service was delivered');
+    assert(!refused.err, `refused: ${refused.err}`);
+    assertEq(refused.value!.status, 'refused', 'refused');
+    assertEq(repo.snapshot().bookings.find((x) => x.id === b2.id)!.paymentStatus, 'mock_paid', 'refusal leaves the payment');
+  });
+
+  pay.it('the Friday sweep batches pending payouts; the admin confirms the run', async () => {
+    repo.setSession(CUSTOMER);
+    const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, 8), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+    repo.setBookingStatus(b.id, false, 'accept');
+    repo.setBookingStatus(b.id, false, 'complete');
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'fresh pending payout exists');
+    repo.setSession(ADMIN);
+    const first = await repo.runWeeklyPayoutBatch();
+    assert(!first.err, `sweep: ${first.err}`);
+    const batch = first.value!;
+    assert(batch.status === 'open', 'batch open');
+    assert(batch.totalNet > 0, 'net totals recorded');
+    const again = await repo.runWeeklyPayoutBatch();
+    assert(!again.err && again.value!.id === batch.id, 'idempotent while open');
+    const mine = repo.payoutsFor(MOBILE).find((x) => x.batchId === batch.id);
+    assert(!!mine, 'pending lines joined the batch');
+    repo.setSession(OWNER);
+    assertEq(repo.payoutBatches().length, 0, 'providers do not see runs');
+    repo.setSession(ADMIN);
+    const done = await repo.confirmPayoutBatch(batch.id);
+    assert(!done.err, `confirm: ${done.err}`);
+    assertEq(done.value!.status, 'paid', 'run confirmed');
+    const after = repo.payoutsFor(MOBILE).find((x) => x.batchId === batch.id)!;
+    assertEq(after.status, 'paid', 'line disbursed with the run');
+    assert(!!(await repo.confirmPayoutBatch(batch.id)).err, 'cannot confirm twice');
+  });
+
   repo.setSession(null);
 }

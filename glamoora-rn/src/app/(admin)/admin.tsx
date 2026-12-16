@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Chip, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
-import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById } from '../../db/core';
+import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById, refundRequests, payoutBatches, confirmPayoutBatch, runWeeklyPayoutBatch, handleRefundRequest } from '../../db/core';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM } from '../../utils';
@@ -11,7 +11,7 @@ import { MetricsPanel } from '../../components/metrics';
 import { ReportsPanel, VerificationQueue } from '../../components/reports';
 import type { BookingStatus } from '../../types';
 
-type Tab = 'overview' | 'providers' | 'reports' | 'categories' | 'bookings' | 'users' | 'metrics';
+type Tab = 'overview' | 'providers' | 'reports' | 'categories' | 'bookings' | 'users' | 'metrics' | 'money';
 
 export default function AdminScreen() {
   const app = useApp();
@@ -28,6 +28,7 @@ export default function AdminScreen() {
 
   const openReports = d.reports.filter((r) => r.status === 'open').length;
   const pendingVerif = d.profiles.filter((p) => p.verification === 'pending').length;
+  const openRefunds = refundRequests().filter((r) => r.status === 'requested').length;
   const TABS: { k: Tab; label: string; badge?: number }[] = [
     { k: 'overview', label: 'Overview' },
     { k: 'providers', label: 'Providers', badge: pendingVerif },
@@ -35,6 +36,7 @@ export default function AdminScreen() {
     { k: 'categories', label: 'Categories' },
     { k: 'bookings', label: 'Bookings' },
     { k: 'users', label: 'Users' },
+    { k: 'money', label: 'Money', badge: openRefunds },
     { k: 'metrics', label: 'Metrics' },
   ];
 
@@ -131,6 +133,8 @@ export default function AdminScreen() {
 
         {tab === 'reports' ? <ReportsPanel /> : null}
 
+        {tab === 'money' ? <MoneyPanel /> : null}
+
         {tab === 'metrics' ? <MetricsPanel /> : null}
 
         {tab === 'categories' ? (
@@ -187,6 +191,143 @@ export default function AdminScreen() {
       </ScrollView>
     </View>
   );
+}
+
+function MoneyPanel() {
+  const app = useApp();
+  const d = app.db;
+  const reqs = refundRequests();
+  const batches = payoutBatchesSafe();
+  const [busy, setBusy] = useState(false);
+  const openReqs = reqs.filter((r) => r.status === 'requested');
+  return (
+    <View>
+      {/* Refund requests */}
+      <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 8 }}>Refund requests</Text>
+      {reqs.length ? (
+        <Card flush style={{ marginBottom: 14 }}>
+          {reqs.map((r) => {
+            const b = d.bookings.find((x) => x.id === r.bookingId);
+            const cu = userById(r.customerId);
+            const p = profileOf(r.providerId);
+            return (
+              <View key={r.id} style={{ padding: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700', flex: 1 }} numberOfLines={1}>{b?.ref} · {fmtRM(r.amount)}</Text>
+                  <Chip mono>{r.status}</Chip>
+                </View>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3 }} numberOfLines={2}>
+                  {cu?.name} → {p?.displayName} · {r.reason}
+                </Text>
+                {r.note ? <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>Note: {r.note}</Text> : null}
+                {r.status === 'requested' ? (
+                  <View style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
+                    <Btn
+                      label="Refuse"
+                      variant="o"
+                      size="xs"
+                      block
+                      disabled={busy}
+                      onPress={async () => {
+                        setBusy(true);
+                        const res = await handleRefundRequest(r.id, false, 'Reviewed and refused by admin');
+                        setBusy(false);
+                        app.showToast(res.err ? res.err : 'Refund refused');
+                        app.bump();
+                      }}
+                    />
+                    <Btn
+                      label="Approve & refund"
+                      variant="p"
+                      size="xs"
+                      block
+                      disabled={busy}
+                      onPress={async () => {
+                        setBusy(true);
+                        const res = await handleRefundRequest(r.id, true);
+                        setBusy(false);
+                        app.showToast(res.err ? res.err : 'Refund approved — the customer is notified');
+                        app.bump();
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </Card>
+      ) : (
+        <Card style={{ marginBottom: 14 }}>
+          <Text style={{ fontSize: 12, color: C.ink3 }}>No refund requests. Customers ask for refunds from My bookings.</Text>
+        </Card>
+      )}
+
+      {/* Weekly payout runs */}
+      <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 8 }}>Weekly payout runs</Text>
+      <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }}>
+        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Confirm after the bank transfers.
+      </Text>
+      {batches.length ? (
+        <Card flush style={{ marginBottom: 14 }}>
+          {batches.map((bt) => (
+            <View key={bt.id} style={{ padding: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700', flex: 1 }} numberOfLines={1}>{bt.label}</Text>
+                <Chip mono>{bt.status}</Chip>
+              </View>
+              <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3 }}>
+                {bt.count} payout{bt.count === 1 ? '' : 's'} · gross {fmtRM(bt.totalGross)} · fee {fmtRM(bt.totalFee)} · net {fmtRM(bt.totalNet)}
+              </Text>
+              {bt.status === 'open' ? (
+                <View style={{ marginTop: 8 }}>
+                  <Btn
+                    label="Confirm transfers done — mark paid"
+                    variant="p"
+                    size="sm"
+                    block
+                    disabled={busy}
+                    onPress={async () => {
+                      setBusy(true);
+                      const res = await confirmPayoutBatch(bt.id);
+                      setBusy(false);
+                      app.showToast(res.err ? res.err : 'Payout run confirmed — providers notified');
+                      app.bump();
+                    }}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ))}
+        </Card>
+      ) : (
+        <Card style={{ marginBottom: 14 }}>
+          <Text style={{ fontSize: 12, color: C.ink3 }}>No payout runs yet. The next Friday 8:00 pm sweep creates one.</Text>
+        </Card>
+      )}
+      <Btn
+        label="Run weekly sweep now"
+        variant="o"
+        size="sm"
+        block
+        disabled={busy}
+        onPress={async () => {
+          setBusy(true);
+          const res = await runWeeklyPayoutBatch();
+          setBusy(false);
+          app.showToast(res.err ? res.err : res.value ? `Swept ${res.value.count} payouts — ${res.value.label}` : 'Nothing to sweep');
+          app.bump();
+        }}
+      />
+    </View>
+  );
+}
+
+function payoutBatchesSafe() {
+  try {
+    return payoutBatches();
+  } catch {
+    return [];
+  }
 }
 
 function StatusPicker({ b }: { b: { id: string; status: BookingStatus } }) {

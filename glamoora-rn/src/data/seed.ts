@@ -69,6 +69,8 @@ export function seed(): DB {
     visitEvents: [],
     payoutAccounts: [],
     payouts: [],
+    payoutBatches: [],
+    refundRequests: [],
   };
 
   const mkUser = (id: string, role: 'customer' | 'provider' | 'admin', email: string, name: string, phone: string, area: string) => {

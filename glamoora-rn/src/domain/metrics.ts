@@ -193,6 +193,41 @@ export function payoutSplit(gross: number): { fee: number; net: number } {
   const fee = Math.round(gross * PLATFORM_FEE_PCT * 100) / 100;
   return { fee, net: Math.round((gross - fee) * 100) / 100 };
 }
+
+/** The flat late-cancellation fee (MYR). */
+export const LATE_CANCEL_FEE = 50;
+
+/**
+ * RM50 late-cancellation fee rule: it applies when the customer cancels less
+ * than 60 minutes before the appointment start, EXCEPT when the booking was
+ * created inside that same hour (an instant booking — the customer never
+ * really held the slot, so nothing is compensated). Cancelling with more than
+ * an hour to go is free. Appointments already underway are not fee-bearing —
+ * the status machine simply refuses the cancellation.
+ */
+export function lateCancellationFee(
+  nowMs: number,
+  booking: { date: string; start: string | null; createdAt: number },
+  fee = LATE_CANCEL_FEE
+): number {
+  if (!booking.start) return 0;
+  const startMs = parseUtcAsMyt(booking.date, booking.start);
+  const minsToStart = (startMs - nowMs) / 60_000;
+  if (minsToStart > 60 || minsToStart <= 0) return 0;
+  const minsHeld = (startMs - booking.createdAt) / 60_000;
+  if (minsHeld <= 60) return 0;
+  return fee;
+}
+
+/**
+ * Glamoora times are Malaysia time (UTC+8) but stored as naive strings. This
+ * treats the naive wall-clock as UTC so that every device — whatever its real
+ * timezone — computes the same minutes-to-appointment. The Postgres mirror
+ * does the same with `AT TIME ZONE 'Asia/Kuala_Lumpur'` maths.
+ */
+function parseUtcAsMyt(date: string, start: string): number {
+  return Date.parse(`${date}T${start.slice(0, 5)}:00+08:00`);
+}
 /** Provider-side events for one studio, newest first (PRD §16 provider events). */
 export function providerEvents(events: AnalyticsEvent[], providerId: string): AnalyticsEvent[] {
   return events.filter((e) => e.providerId === providerId);

@@ -138,6 +138,12 @@ export interface Booking {
   /** Why a paid booking was refunded, captured at refund time. */
   refundReason?: string;
   /**
+   * RM50 late-cancellation fee: charged when the customer cancels a confirmed
+   * booking within 1 hour of the start, unless the booking itself was created
+   * inside that same hour (an instant booking — nothing was really held).
+   */
+  cancellationFee?: number;
+  /**
    * Travel-buffer hold range for at-home bookings (TDD §5): the specialist's
    * travel time is reserved around the execution window. Null for studio
    * bookings, where they mirror `start`/`end`.
@@ -284,13 +290,50 @@ export interface Payout {
   providerId: string;
   /** What the customer paid (service + travel fee). */
   gross: number;
-  /** Glamoora commission. */
+  /** Astra Martech Lab commission (10%). */
   fee: number;
   /** gross − fee — the amount transferred to the provider's bank account. */
   net: number;
   status: PayoutStatus;
+  /** The weekly payout run this line was swept into, once one exists. */
+  batchId?: string | null;
   createdAt: number;
   paidAt: number | null;
+}
+
+/**
+ * A weekly payout run: every Friday 8:00 pm (MYT) all pending payout lines are
+ * swept into one batch; an admin confirms the batch after the bank transfers.
+ */
+export interface PayoutBatch {
+  id: string;
+  /** Label shown to admins/providers, e.g. "Fri 18 Dec, 8:00 pm run". */
+  label: string;
+  count: number;
+  totalGross: number;
+  totalFee: number;
+  totalNet: number;
+  status: 'open' | 'paid';
+  createdAt: number;
+  paidAt: number | null;
+}
+
+/** Customer refund request on a paid booking — admins approve or refuse. */
+export type RefundRequestStatus = 'requested' | 'settled' | 'refused';
+
+export interface RefundRequest {
+  id: string;
+  bookingId: string;
+  customerId: string;
+  providerId: string;
+  reason: string;
+  status: RefundRequestStatus;
+  /** Amount actually refunded (price minus any late-cancellation fee). */
+  amount: number;
+  /** Admin note, e.g. why a request was refused or settled manually. */
+  note?: string;
+  createdAt: number;
+  handledAt: number | null;
 }
 
 /** Provider-authored, append-only visit progress (PRD-11). */
@@ -319,6 +362,7 @@ export type AnalyticsEventName =
   | 'address_saved' | 'application_submitted' | 'application_reviewed'
   | 'travel_profile_updated' | 'visit_event'
   | 'payout_account_saved' | 'payout_created' | 'payout_paid' | 'payout_cancelled'
+  | 'payout_batch_created' | 'payout_batch_paid' | 'refund_requested' | 'refund_handled'
   | 'payment_refunded'
   /* ai */
   | 'ai_search' | 'ai_assistant';
@@ -384,6 +428,10 @@ export interface DB {
   /** Restricted bank details keyed by provider id — owner/admin read only. */
   payoutAccounts: PayoutAccount[];
   payouts: Payout[];
+  /** Weekly Friday-8pm payout runs. */
+  payoutBatches: PayoutBatch[];
+  /** Customer refund requests awaiting admin review. */
+  refundRequests: RefundRequest[];
 }
 
 export interface Area {

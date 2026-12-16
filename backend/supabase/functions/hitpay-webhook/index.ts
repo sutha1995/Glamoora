@@ -128,5 +128,14 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return new Response(`Settlement failed: ${r.error}`, { status: 500, headers: CORS });
 
+  // Remember the HitPay payment-request id so refunds can target the charge.
+  if (pr.id) {
+    void fetch(`${supabaseUrl}/rest/v1/bookings?id=eq.${booking.id}`, {
+      method: 'PATCH',
+      headers: restHeaders(serviceKey),
+      body: JSON.stringify({ payment_ref: pr.id }),
+    });
+  }
+
   return new Response('ok', { status: 200, headers: CORS });
 });

@@ -28,10 +28,12 @@ import type {
   PaymentStatus,
   Payout,
   PayoutAccount,
+  PayoutBatch,
   PayoutStatus,
   PortfolioItem,
   PrepItem,
   ProviderProfile,
+  RefundRequest,
   Report,
   ReportStatus,
   ReportTarget,
@@ -235,6 +237,28 @@ export interface Repository {
   payoutsFor(providerId: string): Payout[];
   /** Admin marks a pending payout as disbursed to the provider's bank account. */
   setPayoutStatus(payoutId: string, status: PayoutStatus): Promise<Ok<Payout>>;
+
+  /* ---------------- refunds & weekly payout runs (money rules) ---------------- */
+  /**
+   * Customer asks for their money back on a paid booking. One open request per
+   * booking; an admin later settles or refuses it.
+   */
+  requestRefund(bookingId: string, reason: string): Promise<Ok<RefundRequest>>;
+  /** Admin settles (refunds the customer) or refuses a refund request. */
+  handleRefundRequest(requestId: string, approve: boolean, note?: string): Promise<Ok<RefundRequest>>;
+  /** Restricted: the booking's customer and admins. */
+  refundRequestOf(bookingId: string): RefundRequest | undefined;
+  /** Admin queue: every refund request, newest first. */
+  refundRequests(): RefundRequest[];
+  /**
+   * Sweep all pending payout lines into this week's batch (Friday 8pm run).
+   * Idempotent: an existing open batch is returned unchanged.
+   */
+  runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>>;
+  /** Admin confirms the batch after doing the bank transfers; lines turn paid. */
+  confirmPayoutBatch(batchId: string): Promise<Ok<PayoutBatch>>;
+  /** Admin-only list of payout runs, newest first. */
+  payoutBatches(): PayoutBatch[];
 
   /* ---------------- reviews (PRD Phase 10) ---------------- */
   addReview(bookingId: string, rating: number, comment: string): Promise<Ok<Review>>;

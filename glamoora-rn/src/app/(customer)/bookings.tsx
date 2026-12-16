@@ -5,7 +5,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Chip, Empty, Pill, Row, Seg } from '../../components/ui';
 import { PayLogos } from '../../components/paylogo';
-import { profileOf, serviceOf, setBookingStatus, setPaymentStatus } from '../../db/core';
+import { profileOf, serviceOf, setBookingStatus, requestRefund, refundRequestOf } from '../../db/core';
+import { lateCancellationFee, LATE_CANCEL_FEE } from '../../domain/metrics';
 import { hitpayConfigured, startCheckout } from '../../payments/hitpay';
 import { methodsForCheckout } from '../../payments/methods';
 import { useApp } from '../../store';
@@ -81,6 +82,7 @@ export default function BookingsScreen() {
             const s = serviceOf(b.serviceId);
             const p = profileOf(b.providerId);
             const reviewed = app.db.reviews.find((r) => r.bookingId === b.id);
+            const rr = refundRequestOf(b.id);
             return (
               <Card key={b.id} style={{ marginBottom: 11 }}>
                 <Row style={{ gap: 10 }}>
@@ -100,15 +102,24 @@ export default function BookingsScreen() {
                 <Text style={{ fontSize: 11, color: C.ink3, marginTop: 7 }}>Ref {b.ref} · {b.payment}</Text>
                 {['pending', 'confirmed'].includes(b.status) ? (
                   <Text style={{ fontSize: 11, color: C.ink3, marginTop: 3 }}>
-                    Free cancellation any time before your appointment — the slot is released instantly.
+                    Free cancellation until 1 hour before your appointment — inside that, a RM{LATE_CANCEL_FEE.toFixed(0)} fee applies (instant bookings exempt).
                   </Text>
+                ) : null}
+                {rr && rr.status === 'requested' ? (
+                  <Text style={{ fontSize: 11, color: C.amber, marginTop: 3 }}>Refund requested — under review.</Text>
+                ) : null}
+                {rr && rr.status === 'refused' ? (
+                  <Text style={{ fontSize: 11, color: C.ink3, marginTop: 3 }}>Refund refused{rr.note ? `: ${rr.note}` : '.'}</Text>
+                ) : null}
+                {rr && rr.status === 'settled' ? (
+                  <Text style={{ fontSize: 11, color: C.green, marginTop: 3 }}>Refund approved — RM{rr.amount.toFixed(2)} on its way back.</Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
                   {b.paymentStatus === 'unpaid' && ['confirmed', 'completed'].includes(b.status) && (
                     <Btn label="Pay now (mock)" variant="p" size="sm" block onPress={() => setPayTarget(b.id)} />
                   )}
-                  {b.paymentStatus === 'mock_paid' && (
-                    <Btn label="Refund (mock)" variant="d" size="sm" block onPress={() => { setRefundTarget(b.id); setRefundReason(null); setRefundOther(''); }} />
+                  {b.paymentStatus === 'mock_paid' && rr?.status !== 'requested' && (
+                    <Btn label="Request refund" variant="d" size="sm" block onPress={() => { setRefundTarget(b.id); setRefundReason(null); setRefundOther(''); }} />
                   )}
                   {['pending', 'confirmed'].includes(b.status) && (
                     <Btn label="Cancel" variant="d" size="sm" block onPress={() => setConfirmCancel(b.id)} />
@@ -193,9 +204,9 @@ export default function BookingsScreen() {
         <View style={{ ...StyleSheet_overlay, justifyContent: 'flex-end', alignItems: 'center' }}>
           <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => closeRefund()} />
           <View style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
-            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Refund this payment?</Text>
+            <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Request a refund?</Text>
             <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 12 }}>
-              {fmtRM(app.db.bookings.find((b) => b.id === refundTarget)?.price || 0)} · mock checkout, nothing real is refunded. The pending payout to the studio is cancelled.
+              {fmtRM(app.db.bookings.find((b) => b.id === refundTarget)?.price || 0)} — a Glamoora admin reviews your request and returns the money to your payment method. The studio is notified.
             </Text>
             <Text style={{ fontSize: 12.5, color: C.ink2, fontWeight: '600', marginBottom: 8 }}>Why are you asking for a refund?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
@@ -217,16 +228,18 @@ export default function BookingsScreen() {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn label="Keep payment" variant="o" size="sm" block onPress={() => closeRefund()} />
               <Btn
-                label="Refund it"
+                label="Send request"
                 variant="d"
                 size="sm"
                 block
                 disabled={!refundReason || (refundReason === 'Other' && !refundOther.trim())}
-                onPress={() => {
-                  setPaymentStatus(refundTarget, 'refunded', undefined, refundReason === 'Other' ? refundOther.trim() : refundReason || undefined);
-                  app.showToast('Refund recorded (mock) — the studio has been notified.');
-                  app.bump();
+                onPress={async () => {
+                  const target = refundTarget;
                   closeRefund();
+                  if (!target) return;
+                  const r = await requestRefund(target, refundReason === 'Other' ? refundOther.trim() : refundReason || '');
+                  app.showToast(r.err ? r.err : 'Refund request sent — an admin will review it shortly.');
+                  app.bump();
                 }}
               />
             </View>
@@ -239,6 +252,20 @@ export default function BookingsScreen() {
           <View style={{ width: '100%', maxWidth: 560, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>
             <Text style={{ fontFamily: SERIF, fontSize: 22, color: C.ink, fontWeight: '600', marginBottom: 10 }}>Cancel booking?</Text>
             <Text style={{ color: C.ink2, fontSize: 13.5, marginBottom: 12 }}>The provider will be notified and the time slot released. This cannot be undone.</Text>
+            {(() => {
+              const target = app.db.bookings.find((b) => b.id === confirmCancel);
+              if (!target || target.status !== 'confirmed') return null;
+              const fee = lateCancellationFee(Date.now(), target);
+              return fee > 0 ? (
+                <Text style={{ color: C.red, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>
+                  Late cancellation — a RM{LATE_CANCEL_FEE.toFixed(0)} fee applies{target.paymentStatus === 'mock_paid' ? '; your refund is the price minus the fee.' : '.'}
+                </Text>
+              ) : (
+                <Text style={{ color: C.green, fontSize: 13, fontWeight: '600', marginBottom: 10 }}>
+                  More than an hour before your appointment — cancellation is free.
+                </Text>
+              );
+            })()}
             <Text style={{ fontSize: 12.5, color: C.ink2, fontWeight: '600', marginBottom: 8 }}>Why are you cancelling?</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
               {CANCEL_REASONS.map((r) => (
