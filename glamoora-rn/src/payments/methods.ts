@@ -52,3 +52,31 @@ export const HITPAY_METHOD_LABEL: Record<string, string> = {
   shopee_pay: 'ShopeePay',
   grabpay_direct: 'GrabPay',
 };
+
+/**
+ * Methods currently approved on the HitPay account. In HitPay mode only these
+ * appear at checkout — offering a method HitPay cannot charge yet would send
+ * customers to a dead end. Overridable without a rebuild via
+ * `EXPO_PUBLIC_HITPAY_METHODS` (comma-separated method keys).
+ */
+const DEFAULT_LIVE_METHODS = ['DuitNow QR', 'TNG eWallet'];
+
+const envLive = (process.env.EXPO_PUBLIC_HITPAY_METHODS || '')
+  .split(',')
+  .map((s: string) => s.trim())
+  .filter(Boolean);
+
+export const LIVE_HITPAY_METHODS: string[] = envLive.length ? envLive : DEFAULT_LIVE_METHODS;
+
+export function isLiveMethod(key: string): boolean {
+  return LIVE_HITPAY_METHODS.includes(key);
+}
+
+/**
+ * The method list the checkout sheet should show. Without HitPay configured
+ * the demo shows the full catalogue (honest mock settles anything); with
+ * HitPay configured only gateway-approved methods are offered.
+ */
+export function methodsForCheckout(hitpayLive: boolean): PayMethod[] {
+  return hitpayLive ? PAY_METHODS.filter((m) => isLiveMethod(m.key)) : PAY_METHODS;
+}

@@ -7,7 +7,7 @@ import { Avatar, Btn, Card, Chip, Empty, Pill, Row, Seg } from '../../components
 import { PayLogos } from '../../components/paylogo';
 import { profileOf, serviceOf, setBookingStatus, setPaymentStatus } from '../../db/core';
 import { hitpayConfigured, startCheckout } from '../../payments/hitpay';
-import { PAY_METHODS } from '../../payments/methods';
+import { methodsForCheckout } from '../../payments/methods';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM, todayISO } from '../../utils';
@@ -154,7 +154,7 @@ export default function BookingsScreen() {
               {fmtRM(app.db.bookings.find((b) => b.id === payTarget)?.price || 0)} · {hitpayConfigured() ? 'secure HitPay checkout' : 'mock checkout — no real charge'}
             </Text>
             <View style={{ gap: 8 }}>
-              {PAY_METHODS.map((m) => (
+              {methodsForCheckout(hitpayConfigured()).map((m) => (
                 <Pressable
                   key={m.key}
                   onPress={async () => {

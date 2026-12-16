@@ -4,7 +4,7 @@
  */
 import { localRepository as repo } from '../db/local';
 import { payoutSplit, travelFeeFor } from '../domain/metrics';
-import { HITPAY_METHOD_ENUM, HITPAY_METHOD_LABEL, PAY_METHODS } from '../payments/methods';
+import { HITPAY_METHOD_ENUM, HITPAY_METHOD_LABEL, LIVE_HITPAY_METHODS, PAY_METHODS, isLiveMethod, methodsForCheckout } from '../payments/methods';
 import { AREAS } from '../data/seed';
 import { addDays, dISO } from '../utils';
 import { assert, assertEq, describe } from './harness';
@@ -141,6 +141,18 @@ export async function paymentsTests(): Promise<void> {
     assertEq(HITPAY_METHOD_ENUM['GrabPay'], 'grabpay_direct', 'GrabPay enum');
     assertEq(HITPAY_METHOD_ENUM['FPX'], 'fpx', 'FPX enum');
     assertEq(HITPAY_METHOD_ENUM['Apple Pay'], 'card', 'Apple Pay rides the card rail');
+  });
+
+  pay.it('the live-method gate offers only HitPay-approved methods in HitPay mode', async () => {
+    assertEq(LIVE_HITPAY_METHODS.length, 2, 'two approved methods today');
+    assert(isLiveMethod('DuitNow QR') && isLiveMethod('TNG eWallet'), 'DuitNow + TNG approved');
+    assert(!isLiveMethod('ShopeePay') && !isLiveMethod('GrabPay'), 'pending methods are not live');
+    for (const key of LIVE_HITPAY_METHODS) {
+      assert(!!HITPAY_METHOD_ENUM[key], `every live method maps to an enum (${key})`);
+    }
+    assertEq(methodsForCheckout(false).length, PAY_METHODS.length, 'mock mode shows the full catalogue');
+    assertEq(methodsForCheckout(true).length, 2, 'HitPay mode shows only approved methods');
+    assert(methodsForCheckout(true).every((m) => isLiveMethod(m.key)), 'no dead ends at checkout');
   });
 
   pay.it('payout accounts are validated, owner-only and restricted to owner/admin', async () => {
