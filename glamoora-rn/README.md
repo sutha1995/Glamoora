@@ -27,6 +27,16 @@ npx tsc --noEmit     # strict typecheck, 0 errors
 npx expo export --platform web --output-dir /tmp/out   # prints the whole route tree
 ```
 
+## Harden the web build
+
+```bash
+npm run build:web    # export to dist/, then apply BLA balanced hardening in place
+```
+
+Hardened output is written to `dist/` (gitignored) and can be restored with
+`npx bla harden dist --restore`. This raises reverse-engineering cost but is not a
+security boundary: keep auth, permissions and business rules on the server.
+
 `npm run verify` needs no test framework. `scripts/verify.mjs` compiles the
 storage-agnostic modules with the project's own `tsc`, writes minimal shims for the two
 React Native modules the data layer touches, then runs `src/__tests__` on plain Node.

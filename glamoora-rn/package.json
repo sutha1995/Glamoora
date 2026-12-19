@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "bla-agents": "^3.10.15",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.2",
     "typescript": "~6.0.3"
@@ -46,6 +47,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "export:web": "expo export --platform web --output-dir dist",
+    "harden:web": "node --max-old-space-size=4096 ./node_modules/bla-agents/dist/cli.js harden dist --apply --intensity balanced --allow-lane-independent --max-artifacts 200",
+    "build:web": "npm run export:web && npm run harden:web",
     "lint": "expo lint",
     "verify": "node scripts/verify.mjs"
   },
