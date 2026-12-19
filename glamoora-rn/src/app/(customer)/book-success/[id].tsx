@@ -54,6 +54,12 @@ export default function BookSuccessScreen() {
               <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{fmtRM(b.travelFee)}</Text>
             </View>
           ) : null}
+          {b.parkingInstructions ? (
+            <View style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.line }}>
+              <Text style={{ color: C.ink3, fontSize: 12, marginBottom: 2 }}>Parking instructions</Text>
+              <Text style={{ color: C.ink2, fontSize: 12.5, lineHeight: 17 }}>{b.parkingInstructions}</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Cancel</Text>
             <Text style={{ color: C.ink2, fontSize: 12.5 }}>Free, anytime before</Text>

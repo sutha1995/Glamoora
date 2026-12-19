@@ -479,7 +479,7 @@ begin
     set type = excluded.type, front = excluded.front,
         back = excluded.back, submitted_at = excluded.submitted_at;
 
-  perform public.record_event('id_doc_saved', auth.uid()::text, auth.uid(),
+  perform public.record_event('id_doc_saved', auth.uid()::text, auth.uid(), null,
     jsonb_build_object('docType', p_type));
 end $$;
 

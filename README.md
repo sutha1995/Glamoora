@@ -63,6 +63,29 @@ Reset everything to the seed at any time — **Profile → Reset demo data** as 
 `src/db/local.ts` (and `v` in `src/data/seed.ts`) so persisted caches re-seed instead of
 loading stale data.
 
+### Google sign-in (hosted backend)
+
+`glamoora-rn/.env` selects `EXPO_PUBLIC_BACKEND=supabase`, so the auth screen's
+**Continue with Google** button runs Supabase OAuth (PKCE) on web and native dev builds.
+A new Google account picks customer or professional once; choosing professional collects
+business details and promotes the account through `becomeProvider` (self-declared
+provider, never admin or verified). Web redirects back through the app origin; native
+uses the `glamoora://auth` scheme. The offline `local` backend still answers with a clear
+"hosted backend only" message.
+
+Setup for the hosted project (`pyxnxfahmeajwvpcsahb`):
+
+1. Google Cloud Console → OAuth consent screen (External, scopes `openid`, `email`,
+   `profile`) and a **Web application** OAuth client with redirect URI
+   `https://pyxnxfahmeajwvpcsahb.supabase.co/auth/v1/callback`.
+2. Supabase → Authentication → Providers → Google: enable and paste the Client ID/secret.
+3. Supabase → Authentication → URL Configuration: allow `http://localhost:8081/**`,
+   `glamoora://**` and the deployed web origin.
+4. Apply `backend/supabase/migrations/00006_oauth_profiles.sql` (`npx supabase db push`).
+
+Native testing needs a dev build (`npx expo run:ios` / `npx expo run:android`) because
+Expo Go cannot use the `glamoora://` scheme.
+
 ---
 
 ## A five-minute demo script
@@ -245,8 +268,7 @@ the repository.
   everything above it already speaks in lat/lng.
 * **Push notifications.** In-app notification centre only.
 * **Image upload.** Portfolio items are deterministic gradient tiles with captions.
-* **Real authentication.** Demo email + password against the seeded user list; no hashing,
-  no sessions, no OAuth.
+* **Real authentication.** The hosted Supabase backend uses Supabase Auth for email+password and Google OAuth (web + native dev builds). The offline local store still uses seeded demo accounts (`demo123`) with no hashing, sessions or OAuth.
 * **A learned AI model.** The assistant is rule-based by design (see above). Its seams —
   `parseRequest`, `askAssistant`, `recommendFor` — are where an LLM or a real
   recommendation model could be introduced later without touching the UI.

@@ -53,9 +53,10 @@ export async function createBooking(
   location: string,
   notes: string,
   visitLat?: number,
-  visitLng?: number
+  visitLng?: number,
+  parkingInstructions?: string
 ): Promise<{ err?: string; booking?: Booking }> {
-  const res = await repo.createBooking({ customerId, serviceId, date, start, location, notes, visitLat, visitLng });
+  const res = await repo.createBooking({ customerId, serviceId, date, start, location, notes, visitLat, visitLng, parkingInstructions });
   return res.err ? { err: res.err } : { booking: res.value };
 }
 

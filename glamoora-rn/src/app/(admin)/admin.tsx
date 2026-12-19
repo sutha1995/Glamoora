@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Chip, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
-import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById, refundRequests, payoutBatches, confirmPayoutBatch, runWeeklyPayoutBatch, handleRefundRequest } from '../../db/core';
+import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById, refundRequests, payoutBatches, payoutAccountOf, confirmPayoutBatch, runWeeklyPayoutBatch, handleRefundRequest } from '../../db/core';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM } from '../../utils';
@@ -200,6 +200,24 @@ function MoneyPanel() {
   const batches = payoutBatchesSafe();
   const [busy, setBusy] = useState(false);
   const openReqs = reqs.filter((r) => r.status === 'requested');
+  const transferRows = (batchId: string) => {
+    const rows = new Map<string, { name: string; bank: string; account: string; holder: string; net: number; count: number }>();
+    for (const po of d.payouts) {
+      if (po.batchId !== batchId || po.status === 'cancelled') continue;
+      const pr = profileOf(po.providerId);
+      const acct = payoutAccountOf(po.providerId);
+      const prev = rows.get(po.providerId);
+      rows.set(po.providerId, {
+        name: pr?.displayName || po.providerId,
+        bank: acct?.bankName || 'Missing bank details',
+        account: acct?.accountNumber || '—',
+        holder: acct?.accountHolderName || '—',
+        net: (prev?.net || 0) + po.net,
+        count: (prev?.count || 0) + 1,
+      });
+    }
+    return [...rows.values()];
+  };
   return (
     <View>
       {/* Refund requests */}
@@ -265,7 +283,7 @@ function MoneyPanel() {
       {/* Weekly payout runs */}
       <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 8 }}>Weekly payout runs</Text>
       <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }}>
-        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Confirm after the bank transfers.
+        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Transfer to the bank details below, then confirm the run. Bank details are visible to admins only.
       </Text>
       {batches.length ? (
         <Card flush style={{ marginBottom: 14 }}>
@@ -278,6 +296,18 @@ function MoneyPanel() {
               <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3 }}>
                 {bt.count} payout{bt.count === 1 ? '' : 's'} · gross {fmtRM(bt.totalGross)} · fee {fmtRM(bt.totalFee)} · net {fmtRM(bt.totalNet)}
               </Text>
+              <View style={{ marginTop: 9, gap: 6 }}>
+                {transferRows(bt.id).map((tr, i) => (
+                  <View key={i} style={{ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 9 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: C.ink }} numberOfLines={1}>{tr.name}</Text>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>{fmtRM(tr.net)}</Text>
+                    </View>
+                    <Text style={{ fontSize: 12, color: C.ink2, marginTop: 3 }}>{tr.bank} · {tr.account}</Text>
+                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 1 }}>Holder: {tr.holder} · {tr.count} payout{tr.count === 1 ? '' : 's'}</Text>
+                  </View>
+                ))}
+              </View>
               {bt.status === 'open' ? (
                 <View style={{ marginTop: 8 }}>
                   <Btn

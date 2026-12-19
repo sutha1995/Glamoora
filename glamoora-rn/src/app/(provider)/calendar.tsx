@@ -99,6 +99,14 @@ export default function CalendarScreen() {
                         lng={visit.addressSnapshot.lng}
                       />
                     ) : null}
+                    {b.parkingInstructions && b.status !== 'cancelled' && b.status !== 'rejected' ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 7, paddingHorizontal: 12, paddingBottom: 9, paddingTop: 2, backgroundColor: C.bg }}>
+                        <Ionicons name="car-outline" size={13} color={C.ink2} style={{ marginTop: 1 }} />
+                        <Text style={{ flex: 1, fontSize: 11, color: C.ink2, lineHeight: 16 }}>
+                          <Text style={{ fontWeight: '600', color: C.ink }}>Parking: </Text>{b.parkingInstructions}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}

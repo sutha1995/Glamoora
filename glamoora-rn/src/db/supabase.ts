@@ -18,6 +18,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import {
   conflictsWith,
@@ -112,6 +114,7 @@ function mapProfile(r: Row): ProviderProfile {
     categoryIds: (r.category_ids as string[]) || [],
     phone: toStr(r.phone),
     photo: toStr(r.photo),
+    hasMassageChair: !!r.has_massage_chair,
   };
 }
 
@@ -161,6 +164,7 @@ function mapBooking(r: Row): Booking {
     location: toStr(r.location),
     locType: toStr(r.loc_type) as Booking['locType'],
     notes: toStr(r.notes),
+    parkingInstructions: toStr(r.parking_instructions),
     status: toStr(r.status) as Booking['status'],
     payment: toStr(r.payment),
     paymentStatus: toStr(r.payment_status) as PaymentStatus,
@@ -600,6 +604,34 @@ function record(name: AnalyticsEvent['name'], extra: { providerId?: string; book
   });
 }
 
+/* ================= OAuth helpers ================= */
+
+/** Turn provider/callback failures into the short strings the UI shows. */
+function oauthError(message: string): string {
+  if (/provider is not enabled|unsupported provider|validation_failed/i.test(message)) {
+    return 'Google sign-in is not enabled for this project yet.';
+  }
+  if (/popup|window\.open|blocked/i.test(message)) {
+    return 'Your browser blocked the Google sign-in window. Allow popups and try again.';
+  }
+  if (/verifier|authorization code|missing.*code/i.test(message)) {
+    return 'Google sign-in could not be completed. Please try again.';
+  }
+  return message;
+}
+
+/** Read the PKCE `code` from the deep-link URL the browser hands back. */
+function authCodeFrom(url: string): string | null {
+  try {
+    const code = Linking.parse(url).queryParams?.code;
+    if (typeof code === 'string' && code) return code;
+  } catch {
+    /* fall through to the regex */
+  }
+  const m = /[?&]code=([^&#]+)/.exec(url);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 /* ================= rule tables (client mirror of local.ts) ================= */
 
 const TRANSITIONS: Record<BookingAction, [BookingStatus, BookingStatus]> = {
@@ -632,7 +664,10 @@ export const supabaseRepository: Repository = {
     }
     if (!client) {
       client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: Platform.OS === 'web' ? undefined : { storage: AsyncStorage, persistSession: true, autoRefreshToken: true },
+        auth:
+          Platform.OS === 'web'
+            ? { flowType: 'pkce' }
+            : { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, flowType: 'pkce' },
       });
       client.auth.onAuthStateChange((_event, session) => {
         const uid2 = session?.user?.id ?? null;
@@ -687,7 +722,7 @@ export const supabaseRepository: Repository = {
     const { error } = await client!.auth.signInWithPassword({ email: email.trim(), password: pass });
     if (error) {
       const msg = error.message || '';
-      if (/invalid login credentials/i.test(msg)) return 'Invalid email or password. Try a demo account below.';
+      if (/invalid login credentials/i.test(msg)) return 'Invalid email or password.';
       if (/email not confirmed/i.test(msg)) return 'Confirm your email first, then log in.';
       return msg;
     }
@@ -746,6 +781,79 @@ export const supabaseRepository: Repository = {
     } else {
       record('signup');
     }
+    return null;
+  },
+  async signInWithGoogle() {
+    if (!client) return 'Google sign-in is still starting up. Please try again.';
+    const isWeb = Platform.OS === 'web';
+    const redirectTo = isWeb
+      ? typeof window !== 'undefined'
+        ? window.location.origin
+        : SUPABASE_URL
+      : Linking.createURL('auth');
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        skipBrowserRedirect: !isWeb,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error) return oauthError(error.message);
+    // Web: the browser navigates to Google; the PKCE code exchange happens
+    // automatically when the redirect lands back on the app origin.
+    if (isWeb) return null;
+    if (!data?.url) return 'Could not start Google sign-in. Please try again.';
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+    if (result.type !== 'success') {
+      return result.type === 'cancel'
+        ? 'Google sign-in was cancelled.'
+        : 'Google sign-in could not be opened. Please try again.';
+    }
+    const code = authCodeFrom(result.url);
+    if (!code) return 'Google sign-in did not return an authorization code. Please try again.';
+    const { data: exchanged, error: exErr } = await client.auth.exchangeCodeForSession(
+      code,
+      data.flowId ? { flowId: data.flowId } : undefined
+    );
+    if (exErr) return oauthError(exErr.message);
+    authUid = exchanged.user?.id ?? exchanged.session?.user?.id ?? null;
+    await pull();
+    return authUid ? null : 'Google sign-in did not create a session. Please try again.';
+  },
+  async becomeProvider(args) {
+    const u = cache.users.find((x) => x.id === authUid);
+    if (!u) return 'Sign in first.';
+    if (u.role !== 'customer') return 'Your account is already set up as a professional.';
+    const biz = args.biz.trim();
+    if (biz.length < 2) return 'Please enter your business name.';
+    if (!args.cats?.length) return 'Pick at least one category.';
+    const areaName = args.area || u.area || 'Bukit Bintang, KL';
+    const cols = {
+      role: 'provider',
+      display_name: biz,
+      bio: args.bio.trim() || 'New on Glamoora — check out my work!',
+      addr: areaName + ' area, Kuala Lumpur',
+      category_ids: args.cats,
+      phone: args.phone.trim() || u.phone,
+    };
+    const { error } = await client!.from('profiles').update(cols).eq('id', authUid);
+    if (error) return error.message;
+    const p = cache.profiles.find((x) => x.id === authUid);
+    if (p) {
+      Object.assign(p, {
+        displayName: cols.display_name,
+        bio: cols.bio,
+        addr: cols.addr,
+        categoryIds: cols.category_ids,
+        phone: cols.phone,
+        hasMassageChair: false,
+      });
+    }
+    u.role = 'provider';
+    record('provider_signup', { providerId: authUid || undefined });
+    record('profile_completed', { providerId: authUid || undefined });
+    await pull();
     return null;
   },
 
@@ -813,6 +921,13 @@ export const supabaseRepository: Repository = {
       };
     }
 
+    const atHome = svc.locationType === 'customer'
+      || (svc.locationType === 'both' && input.visitLat != null && input.visitLng != null);
+    const parkingInstructions = (input.parkingInstructions || '').trim().slice(0, 300);
+    if (atHome && parkingInstructions.length < 3) {
+      return { err: 'Please add parking instructions for your at-home appointment.' };
+    }
+
     const { data, err } = await rpc('create_booking', {
       p_service_id: input.serviceId,
       p_date: input.date,
@@ -821,6 +936,7 @@ export const supabaseRepository: Repository = {
       p_notes: input.notes,
       p_visit_lat: input.visitLat ?? null,
       p_visit_lng: input.visitLng ?? null,
+      p_parking_instructions: parkingInstructions,
     });
     if (err) return { err };
     const booking = mapBooking(data as Row);
@@ -952,7 +1068,10 @@ export const supabaseRepository: Repository = {
   async runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>> {
     const { data, err } = await rpc('run_weekly_payout_batch', {});
     if (err) return { err };
-    if (!data) return { err: 'No pending payouts to sweep.' };
+    if (!data) {
+      await pull();
+      return { err: 'Pending payouts need bank details before the Friday run.' };
+    }
     const batch = mapPayoutBatch(data as Row);
     const i = cache.payoutBatches.findIndex((x) => x.id === batch.id);
     if (i >= 0) cache.payoutBatches[i] = batch;
@@ -1016,6 +1135,7 @@ export const supabaseRepository: Repository = {
     if (patch.lat !== undefined) cols.lat = patch.lat;
     if (patch.lng !== undefined) cols.lng = patch.lng;
     if (patch.radiusKm !== undefined && patch.radiusKm > 0) cols.radius_km = patch.radiusKm;
+    if (patch.hasMassageChair !== undefined) cols.has_massage_chair = patch.hasMassageChair;
     Object.assign(p, {
       ...(cols.display_name ? { displayName: cols.display_name } : {}),
       ...(patch.bio !== undefined ? { bio: patch.bio } : {}),
@@ -1026,6 +1146,7 @@ export const supabaseRepository: Repository = {
       ...(patch.lat !== undefined ? { lat: patch.lat } : {}),
       ...(patch.lng !== undefined ? { lng: patch.lng } : {}),
       ...(patch.radiusKm !== undefined ? { radiusKm: patch.radiusKm } : {}),
+      ...(patch.hasMassageChair !== undefined ? { hasMassageChair: patch.hasMassageChair } : {}),
     });
     fireTable('profiles', () => client!.from('profiles').update(cols).eq('id', providerId));
   },

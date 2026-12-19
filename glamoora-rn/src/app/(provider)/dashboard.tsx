@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Btn, Card, Chip, Pill, Row, SectionTitle, StatBox } from '../../components/ui';
-import { activeServicesOf, serviceOf, setBookingStatus, userById } from '../../db/core';
+import { activeServicesOf, payoutAccountOf, payoutsFor, serviceOf, setBookingStatus, userById } from '../../db/core';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM, todayISO } from '../../utils';
@@ -36,11 +36,16 @@ export default function DashboardScreen() {
   }, [app.db, app.version]);
   if (!p || !data) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
+  const payoutAccount = payoutAccountOf(p.id);
+  const payouts = payoutsFor(p.id);
+  const pendingNet = payouts.filter((x) => x.status === 'pending').reduce((a, x) => a + x.net, 0);
+  const paidNet = payouts.filter((x) => x.status === 'paid').reduce((a, x) => a + x.net, 0);
   const checks = [
     { ok: !!(p.displayName && p.bio && p.categoryIds.length > 0), label: 'Complete profile & categories', to: '/studio' },
     { ok: activeServicesOf(p.id).length > 0, label: 'Add at least one service with price', to: '/services' },
     { ok: app.db.availability.filter((a) => a.providerId === p.id && a.active).length >= 3, label: 'Set weekly availability', to: '/hours' },
     { ok: app.db.portfolio.filter((x) => x.providerId === p.id).length > 0, label: 'Add portfolio items', to: '/studio' },
+    { ok: !!payoutAccount, label: 'Add bank details for Friday payouts', to: '/settings' },
   ];
   const showChecklist = checks.some((c) => !c.ok);
 
@@ -65,6 +70,14 @@ export default function DashboardScreen() {
             <Text style={{ fontSize: 12, color: C.ink3 }} numberOfLines={1}>
               {cu?.name || 'Customer'} · {fmtRM(b.price)}
             </Text>
+            {b.parkingInstructions && !['cancelled', 'rejected'].includes(b.status) ? (
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginTop: 3 }}>
+                <Ionicons name="car-outline" size={12} color={C.ink3} style={{ marginTop: 1 }} />
+                <Text style={{ flex: 1, fontSize: 11.5, color: C.ink2, lineHeight: 16 }} numberOfLines={2}>
+                  {b.parkingInstructions}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Pill status={b.status} />
         </Row>
@@ -114,6 +127,45 @@ export default function DashboardScreen() {
           <StatBox value={fmtRM(data.earnings)} label="This month" small />
           <StatBox value={'★ ' + p.avg.toFixed(1)} label="Rating" />
         </View>
+
+        <Card style={{ marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="wallet-outline" size={16} color={C.brand700} />
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.ink, flex: 1 }}>Banking & payouts</Text>
+            <Pill status={payoutAccount ? 'confirmed' : 'pending'} label={payoutAccount ? 'Ready' : 'Missing'} />
+          </View>
+          <Text style={{ fontSize: 12, color: C.ink3, marginTop: 5, lineHeight: 17 }}>
+            Every Friday at 8:00 pm (MYT), after the 10% Glamoora commission, net earnings are transferred to your
+            bank account. Payouts are held until bank details are submitted.
+          </Text>
+          {payoutAccount ? (
+            <Text style={{ fontSize: 12.5, color: C.ink2, marginTop: 7 }}>
+              {payoutAccount.bankName} · ••••{payoutAccount.accountNumber.slice(-4)} · {payoutAccount.accountHolderName}
+            </Text>
+          ) : (
+            <Text style={{ fontSize: 12.5, color: C.amber, marginTop: 7, fontWeight: '600' }}>
+              No bank account submitted yet — add it to receive Friday payouts.
+            </Text>
+          )}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R.md, padding: 9 }}>
+              <Text style={{ fontSize: 10.5, color: C.ink3 }}>Pending (net of 10%)</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 1 }}>{fmtRM(pendingNet)}</Text>
+            </View>
+            <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R.md, padding: 9 }}>
+              <Text style={{ fontSize: 10.5, color: C.ink3 }}>Paid to bank</Text>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 1 }}>{fmtRM(paidNet)}</Text>
+            </View>
+          </View>
+          <Btn
+            label={payoutAccount ? 'Manage banking details' : 'Submit banking details'}
+            variant={payoutAccount ? 'o' : 'p'}
+            size="sm"
+            block
+            style={{ marginTop: 10 }}
+            onPress={() => router.push('/settings')}
+          />
+        </Card>
 
         <Card style={{ marginBottom: 14, backgroundColor: C.brand50, borderColor: C.brand100 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

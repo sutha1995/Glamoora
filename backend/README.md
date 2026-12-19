@@ -18,6 +18,11 @@ backend/
       00002_rules.sql      SECURITY DEFINER rule functions (the write path)
       00003_rls.sql        Row Level Security policies + grants
       00004_payments.sql   payouts, payout accounts, travel fee, gateway settlement
+      00005_money_rules.sql  late-cancellation fee, refund requests, weekly payout batches
+      00006_oauth_profiles.sql  Google signup defaults + self-declared provider onboarding
+      00007_fix_identity_event.sql  fix save_identity_doc record_event arity
+      00008_massage_chair_and_parking.sql  provider massage chair + compulsory at-home parking instructions
+      00009_payout_bank_enforcement.sql  hold payouts until bank details are submitted; notify providers
   verify_rules.sql         SQL checks: double-booking, ownership guards, payment machine
 ```
 
@@ -55,6 +60,9 @@ run against the local stack, CLI v3 / Postgres 17).
 | Prep checklist: provider authors, customer ticks | `save_preparation_items` / `toggle_preparation_item` |
 | Report dedupe + moderation actions (remove/suspend/reinstate) | `file_report` / `resolve_report` |
 | Addresses private to the customer | `customer_addresses` RLS |
+| Google sign-up role choice: customer may self-declare provider, never admin; verification stays admin-only | `handle_new_user` + `prevent_profile_elevation` (00006) + `becomeProvider` |
+| At-home bookings require parking instructions; providers can advertise a massage chair | `create_booking` (00008) + `profiles.has_massage_chair` |
+| Payouts are held until the studio submits a bank account; missing providers are notified | `run_weekly_payout_batch` / `set_payout_status` / `confirm_payout_batch` (00009) |
 
 ## How clients call it
 
@@ -63,6 +71,17 @@ run against the local stack, CLI v3 / Postgres 17).
   Postgres errors surface with the same message strings the demo UI shows.
 - **Auth** — `auth.sign_up({ email, password, options: { data: { role, name, phone, area, lat, lng } } })`;
   the `on_auth_user_created` trigger creates the profile row automatically.
+  Google OAuth: `auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })`
+  with PKCE (web: full redirect, `detectSessionInUrl` exchanges `?code=`; native:
+  `expo-web-browser` + `exchangeCodeForSession`). New OAuth profiles get name/area/coords
+  defaults from `handle_new_user`. After their first Google sign-in the user picks
+  customer or professional; `becomeProvider` updates their own `profiles` row from
+  `customer` to `provider`. Migration `00006` clamps signup roles to customer/provider
+  and lets `prevent_profile_elevation` allow only that self-upgrade — admin and
+  verification stay admin-only. The Supabase provider needs a Google Cloud Web OAuth
+  client (redirect URI `<project>.supabase.co/auth/v1/callback`) configured under
+  Authentication → Providers → Google, with `http://localhost:8081/**`, `glamoora://**`
+  and the deployed web origin allowlisted in URL Configuration.
 - **Realtime** (optional, for the sync-cache strategy) — subscribe to
   `bookings`, `notifs`, `home_visits`, `visit_events` changes to keep the
   client cache fresh.

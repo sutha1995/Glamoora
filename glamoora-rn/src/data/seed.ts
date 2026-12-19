@@ -2,7 +2,7 @@ import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
 /** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
-export const SEED_VERSION = 14;
+export const SEED_VERSION = 15;
 
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
@@ -96,6 +96,7 @@ export function seed(): DB {
       lat: a.lat, lng: a.lng, radiusKm, verification, avg, reviewCount, categoryIds,
       phone: '+60 12-000 0000',
       photo: '',
+      hasMassageChair: categoryIds.includes('c3'),
     });
   };
 
@@ -380,6 +381,7 @@ export function seed(): DB {
       date, start: '11:00', end: '12:00', holdStart: hold.start, holdEnd: '12:30',
       price: svc.price, location: 'Home · Jalan Berangan 12', locType: 'customer',
       notes: 'Please text when you are nearby — guardhouse needs your plate number.',
+      parkingInstructions: 'Visitor parking at Block B, level 2. Use intercom 0412.',
       status: 'confirmed', payment: 'Pay after service', paymentStatus: 'unpaid',
       createdAt: Date.now() - 36e5, updatedAt: Date.now() - 18e5,
     });

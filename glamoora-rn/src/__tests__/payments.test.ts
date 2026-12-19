@@ -304,5 +304,41 @@ export async function paymentsTests(): Promise<void> {
     assert(!!(await repo.confirmPayoutBatch(batch.id)).err, 'cannot confirm twice');
   });
 
+  pay.it('payouts are held and Friday sweep waits until bank details are submitted', async () => {
+    repo.setSession(CUSTOMER);
+    const svc = repo.snapshot().services.find((s) => s.providerId === 'p2' && s.active)!;
+    const b = (await repo.createBooking({
+      customerId: CUSTOMER, serviceId: svc.id, date: workDate('p2', 7), start: '16:00',
+      location: 'Bangsar, KL', notes: '', visitLat: 3.136, visitLng: 101.675,
+    })).value!;
+    repo.setSession('umelissa');
+    assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'p2 accepts');
+    assertEq(repo.setBookingStatus(b.id, false, 'complete'), true, 'p2 completes');
+    repo.setSession(CUSTOMER);
+    assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'customer pays');
+
+    repo.setSession(ADMIN);
+    const held = await repo.runWeeklyPayoutBatch();
+    assert(!!held.err, 'sweep blocked without bank details');
+    const po = repo.payoutsFor('p2').find((x) => x.bookingId === b.id)!;
+    assertEq(po.status, 'pending', 'payout stays pending');
+    assert(!po.batchId, 'payout did not join a batch');
+    assert(!!(await repo.setPayoutStatus(po.id, 'paid')).err, 'cannot mark paid without bank details');
+
+    repo.setSession('umelissa');
+    const note = repo.snapshot().notifs.find((n) => n.userId === 'umelissa' && n.title === 'Bank details needed for Friday payout');
+    assert(!!note, 'provider is prompted to add bank details');
+    const saved = await repo.savePayoutAccount('p2', { bankName: 'Maybank', accountNumber: '1234567890', accountHolderName: 'Melissa Tan' });
+    assert(!saved.err, `bank saved: ${saved.err}`);
+
+    repo.setSession(ADMIN);
+    const swept = await repo.runWeeklyPayoutBatch();
+    assert(!swept.err, `sweep after bank details: ${swept.err}`);
+    assertEq(repo.payoutsFor('p2').find((x) => x.bookingId === b.id)!.batchId, swept.value!.id, 'held payout joins the run once bank details exist');
+    const done = await repo.confirmPayoutBatch(swept.value!.id);
+    assert(!done.err, `confirm after bank details: ${done.err}`);
+    assertEq(repo.payoutsFor('p2').find((x) => x.bookingId === b.id)!.status, 'paid', 'payout disbursed with the run');
+  });
+
   repo.setSession(null);
 }

@@ -22,6 +22,7 @@ export default function BookScreen() {
   const [date, setDate] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+  const [parking, setParking] = useState('');
   const [loc, setLoc] = useState<'studio' | 'home'>('studio');
   const [locArea, setLocArea] = useState<string>(app.user?.area || AREAS[0].name);
   const [err, setErr] = useState<string | null>(null);
@@ -61,8 +62,22 @@ export default function BookScreen() {
 
   const confirm = async () => {
     if (!date || !start || !svc) return;
+    if (atHome && parking.trim().length < 3) {
+      setErr('Please add parking instructions for your at-home appointment.');
+      return;
+    }
     const location = atHome ? locArea : p.addr;
-    const res = await createBooking(u.id, svc.id, date, start, location, notes, atHome ? visitArea?.lat : undefined, atHome ? visitArea?.lng : undefined);
+    const res = await createBooking(
+      u.id,
+      svc.id,
+      date,
+      start,
+      location,
+      notes,
+      atHome ? visitArea?.lat : undefined,
+      atHome ? visitArea?.lng : undefined,
+      atHome ? parking.trim() : undefined
+    );
     if (res.err) {
       setErr(res.err);
       return;
@@ -178,6 +193,23 @@ export default function BookScreen() {
                 {loc === 'home' ? <AreaPicker value={locArea} onChange={setLocArea} /> : null}
               </View>
             )}
+            {atHome ? (
+              <View style={{ marginTop: 10 }}>
+                <Text style={flbl}>Parking instructions (required)</Text>
+                <TextInput
+                  style={{ borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 12, fontSize: 14, minHeight: 74, color: C.ink, textAlignVertical: 'top' }}
+                  placeholder="Visitor parking location, gate code, intercom…"
+                  placeholderTextColor={C.ink3}
+                  multiline
+                  maxLength={300}
+                  value={parking}
+                  onChangeText={(v) => { setParking(v); setErr(null); }}
+                />
+                <Text style={{ fontSize: 11, color: C.ink3, marginTop: 5, lineHeight: 15 }}>
+                  Required for at-home bookings so your professional can park and find you.
+                </Text>
+              </View>
+            ) : null}
             <View style={{ marginTop: 10 }}>
               <Text style={flbl}>Notes for the professional (optional)</Text>
                 <TextInput

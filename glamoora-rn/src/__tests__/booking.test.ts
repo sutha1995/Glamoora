@@ -2,6 +2,7 @@
  * Booking, review and payment rules (PRD Phases 7, 9, 10, 14 and §14 security).
  */
 import { localRepository as repo } from '../db/local';
+import { AREAS } from '../data/seed';
 import { addDays, dISO, minToTime, timeToMin } from '../utils';
 import type { Booking } from '../types';
 import { assert, assertEq, describe } from './harness';
@@ -231,6 +232,37 @@ export async function bookingTests(): Promise<void> {
     const names = repo.events().slice(0, repo.events().length - before).map((e) => e.name);
     assert(names.includes('booking_accepted'), 'acceptance recorded');
     assertEq(repo.events().length > before, true, 'event log grew');
+  });
+
+  it('requires parking instructions for at-home bookings', async () => {
+    const svc3 = repo.activeServicesOf('p3').find((s) => s.locationType === 'customer')!;
+    const slot = freeDay('p3', svc3.id);
+    const area = AREAS[0];
+    const base = {
+      customerId: CUSTOMER,
+      serviceId: svc3.id,
+      date: slot.date,
+      start: slot.start,
+      location: area.name,
+      notes: '',
+      visitLat: area.lat,
+      visitLng: area.lng,
+    };
+    const missing = await repo.createBooking(base);
+    assert(!!missing.err, 'at-home booking without parking must be rejected');
+    assert(/parking/i.test(missing.err!), `explains the parking requirement: ${missing.err}`);
+    const ok = await repo.createBooking({ ...base, parkingInstructions: 'Visitor parking at Block B, level 2.' });
+    assert(!ok.err, `booking with parking succeeds: ${ok.err}`);
+    assertEq(ok.value!.parkingInstructions, 'Visitor parking at Block B, level 2.', 'parking instructions saved on booking');
+    dayCursor += 1;
+  });
+
+  it('lets a provider toggle massage chair availability', async () => {
+    repo.setSession(OWNER);
+    repo.updateProfile(STUDIO, { hasMassageChair: true });
+    assertEq(repo.profileOf(STUDIO)!.hasMassageChair, true, 'massage chair enabled');
+    repo.updateProfile(STUDIO, { hasMassageChair: false });
+    assertEq(repo.profileOf(STUDIO)!.hasMassageChair, false, 'massage chair disabled');
   });
 
   repo.setSession(null);

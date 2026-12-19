@@ -105,5 +105,30 @@ export async function identityTests(): Promise<void> {
     assert(!!(await repo.saveIdentityDoc('missing', 'ic', IC_FRONT, IC_BACK)).err, 'unknown provider refused');
   });
 
+  idt.it('google sign-in is hosted-only in the local backend', async () => {
+    repo.setSession(CUSTOMER);
+    const msg = await repo.signInWithGoogle();
+    assert(!!msg, 'local backend refuses Google OAuth');
+    assert(/hosted backend/i.test(msg!), 'explains where Google sign-in works');
+  });
+
+  idt.it('a customer can self-declare as a provider once', async () => {
+    repo.setSession(CUSTOMER);
+    const bad = await repo.becomeProvider({ biz: '', bio: '', phone: '', area: '', cats: [] });
+    assert(!!bad, 'missing business name refused');
+    const res = await repo.becomeProvider({
+      biz: 'Maya Studio', bio: 'Lash artist', phone: '+60 12-000 0000', area: 'Bukit Bintang, KL', cats: ['c1'],
+    });
+    assert(!res, `provider onboarding accepted: ${res}`);
+    assertEq(repo.me()?.role, 'provider', 'role upgraded');
+    const p = repo.myProfile();
+    assert(!!p, 'provider profile created');
+    assertEq(p!.displayName, 'Maya Studio', 'business name stored');
+    assertEq(p!.verification, 'unverified', 'never auto-verified');
+    assertEq(repo.snapshot().profiles.filter((x) => x.userId === CUSTOMER).length, 1, 'exactly one provider profile');
+    const again = await repo.becomeProvider({ biz: 'Maya Studio 2', bio: '', phone: '', area: '', cats: ['c1'] });
+    assert(!!again, 'second upgrade refused');
+  });
+
   repo.setSession(null);
 }

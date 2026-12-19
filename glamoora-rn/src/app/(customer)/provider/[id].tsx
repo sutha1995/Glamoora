@@ -84,6 +84,12 @@ export default function ProviderScreen() {
               return c ? <Chip key={cid}>{c.name}</Chip> : null;
             })}
           </View>
+          {p.hasMassageChair ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, backgroundColor: C.brand50, borderWidth: 1, borderColor: C.brand100, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Ionicons name="bed-outline" size={14} color={C.brand700} />
+              <Text style={{ fontSize: 12, fontWeight: '600', color: C.brand700 }}>Massage chair available</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' }}>
             {u.role === 'customer' && (
               <Pressable

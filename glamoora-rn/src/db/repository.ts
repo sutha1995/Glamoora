@@ -81,6 +81,8 @@ export interface NewBookingInput {
    */
   visitLat?: number;
   visitLng?: number;
+  /** Required for at-home bookings so the professional knows where to park. */
+  parkingInstructions?: string;
 }
 
 export interface NewReportInput {
@@ -157,6 +159,14 @@ export interface SignUpInput {
   cats?: string[];
 }
 
+export interface BecomeProviderInput {
+  biz: string;
+  bio: string;
+  phone: string;
+  area: string;
+  cats: string[];
+}
+
 export interface NewPrepItemInput {
   label: string;
   hint: string;
@@ -190,6 +200,18 @@ export interface Repository {
    * `handle_new_user` trigger creates the profile row.
    */
   signUp(args: SignUpInput): Promise<string | null>;
+  /**
+   * Google OAuth sign-in/sign-up. Returns an error string on failure, null on
+   * success (the session is then readable via `me()`). Available only on the
+   * hosted Supabase backend; the local backend returns a clear message.
+   */
+  signInWithGoogle(): Promise<string | null>;
+  /**
+   * Promote the signed-in customer account to a provider and fill in the
+   * business profile after a first Google sign-up. Never touches role
+   * elevation to admin or verification — those stay admin-only.
+   */
+  becomeProvider(args: BecomeProviderInput): Promise<string | null>;
 
   /* ---------------- lookups ---------------- */
   userById(id: string): User | undefined;
@@ -268,7 +290,7 @@ export interface Repository {
 
   /* ---------------- provider catalogue (PRD Phase 4) ---------------- */
   /** Owner-only edit of the studio's own profile (PRD-05). */
-  updateProfile(providerId: string, patch: Partial<Pick<ProviderProfile, 'displayName' | 'bio' | 'phone' | 'categoryIds' | 'photo' | 'addr' | 'lat' | 'lng' | 'radiusKm'>>): void;
+  updateProfile(providerId: string, patch: Partial<Pick<ProviderProfile, 'displayName' | 'bio' | 'phone' | 'categoryIds' | 'photo' | 'addr' | 'lat' | 'lng' | 'radiusKm' | 'hasMassageChair'>>): void;
   upsertService(svc: Partial<Service> & { providerId: string }): void;
   deleteService(id: string): void;
   setServiceActive(id: string, active: boolean): void;

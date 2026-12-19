@@ -38,6 +38,8 @@ export interface ProviderProfile {
   phone: string;
   /** Profile photo (data URI). Empty string = render initials instead. */
   photo: string;
+  /** Whether the studio has a massage chair available for treatments. */
+  hasMassageChair: boolean;
 }
 
 export interface Category {
@@ -128,6 +130,8 @@ export interface Booking {
   location: string;
   locType: LocationType;
   notes: string;
+  /** Required customer parking directions for at-home bookings. */
+  parkingInstructions?: string;
   status: BookingStatus;
   /** Human-readable payment label shown in the UI. */
   payment: string;

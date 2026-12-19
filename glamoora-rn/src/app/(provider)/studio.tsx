@@ -7,6 +7,7 @@ import { PGrid } from '../../components/cards';
 import { DocTile } from '../../components/iddoc';
 import { pickCompressedImage } from '../../components/upload';
 import { TopBar } from '../../components/topbar';
+import { PayoutAccountForm } from '../../components/payouts';
 import { Btn, Card, Pill } from '../../components/ui';
 import {
   addPortfolioItem,
@@ -26,10 +27,12 @@ import {
   updateProfile,
 } from '../../db/core';
 import { MALAYSIAN_STATES } from '../../data/geo';
+import { AREAS } from '../../data/seed';
 import { draftCaption } from '../../ai/assistant';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import type { IdDocType } from '../../types';
+import { haversine } from '../../utils';
 
 export default function StudioScreen() {
   const app = useApp();
@@ -61,10 +64,17 @@ export default function StudioScreen() {
   const port = app.db.portfolio.filter((x) => x.providerId === p.id);
   const savedDoc = identityDoc(p.id);
   const docLocked = !!savedDoc && (p.verification === 'pending' || p.verification === 'verified');
+  const activeHours = app.db.availability.filter((a) => a.providerId === p.id && a.active).length;
+  const verificationSteps = [
+    { ok: !!p.displayName.trim() && p.bio.trim().length >= 20 && !!p.phone.trim() && p.categoryIds.length > 0, label: 'Complete your profile details above' },
+    { ok: svcs.length > 0, label: 'Add at least one active service', action: 'Add service' as const, to: '/services' as const },
+    { ok: activeHours > 0, label: 'Set your weekly hours', action: 'Set hours' as const, to: '/hours' as const },
+    { ok: !!savedDoc && (savedDoc.type !== 'ic' || !!savedDoc.back), label: 'Upload your identity document below' },
+  ];
 
   const saveProfile = () => {
     const missing: string[] = [];
-    if (!biz.trim()) missing.push('a business name');
+    if (!biz.trim()) missing.push('your full name, nickname or username');
     if (bio.trim().length < 20) missing.push('a bio (at least 20 characters)');
     if (!phone.trim()) missing.push('a phone number');
     if (!chosenCatIds().length) missing.push('at least one category');
@@ -85,6 +95,11 @@ export default function StudioScreen() {
   };
 
   const chosenCatIds = () => Object.keys(cats).filter((k) => cats[k]);
+  const setHasMassageChair = (value: boolean) => {
+    updateProfile(p.id, { hasMassageChair: value });
+    app.bump();
+    app.showToast(value ? 'Massage chair marked available' : 'Massage chair marked unavailable');
+  };
 
   const pickDoc = async (side: 'front' | 'back') => {
     const r = await pickCompressedImage();
@@ -215,8 +230,8 @@ export default function StudioScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           <Card style={{ marginBottom: 14 }}>
-            <FieldL required>Business / display name</FieldL>
-            <TextInput style={inp} value={biz} onChangeText={setBiz} />
+            <FieldL required>Full name, nickname or username</FieldL>
+            <TextInput style={inp} value={biz} onChangeText={setBiz} placeholder="e.g. Aina Faridah, Aina or @ainalash" placeholderTextColor={C.ink3} />
             <FieldL required>Bio</FieldL>
             <TextInput style={[inp, { minHeight: 70, textAlignVertical: 'top' }]} value={bio} onChangeText={setBio} placeholder="Your craft, experience, style…" placeholderTextColor={C.ink3} multiline maxLength={300} />
             <FieldL required>Phone</FieldL>
@@ -233,6 +248,27 @@ export default function StudioScreen() {
                   <Text style={{ fontSize: 12, fontWeight: '600', color: cats[c.id] ? C.white : C.ink2 }}>{c.name}</Text>
                 </Pressable>
               ))}
+            </View>
+            <FieldL>Massage chair</FieldL>
+            <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 8, lineHeight: 17 }}>
+              Let customers know whether your studio has a massage chair available.
+            </Text>
+            <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: R.md, padding: 3, gap: 3, marginBottom: 12 }}>
+              {([{ value: true, label: 'Yes, available' }, { value: false, label: 'No chair' }] as const).map((o) => {
+                const on = p.hasMassageChair === o.value;
+                return (
+                  <Pressable
+                    key={String(o.value)}
+                    onPress={() => setHasMassageChair(o.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 9, backgroundColor: on ? C.white : 'transparent' }}
+                  >
+                    <Ionicons name={o.value ? 'bed-outline' : 'close-circle-outline'} size={14} color={on ? C.brand700 : C.ink3} />
+                    <Text style={{ color: on ? C.ink : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{o.label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
             <FieldL>Profile photo</FieldL>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -269,6 +305,33 @@ export default function StudioScreen() {
               onPress={() => router.push({ pathname: '/assistant', params: { tool: 'score' } })}
             />
           </Card>
+
+          <PayoutAccountForm providerId={p.id} style={{ marginBottom: 14 }} />
+
+          {p.verification === 'unverified' && verificationSteps.some((s) => !s.ok) ? (
+            <>
+              <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 10 }}>
+                Before you request verification
+              </Text>
+              <Card style={{ marginBottom: 12 }}>
+                <Text style={{ fontSize: 12, color: C.ink3, marginBottom: 8, lineHeight: 17 }}>
+                  The Glamoora team checks these before granting the verified badge. You can also reach
+                  Services and Hours from the tabs at the bottom.
+                </Text>
+                {verificationSteps.map((step, i) => (
+                  <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.line }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 7, backgroundColor: step.ok ? C.greenBg : C.amberBg, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={step.ok ? 'checkmark' : 'close'} size={12} color={step.ok ? C.green : C.amber} />
+                    </View>
+                    <Text style={{ flex: 1, fontSize: 12.5, color: C.ink2 }}>{step.label}</Text>
+                    {!step.ok && 'to' in step && step.to ? (
+                      <Btn label={step.action!} variant="o" size="xs" onPress={() => router.push(step.to!)} />
+                    ) : null}
+                  </View>
+                ))}
+              </Card>
+            </>
+          ) : null}
 
           <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 10 }}>
             Identity document <Text style={{ fontSize: 12, color: C.ink3 }}>· required for verification</Text>
@@ -602,6 +665,7 @@ function ProviderCoverage() {
   const [openAdd, setOpenAdd] = useState(false);
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
+  const [postcode, setPostcode] = useState('');
   const [stateSel, setStateSel] = useState('Kuala Lumpur');
   const [openBaseState, setOpenBaseState] = useState(false);
   const [openBaseCity, setOpenBaseCity] = useState(false);
@@ -618,13 +682,20 @@ function ProviderCoverage() {
       setErr('Type your base address, or use your live location.');
       return;
     }
+    if (postcode.trim() && !/^\d{5}$/.test(postcode.trim())) {
+      setErr('Postcode must be 5 digits, e.g. 56000.');
+      return;
+    }
     const cap = MALAYSIAN_STATES.find((s) => s.name === stateSel);
+    const area = city ? AREAS.find((a) => a.name.split(',')[0].toLowerCase() === city.toLowerCase()) : undefined;
+    const cityLine = [postcode.trim(), city.trim()].filter(Boolean).join(' ');
     updateProfile(p.id, {
-      addr: [street.trim(), city.trim(), stateSel].filter(Boolean).join(', '),
-      ...(cap ? { lat: cap.lat, lng: cap.lng } : {}),
+      addr: [street.trim(), cityLine, stateSel].filter(Boolean).join(', '),
+      ...(area ? { lat: area.lat, lng: area.lng } : cap ? { lat: cap.lat, lng: cap.lng } : {}),
     });
     setStreet('');
     setCity('');
+    setPostcode('');
     app.bump();
     app.showToast('Base location updated');
   };
@@ -640,9 +711,32 @@ function ProviderCoverage() {
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      updateProfile(p.id, { lat: pos.coords.latitude, lng: pos.coords.longitude });
+      const { latitude, longitude } = pos.coords;
+      let addr = '';
+      try {
+        const places = await Location.reverseGeocodeAsync({ latitude, longitude });
+        const g = places[0];
+        if (g) {
+          const streetLine = [g.streetNumber, g.street].filter(Boolean).join(' ') || g.name || '';
+          const place = [g.district, g.city || g.subregion || g.region]
+            .filter((x, i, arr): x is string => !!x && arr.indexOf(x) === i)
+            .join(', ');
+          const cityLine = [g.postalCode, place].filter(Boolean).join(' ');
+          addr = [streetLine, cityLine].filter(Boolean).join(', ');
+        }
+      } catch {
+        // Reverse geocoding is unavailable on web; fall back to the nearest known area.
+      }
+      if (!addr) {
+        const nearest = AREAS.reduce((best, a) => {
+          const d = haversine(latitude, longitude, a.lat, a.lng);
+          return d < best.d ? { a, d } : best;
+        }, { a: AREAS[0], d: Infinity });
+        if (nearest.d <= 40) addr = nearest.a.name;
+      }
+      updateProfile(p.id, { lat: latitude, lng: longitude, ...(addr ? { addr } : {}) });
       app.bump();
-      app.showToast('Base set to your live location');
+      app.showToast(addr ? 'Base set to your live location' : 'Base coordinates updated — add your address/postcode');
     } catch {
       setErr('Could not read your location — type your base address instead.');
     }
@@ -713,6 +807,15 @@ function ProviderCoverage() {
         <FieldL>Base location</FieldL>
         <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }} numberOfLines={1}>Now: {p.addr}</Text>
         <TextInput style={inp} value={street} onChangeText={setStreet} placeholder="Street / unit, e.g. Jalan Ampang" placeholderTextColor={C.ink3} />
+        <TextInput
+          style={[inp, { marginTop: 8, marginBottom: 8 }]}
+          value={postcode}
+          onChangeText={(v) => setPostcode(v.replace(/\D/g, '').slice(0, 5))}
+          keyboardType="number-pad"
+          maxLength={5}
+          placeholder="Postcode, e.g. 56000"
+          placeholderTextColor={C.ink3}
+        />
         <CoverDrop
           label={`State · ${stateSel}`}
           open={openBaseState}

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
 import { C, R, SERIF } from '../theme';
@@ -18,10 +18,26 @@ export default function AuthScreen() {
   const [bio, setBio] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [cats, setCats] = useState<Record<string, boolean>>({ c1: true });
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const doLogin = async (em: string, pw: string) => {
     const e = await app.login(em, pw);
     if (e) setErr(e);
+    else router.replace('/');
+  };
+  const doGoogle = async () => {
+    setErr(null);
+    setGoogleBusy(true);
+    const res = await app.loginWithGoogle();
+    if (res.err) {
+      setGoogleBusy(false);
+      setErr(res.err);
+      return;
+    }
+    // On web the browser is navigating to Google; stay busy until it leaves.
+    if (Platform.OS === 'web') return;
+    setGoogleBusy(false);
+    if (res.pending) router.replace('/onboarding');
     else router.replace('/');
   };
   const doRegister = async () => {
@@ -65,12 +81,6 @@ export default function AuthScreen() {
                 <Pressable style={primaryBtn} onPress={() => doLogin(email, pass)}>
                   <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
-                <View style={{ marginTop: 22 }}>
-                  <View style={demoHeading}><View style={demoLine} /><Text style={demoLabel}>Explore the demo</Text><View style={demoLine} /></View>
-                  <DemoBtn icon="person-outline" label="Maya Wong — Customer" sub="maya@glamoora.my" onPress={() => doLogin('maya@glamoora.my', 'demo123')} />
-                  <DemoBtn icon="brush-outline" label="Aina Faridah — Provider" sub="aina@glamoora.my" onPress={() => doLogin('aina@glamoora.my', 'demo123')} />
-                  <DemoBtn icon="shield-checkmark-outline" label="Glamoora Admin" sub="admin@glamoora.my" onPress={() => doLogin('admin@glamoora.my', 'demo123')} />
-                </View>
               </View>
             ) : (
               <View>
@@ -87,7 +97,7 @@ export default function AuthScreen() {
                 <Text style={lbl}>Password</Text><AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="At least 6 characters" secureTextEntry />
                 {regRole === 'provider' ? (
                   <View>
-                    <Text style={lbl}>Business / display name</Text><AuthInput icon="storefront-outline" value={biz} onChangeText={setBiz} placeholder="e.g. Aina Lash Studio" />
+                    <Text style={lbl}>Full name, nickname or username</Text><AuthInput icon="person-outline" value={biz} onChangeText={setBiz} placeholder="e.g. Aina Faridah, Aina or @ainalash" />
                     <Text style={lbl}>Bio</Text><AuthInput icon="sparkles-outline" value={bio} onChangeText={setBio} placeholder="Tell customers about your craft" multiline style={{ minHeight: 76, textAlignVertical: 'top', paddingTop: 12 }} />
                     <Text style={lbl}>Categories you offer</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
@@ -103,9 +113,20 @@ export default function AuthScreen() {
                 <Pressable style={primaryBtn} onPress={doRegister}>
                   <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
-                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 12, textAlign: 'center' }}>Hackathon build: payments are mock. No real payment data is collected.</Text>
               </View>
             )}
+
+            <View style={orRow}><View style={demoLine} /><Text style={demoLabel}>or continue with</Text><View style={demoLine} /></View>
+            <Pressable
+              style={({ pressed }) => [googleBtn, { opacity: googleBusy || pressed ? 0.75 : 1 }]}
+              onPress={doGoogle}
+              disabled={googleBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Continue with Google"
+            >
+              {googleBusy ? <ActivityIndicator size="small" color={C.ink2} /> : <Image source={require('../../assets/images/google-logo.png')} style={googleLogo} resizeMode="contain" />}
+              <Text style={googleText}>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}</Text>
+            </Pressable>
           </View>
 
           <Text style={copyright}>
@@ -119,15 +140,6 @@ export default function AuthScreen() {
 
 function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap }) {
   return <View style={inputWrap}><Ionicons name={icon} size={18} color={C.ink3} /><TextInput {...props} placeholderTextColor={C.ink3} style={[input, style]} /></View>;
-}
-
-function DemoBtn({ icon, label, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub: string; onPress: () => void }) {
-  return <Pressable onPress={onPress} style={({ pressed }) => [demoButton, { opacity: pressed ? 0.8 : 1 }]}>
-    <View style={demoIcon}><Ionicons name={icon} size={17} color={C.brand700} /></View>
-    <Text style={{ flex: 1, fontWeight: '600', fontSize: 13, color: C.ink }}>{label}</Text>
-    <Text style={{ fontSize: 11, color: C.ink3 }}>{sub}</Text>
-    <Ionicons name="chevron-forward" size={15} color={C.ink3} style={{ marginLeft: 4 }} />
-  </Pressable>;
 }
 
 // Complete lockup on its own #F9BCDB field, shown as a rounded seal so the
@@ -168,17 +180,13 @@ const primaryBtn: ViewStyle = {
 } as any;
 const primaryText: TextStyle = { color: C.white, fontWeight: '600', fontSize: 14, letterSpacing: 0.2 };
 const arrow: TextStyle = { position: 'absolute', right: 18 };
-const demoHeading: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 };
+const googleBtn: ViewStyle = {
+  flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+  paddingVertical: 14, borderRadius: 999,
+  backgroundColor: C.white, borderWidth: 1, borderColor: C.line2,
+};
+const googleLogo: ImageStyle = { width: 18, height: 18 };
+const googleText: TextStyle = { fontSize: 14, fontWeight: '600', color: C.ink };
+const orRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 12 };
 const demoLine: ViewStyle = { height: 1, backgroundColor: C.line, flex: 1 };
 const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' };
-const demoButton: ViewStyle = {
-  flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, borderRadius: 14, marginBottom: 8,
-  backgroundColor: C.bg,
-  borderWidth: 1, borderColor: C.line,
-};
-const demoIcon: ViewStyle = {
-  width: 32, height: 32, borderRadius: 10,
-  backgroundColor: C.white,
-  borderWidth: 1, borderColor: C.line,
-  alignItems: 'center', justifyContent: 'center',
-};

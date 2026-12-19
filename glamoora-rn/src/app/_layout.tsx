@@ -16,9 +16,9 @@ const PUBLIC_ROUTES = new Set(['', 'auth']);
 const SHARED_ROUTES = new Set(['notifications', 'support', 'assistant']);
 const CUSTOMER_ROUTES = new Set([
   'home', 'discover', 'bookings', 'favourites', 'profile',
-  'provider', 'book', 'book-success', 'review',
+  'provider', 'book', 'book-success', 'review', 'onboarding',
 ]);
-const PROVIDER_ROUTES = new Set(['dashboard', 'calendar', 'services', 'hours', 'studio', 'settings']);
+const PROVIDER_ROUTES = new Set(['dashboard', 'calendar', 'services', 'hours', 'studio', 'settings', 'onboarding']);
 const ADMIN_ROUTES = new Set(['admin']);
 
 function allowedRoutes(role: string): Set<string> {
@@ -72,6 +72,7 @@ function RootNavigator() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="auth" />
+      <Stack.Screen name="onboarding" />
       <Stack.Screen name="(customer)" />
       <Stack.Screen name="(provider)" />
       {/* (shared) and (admin) have no layout of their own, so their screens are

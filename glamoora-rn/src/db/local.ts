@@ -70,7 +70,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 15;
+export const DB_VERSION = 16;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -245,7 +245,7 @@ export const localRepository: Repository = {
   },
   async signIn(email, pass) {
     const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === pass);
-    if (!u) return 'Invalid email or password. Try a demo account below.';
+    if (!u) return 'Invalid email or password.';
     db.session = u.id;
     persist();
     return null;
@@ -288,6 +288,7 @@ export const localRepository: Repository = {
         categoryIds: args.cats?.length ? args.cats : ['c1'],
         phone: args.phone,
         photo: '',
+        hasMassageChair: false,
       });
     }
     db.session = id;
@@ -296,6 +297,41 @@ export const localRepository: Repository = {
       const created = db.profiles.find((p) => p.userId === id);
       if (created) record('profile_completed', id, { providerId: created.id });
     }
+    persist();
+    return null;
+  },
+  async signInWithGoogle() {
+    return 'Google sign-in is only available on the hosted backend.';
+  },
+  async becomeProvider(args) {
+    const u = db.users.find((x) => x.id === db.session);
+    if (!u) return 'Sign in first.';
+    if (u.role !== 'customer') return 'Your account is already set up as a professional.';
+    const biz = args.biz.trim();
+    if (biz.length < 2) return 'Please enter your business name.';
+    if (!args.cats?.length) return 'Pick at least one category.';
+    const areaName = args.area || u.area || 'Bukit Bintang, KL';
+    const id = 'p_' + Math.random().toString(36).slice(2, 10);
+    db.profiles.push({
+      id,
+      userId: u.id,
+      displayName: biz,
+      bio: args.bio.trim() || 'New on Glamoora — check out my work!',
+      addr: areaName + ' area, Kuala Lumpur',
+      lat: u.lat,
+      lng: u.lng,
+      radiusKm: 10,
+      verification: 'unverified',
+      avg: 0,
+      reviewCount: 0,
+      categoryIds: args.cats,
+      phone: args.phone.trim() || u.phone,
+      photo: '',
+      hasMassageChair: false,
+    });
+    u.role = 'provider';
+    record('provider_signup', u.id, { providerId: id });
+    record('profile_completed', u.id, { providerId: id });
     persist();
     return null;
   },
@@ -368,6 +404,12 @@ export const localRepository: Repository = {
 
     // At-home visits carry a distance-based travel fee on top of the service
     // price. Studio services never charge travel, whatever was passed in.
+    const atHome = s.locationType === 'customer'
+      || (s.locationType === 'both' && input.visitLat !== undefined && input.visitLng !== undefined);
+    const parkingInstructions = (input.parkingInstructions || '').trim().slice(0, 300);
+    if (atHome && parkingInstructions.length < 3) {
+      return { err: 'Please add parking instructions for your at-home appointment.' };
+    }
     let priced = { servicePrice: s.price, travelFee: 0, distanceKm: 0, price: s.price };
     if (s.locationType !== 'provider' && input.visitLat !== undefined && input.visitLng !== undefined) {
       const tc = travelCharge(provider, input.visitLat, input.visitLng);
@@ -390,6 +432,7 @@ export const localRepository: Repository = {
       location: input.location,
       locType: s.locationType,
       notes: input.notes,
+      ...(atHome ? { parkingInstructions } : {}),
       status: 'pending',
       payment: 'Pay after service',
       paymentStatus: 'unpaid',
@@ -622,6 +665,9 @@ export const localRepository: Repository = {
     if (po.status === 'paid') return { err: 'This payout was already disbursed.' };
     if (po.status === 'cancelled') return { err: 'This payout was cancelled by a refund.' };
     if (status !== 'paid') return { err: 'Pending payouts can only be marked as paid.' };
+    if (!db.payoutAccounts.some((a) => a.providerId === po.providerId)) {
+      return { err: 'Add the studio bank details before marking this payout paid.' };
+    }
     po.status = 'paid';
     po.paidAt = Date.now();
     const b = db.bookings.find((x) => x.id === po.bookingId);
@@ -718,6 +764,17 @@ export const localRepository: Repository = {
     if (open) return { value: open };
     const pending = db.payouts.filter((x) => x.status === 'pending' && !x.batchId);
     if (!pending.length) return { err: 'No pending payouts to sweep.' };
+    const hasBank = (providerId: string) => db.payoutAccounts.some((a) => a.providerId === providerId);
+    const eligible = pending.filter((x) => hasBank(x.providerId));
+    const blockedProviders = [...new Set(pending.filter((x) => !hasBank(x.providerId)).map((x) => x.providerId))];
+    blockedProviders.forEach((providerId) => {
+      const p = db.profiles.find((pr) => pr.id === providerId);
+      if (p) notify(p.userId, 'payout', 'Bank details needed for Friday payout', 'Add your bank account in Banking & payouts so Glamoora can send your pending earnings.');
+    });
+    if (!eligible.length) {
+      persist();
+      return { err: 'Pending payouts need bank details before the Friday run.' };
+    }
     const now = new Date();
     const fri = new Date(now);
     fri.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7));
@@ -726,16 +783,16 @@ export const localRepository: Repository = {
     const batch: PayoutBatch = {
       id: uid('pb'),
       label,
-      count: pending.length,
-      totalGross: Math.round(pending.reduce((a, x) => a + x.gross, 0) * 100) / 100,
-      totalFee: Math.round(pending.reduce((a, x) => a + x.fee, 0) * 100) / 100,
-      totalNet: Math.round(pending.reduce((a, x) => a + x.net, 0) * 100) / 100,
+      count: eligible.length,
+      totalGross: Math.round(eligible.reduce((a, x) => a + x.gross, 0) * 100) / 100,
+      totalFee: Math.round(eligible.reduce((a, x) => a + x.fee, 0) * 100) / 100,
+      totalNet: Math.round(eligible.reduce((a, x) => a + x.net, 0) * 100) / 100,
       status: 'open',
       createdAt: Date.now(),
       paidAt: null,
     };
     db.payoutBatches.unshift(batch);
-    pending.forEach((x) => {
+    eligible.forEach((x) => {
       x.batchId = batch.id;
       const p = db.profiles.find((pr) => pr.id === x.providerId);
       if (p) notify(p.userId, 'payout', 'Weekly payout scheduled', `RM ${x.net.toFixed(2)} is in the ${label} — paid out after 8:00 pm Friday.`);
@@ -750,6 +807,9 @@ export const localRepository: Repository = {
     if (!batch) return { err: 'Payout run not found' };
     if (batch.status !== 'open') return { err: 'This payout run was already confirmed.' };
     const lines = db.payouts.filter((x) => x.batchId === batchId && x.status === 'pending');
+    if (lines.some((x) => !db.payoutAccounts.some((a) => a.providerId === x.providerId))) {
+      return { err: 'Some payouts in this run are missing bank details.' };
+    }
     lines.forEach((x) => {
       x.status = 'paid';
       x.paidAt = Date.now();
@@ -833,6 +893,7 @@ export const localRepository: Repository = {
     if (patch.lat !== undefined) p.lat = patch.lat;
     if (patch.lng !== undefined) p.lng = patch.lng;
     if (patch.radiusKm !== undefined && patch.radiusKm > 0) p.radiusKm = patch.radiusKm;
+    if (patch.hasMassageChair !== undefined) p.hasMassageChair = patch.hasMassageChair;
     persist();
   },
   upsertService(svc) {
