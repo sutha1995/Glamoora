@@ -9,7 +9,7 @@
  * falls back to the honest mock checkout — which is what the demo runs on.
  */
 import { Linking } from 'react-native';
-import { setPaymentStatus } from '../db/core';
+import { getAuthToken, setPaymentStatus } from '../db/core';
 import type { Booking } from '../types';
 import { HITPAY_METHOD_ENUM } from './methods';
 
@@ -31,6 +31,24 @@ export function hitpayConfigured(): boolean {
   return !!CHECKOUT_URL;
 }
 
+const BLOCKED_SCHEMES = ['javascript', 'data', 'file', 'blob', 'intent', 'content', 'vbscript', 'about'];
+
+/**
+ * Only open checkout URLs HitPay returned: https for web checkout/direct
+ * links, and non-web custom schemes only for the payment app deep link.
+ */
+function safeCheckoutUrl(raw: unknown, allowAppScheme: boolean): string | null {
+  if (typeof raw !== 'string') return null;
+  const value = raw.trim();
+  if (!value || value.length > 2048 || /[\u0000-\u001f\s]/.test(value)) return null;
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(value);
+  if (!match) return null;
+  const scheme = match[1].toLowerCase();
+  if (scheme === 'https') return value;
+  if (allowAppScheme && scheme !== 'http' && !BLOCKED_SCHEMES.includes(scheme)) return value;
+  return null;
+}
+
 /**
  * Start collecting payment for a booking with the chosen method.
  * - Mock mode: settles through the local `unpaid -> mock_paid` machine.
@@ -49,17 +67,33 @@ export async function startCheckout(booking: Booking, method: string): Promise<C
   }
 
   try {
+    const token = await getAuthToken();
+    if (!token) {
+      return { ok: false, pending: false, error: 'Sign in again to pay for this booking.' };
+    }
     const res = await fetch(CHECKOUT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ bookingId: booking.id, method }),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || data.error) {
       return { ok: false, pending: false, error: data?.error || 'HitPay checkout failed. Try again.' };
     }
-    const open: string | undefined = data.directLinkAppUrl || data.directLinkUrl || data.checkoutUrl;
-    if (open) void Linking.openURL(open);
+    const candidates: [unknown, boolean][] = [
+      [data.directLinkAppUrl, true],
+      [data.directLinkUrl, false],
+      [data.checkoutUrl, false],
+    ];
+    let open: string | null = null;
+    for (const [raw, allowApp] of candidates) {
+      open = safeCheckoutUrl(raw, allowApp);
+      if (open) break;
+    }
+    if (!open) {
+      return { ok: false, pending: false, error: 'The payment service returned an invalid checkout link. Try again.' };
+    }
+    void Linking.openURL(open).catch(() => {});
     return { ok: true, pending: true };
   } catch {
     return { ok: false, pending: false, error: 'Could not reach the payment service. Check your connection.' };

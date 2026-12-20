@@ -25,6 +25,7 @@ export interface MapPin {
   lng: number;
   title: string;
   sub?: string;
+  label?: string;
   rating?: number;
   price?: number;
   verified?: boolean;
@@ -40,6 +41,7 @@ export interface MapCanvasProps {
   selectedId?: string | null;
   onSelect?: (pin: MapPin) => void;
   height?: number;
+  hint?: string;
 }
 
 interface Projector {
@@ -48,7 +50,7 @@ interface Projector {
   kmToPx: (km: number) => number;
 }
 
-export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height = 340 }: MapCanvasProps) {
+export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height = 340, hint }: MapCanvasProps) {
   const [size, setSize] = useState({ w: 0, h: height });
   const [center, setCenter] = useState({ lat: user.lat, lng: user.lng });
   const [zoom, setZoom] = useState(1);
@@ -193,7 +195,7 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
               }}
             >
               <Text style={{ fontSize: 10.5, fontWeight: '800', color: isSel ? C.white : C.brand700 }}>
-                {p.rating ? '★ ' + p.rating.toFixed(1) : 'NEW'}
+                {p.label || (p.rating ? '★ ' + p.rating.toFixed(1) : 'NEW')}
               </Text>
             </View>
             <View style={{ width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: isSel ? C.ink : C.brand }} />
@@ -222,7 +224,7 @@ export function MapCanvas({ pins, user, areas = [], selectedId, onSelect, height
 
       <View style={{ position: 'absolute', left: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 }}>
         <Text style={{ fontSize: 9.5, color: C.ink2, fontWeight: '700' }}>
-          {pins.length} studios · drag to pan
+          {hint || `${pins.length} studios · drag to pan`}
         </Text>
       </View>
       <View style={{ position: 'absolute', right: 10, bottom: 10, backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 5 }}>

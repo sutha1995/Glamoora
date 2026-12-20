@@ -46,6 +46,10 @@ export function fmtDate(iso: string): string {
 export function fmtDateLong(iso: string): string {
   return parseISO(iso).toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long' });
 }
+export function fmtTimeMYT(ts: number): string {
+  const d = new Date(ts + 8 * 60 * 60 * 1000);
+  return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}
 export function timeAgo(ts: number): string {
   const s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
   if (s < 60) return 'just now';

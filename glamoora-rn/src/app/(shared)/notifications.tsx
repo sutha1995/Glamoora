@@ -19,6 +19,8 @@ const ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   verification: 'shield-checkmark',
   verification_request: 'shield-outline',
   report: 'flag',
+  visit_event: 'trail-sign-outline',
+  visit_tracking: 'navigate',
 };
 
 export default function NotifsScreen() {

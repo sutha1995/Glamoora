@@ -35,6 +35,7 @@ export default function BookingsScreen() {
   const app = useApp();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [cancelOpenedAt, setCancelOpenedAt] = useState(0);
   const [cancelReason, setCancelReason] = useState<string | null>(null);
   const [otherReason, setOtherReason] = useState('');
   const closeCancel = () => {
@@ -100,6 +101,17 @@ export default function BookingsScreen() {
                   <Meta icon="location-outline" text={(b.location || '').split(',')[0]} />
                 </View>
                 <Text style={{ fontSize: 11, color: C.ink3, marginTop: 7 }}>Ref {b.ref} · {b.payment}</Text>
+                {b.locType === 'customer' && b.status === 'confirmed' ? (
+                  <Btn
+                    label="Track specialist"
+                    variant="p"
+                    size="sm"
+                    block
+                    icon="navigate-outline"
+                    style={{ marginTop: 9 }}
+                    onPress={() => router.push({ pathname: '/track/[id]', params: { id: b.id } })}
+                  />
+                ) : null}
                 {['pending', 'confirmed'].includes(b.status) ? (
                   <Text style={{ fontSize: 11, color: C.ink3, marginTop: 3 }}>
                     Free cancellation until 1 hour before your appointment — inside that, a RM{LATE_CANCEL_FEE.toFixed(0)} fee applies (instant bookings exempt).
@@ -122,7 +134,7 @@ export default function BookingsScreen() {
                     <Btn label="Request refund" variant="d" size="sm" block onPress={() => { setRefundTarget(b.id); setRefundReason(null); setRefundOther(''); }} />
                   )}
                   {['pending', 'confirmed'].includes(b.status) && (
-                    <Btn label="Cancel" variant="d" size="sm" block onPress={() => setConfirmCancel(b.id)} />
+                    <Btn label="Cancel" variant="d" size="sm" block onPress={() => { setCancelOpenedAt(Date.now()); setConfirmCancel(b.id); }} />
                   )}
                   {b.status === 'completed' && !reviewed && (
                     <Btn label="Leave review" variant="p" size="sm" block onPress={() => router.push({ pathname: '/review/[id]', params: { id: b.id } })} />
@@ -255,7 +267,7 @@ export default function BookingsScreen() {
             {(() => {
               const target = app.db.bookings.find((b) => b.id === confirmCancel);
               if (!target || target.status !== 'confirmed') return null;
-              const fee = lateCancellationFee(Date.now(), target);
+              const fee = lateCancellationFee(cancelOpenedAt, target);
               return fee > 0 ? (
                 <Text style={{ color: C.red, fontSize: 13, fontWeight: '700', marginBottom: 10 }}>
                   Late cancellation — a RM{LATE_CANCEL_FEE.toFixed(0)} fee applies{target.paymentStatus === 'mock_paid' ? '; your refund is the price minus the fee.' : '.'}

@@ -10,7 +10,7 @@ The full picture (PRD coverage, demo script, architecture, seed data) is in `../
 ## Commands
 
 ```bash
-npm run verify       # 122 assertions over the rules + AI, plain Node, no test framework
+npm run verify       # 174 assertions over the rules + AI, plain Node, no test framework
 npx tsc --noEmit     # strict typecheck — must stay at 0 errors
 npm run web          # dev server on :8081
 npx expo export --platform web --output-dir /tmp/out   # the reliable way to see the route tree

@@ -54,7 +54,9 @@ export default function BookScreen() {
 
   const slots = date && svc ? providerSlots(p.id, svc.id, date) : [];
 
-  const atHome = !!svc && (svc.locationType === 'customer' || (svc.locationType === 'both' && loc === 'home'));
+  const tp = p ? getTravelProfile(p.id) : undefined;
+  const mobileOk = !!tp?.mobileEnabled;
+  const atHome = !!svc && (svc.locationType === 'customer' || (svc.locationType === 'both' && loc === 'home' && mobileOk));
   const visitArea = AREAS.find((a) => a.name === locArea);
   const visitDist = atHome && visitArea ? haversine(visitArea.lat, visitArea.lng, p.lat, p.lng) : 0;
   const travelFee = atHome && visitArea ? travelFeeFor(visitDist, getTravelProfile(p.id)?.surchargePolicy ?? null) : 0;
@@ -185,12 +187,13 @@ export default function BookScreen() {
                 <Text style={flbl}>Where should this happen?</Text>
                 <View style={{ flexDirection: 'row', backgroundColor: C.brand100, borderRadius: R.md, padding: 3, gap: 3, marginBottom: 8 }}>
                   {(['studio', 'home'] as const).map((o) => (
-                    <Pressable key={o} onPress={() => setLoc(o)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: loc === o ? C.white : 'transparent', alignItems: 'center' }}>
+                    <Pressable key={o} disabled={o === 'home' && !mobileOk} onPress={() => setLoc(o)} style={{ flex: 1, paddingVertical: 9, borderRadius: 9, backgroundColor: loc === o ? C.white : 'transparent', alignItems: 'center', opacity: o === 'home' && !mobileOk ? 0.4 : 1 }}>
                       <Text style={{ color: loc === o ? C.ink : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{o === 'studio' ? 'Their studio' : 'Your location'}</Text>
                     </Pressable>
                   ))}
                 </View>
-                {loc === 'home' ? <AreaPicker value={locArea} onChange={setLocArea} /> : null}
+                {loc === 'home' && mobileOk ? <AreaPicker value={locArea} onChange={setLocArea} /> : null}
+                {!mobileOk ? <Text style={{ fontSize: 11.5, color: C.ink3, lineHeight: 16 }}>This studio only takes bookings at their studio.</Text> : null}
               </View>
             )}
             {atHome ? (

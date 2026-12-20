@@ -17,13 +17,16 @@ Two recurring brand devices carry the identity:
 
 ### 2.1 Colour tokens (product palette)
 
-The app moved off the flat hot-magenta field to a **warm-ivory base with one deep-berry accent and a champagne-gold highlight**. Pink is now reserved for the logo mark; surfaces read calm and expensive rather than monotone.
+The app pairs a **warm-ivory base with a deep-berry primary accent and a champagne-gold highlight**, warmed by **blush and rose accents drawn from the logo mark**. Blush is reserved for decorative washes and icon wells; rose carries the signature primary-CTA gradient. Surfaces read calm and expensive rather than saturated.
 
 | Token | Value | Use |
 |---|---|---|
 | Background / surface | `#F7F3EC` | Page base (warm ivory) |
 | Surface lowest | `#FFFFFF` | Cards, inputs |
 | Soft tint / wells | `#F6EDEF` (brand50) / `#EFE1E5` (brand100) | Quiet fills, chips, icon wells |
+| Blush | `#F9BCDB` | Logo field; decorative accents only (never body text) |
+| Blush soft | `#FBE7F0` | Hero washes, icon wells, quiet blush fills |
+| Rose | `#B23A63` | Rose accent from the logo; gradient CTAs, large accents (clears 4.5:1 on ivory/white) |
 | Hairline / strong border | `#ECE5DA` / `#DCD3C5` | Borders and dividers |
 | Accent (primary) | `#7A1F42` | Brand text, icons, active nav, primary CTA |
 | Accent deep | `#5E1732` / `#3A0F20` | Emphasis and dark accent fills |
@@ -44,7 +47,7 @@ The app moved off the flat hot-magenta field to a **warm-ivory base with one dee
 
 - Radii: `sm` 10, `md` 14 (inputs/wells), `lg` 18 (cards), `xl` 24 (sheets/hero tiles), `full` 999 (pills/CTAs/avatars).
 - Spacing scale: 4, 8, 12 (gutter-sm), 16 (gutter), 20 (margin), 24 (space-lg), 40 (space-xl).
-- Elevation is near-flat: flat white cards with a warm hairline and a soft neutral shadow `0 1px 2px rgba(28,24,21,0.05), 0 10px 24px -16px rgba(28,24,21,0.22)`. No pink glow, no blurred ambient orbs. Primary CTA is deep berry `#7A1F42`.
+- Elevation is near-flat: flat white cards with a warm hairline and a soft neutral shadow `0 1px 2px rgba(28,24,21,0.04), 0 12px 28px -18px rgba(122,31,66,0.16)`. No pink glow, no blurred ambient orbs. The one primary CTA uses the signature rose→berry gradient `#C2416B → #7A1F42` with a soft rose lift.
 - Icons: Ionicons, 14–22 px, outline by default / filled for active and verified states.
 - One high-emphasis accent action per view; everything else is outline, quiet tint or inverse-dark.
 
@@ -55,7 +58,7 @@ The current logo kit lives in `Glamoora - new logo/` (installed into `glamoora-r
 - **Full lockup:** pop-art heroine applying lipstick + blackletter "Glamoora" wordmark + infinity swirl, on a `#F9BCDB` field. Used for the app icon, splash (field colour matches `app.json` exactly so it blends) and the auth hero (flat `#F9BCDB` hero so the artwork is seamless).
 - **Wordmark:** blackletter lettering with hot-pink outline, alpha-extracted for light surfaces; rendered in the app top bar at ~30 px height. Do not recolour, rotate or restack the blackletter.
 - **Category marks:** nine "On Wheels" tiles (Lash, Brows, Makeup, Nails, Hair, Massage, Henna, Wax, Slimming) in script + condensed caps on per-category pastel fields. The app's seven categories map onto these tiles on the marketplace home grid.
-- The `#F9BCDB` field and hot-pink `#E6007A` family are retained only **inside the logo/splash/icon artwork**. Product UI surfaces follow the ivory + deep-berry system in §2; never paint a full screen `#F9BCDB` or `#E6007A` anymore.
+- The `#F9BCDB` field and hot-pink `#E6007A` family are retained inside the logo/splash/icon artwork. Product UI may echo them only through the derived tokens in §2 — `blush`/`blushSoft` washes and the `rose` → berry CTA gradient; never paint a full screen `#F9BCDB`, use `#E6007A` as a text or surface colour, or place light pink text on white.
 
 Remote placeholder portraits/photos inside the static HTML are visual references only; production imagery needs the approved storage, consent and moderation workflow.
 

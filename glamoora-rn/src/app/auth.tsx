@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
-import { C, R, SERIF } from '../theme';
+import { C, GLASS, GRADS, R, SERIF } from '../theme';
 
 export default function AuthScreen() {
   const app = useApp();
@@ -17,6 +18,7 @@ export default function AuthScreen() {
   const [biz, setBiz] = useState('');
   const [bio, setBio] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [cats, setCats] = useState<Record<string, boolean>>({ c1: true });
   const [googleBusy, setGoogleBusy] = useState(false);
 
@@ -41,36 +43,58 @@ export default function AuthScreen() {
     else router.replace('/');
   };
   const doRegister = async () => {
+    setInfo(null);
     const e = await app.register({ role: regRole, name, email, phone, pass, biz, bio, area: 'Bukit Bintang, KL', cats: Object.keys(cats).filter((k) => cats[k]) });
-    if (e) setErr(e);
-    else router.replace('/');
+    if (e) {
+      if (e.startsWith('Check your email to confirm')) {
+        setErr(null);
+        setInfo(e);
+        setTab('login');
+        setPass('');
+      } else {
+        setErr(e);
+      }
+    } else router.replace('/');
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 , width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {/* Editorial hero */}
-          <View style={{ paddingHorizontal: 24, paddingTop: 10 }}>
-            <Image source={require('../../assets/images/logo-full.png')} resizeMode="cover" accessibilityLabel="Glamoora" style={brandMark} />
-            <Text style={kicker}>Beauty, at your door</Text>
-            <Text style={headline}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 40, width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* Editorial hero on an airy blush wash */}
+          <LinearGradient
+            colors={GRADS.gBlush}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.35, y: 1 }}
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 420 }}
+          />
+          <View style={{ paddingHorizontal: 24, paddingTop: 10, alignItems: 'center' }}>
+            <View style={brandSeal}>
+              <Image source={require('../../assets/images/logo-full.png')} resizeMode="cover" accessibilityLabel="Glamoora" style={brandMark} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 22 }}>
+              <Ionicons name="sparkles" size={12} color={C.rose} />
+              <Text style={[kicker, { marginTop: 0 }]}>Beauty, at your door</Text>
+            </View>
+            <Text style={[headline, { textAlign: 'center' }]}>
               Salon luxury,{'\n'}
               <Text style={{ fontStyle: 'italic', color: C.brand }}>at home.</Text>
             </Text>
-            <Text style={lede}>Vetted mobile artists for lashes, brows, nails, hair and massage.</Text>
+            <Text style={[lede, { textAlign: 'center', alignSelf: 'center' }]}>Vetted mobile artists for lashes, brows, nails, hair and massage.</Text>
           </View>
 
           <View style={sheet}>
             <View style={tabBar}>
               {(['login', 'signup'] as const).map((t) => (
-                <Pressable key={t} onPress={() => { setTab(t); setErr(null); }} style={[tabButton, tab === t && tabButtonActive]}>
-                  <Text style={{ color: tab === t ? C.ink : C.ink2, fontWeight: '600', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
+                <Pressable key={t} onPress={() => { setTab(t); setErr(null); setInfo(null); }} style={[tabButton, tab === t && tabButtonActive]}>
+                  <Text style={{ color: tab === t ? C.brand : C.ink2, fontWeight: '600', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
                 </Pressable>
               ))}
             </View>
 
             {err ? <View style={{ backgroundColor: C.redBg, borderRadius: R.md, padding: 11, marginBottom: 12 }}><Text style={{ color: C.red, fontSize: 13 }}>{err}</Text></View> : null}
+            {info ? <View style={{ backgroundColor: C.blushSoft, borderRadius: R.md, padding: 11, marginBottom: 12, borderWidth: 1, borderColor: C.brand100 }}><Text style={{ color: C.brand700, fontSize: 13 }}>{info}</Text></View> : null}
 
             {tab === 'login' ? (
               <View>
@@ -78,7 +102,8 @@ export default function AuthScreen() {
                 <AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
                 <Text style={lbl}>Password</Text>
                 <AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="Enter your password" secureTextEntry />
-                <Pressable style={primaryBtn} onPress={() => doLogin(email, pass)}>
+                <Pressable style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]} onPress={() => doLogin(email, pass)}>
+                  <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
               </View>
@@ -87,14 +112,14 @@ export default function AuthScreen() {
                 <View style={[tabBar, { marginBottom: 2 }]}>
                   {(['customer', 'provider'] as const).map((r) => (
                     <Pressable key={r} onPress={() => setRegRole(r)} style={[tabButton, regRole === r && tabButtonActive]}>
-                      <Text style={{ color: regRole === r ? C.ink : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{r === 'customer' ? 'I am a customer' : 'I am a professional'}</Text>
+                      <Text style={{ color: regRole === r ? C.brand : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{r === 'customer' ? 'I am a customer' : 'I am a professional'}</Text>
                     </Pressable>
                   ))}
                 </View>
                 <Text style={lbl}>Name</Text><AuthInput icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" />
                 <Text style={lbl}>Email</Text><AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
                 <Text style={lbl}>Phone</Text><AuthInput icon="call-outline" value={phone} onChangeText={setPhone} placeholder="+60 12-000 0000" keyboardType="phone-pad" />
-                <Text style={lbl}>Password</Text><AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="At least 6 characters" secureTextEntry />
+                <Text style={lbl}>Password</Text><AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="At least 8 characters, letters + numbers" secureTextEntry />
                 {regRole === 'provider' ? (
                   <View>
                     <Text style={lbl}>Full name, nickname or username</Text><AuthInput icon="person-outline" value={biz} onChangeText={setBiz} placeholder="e.g. Aina Faridah, Aina or @ainalash" />
@@ -110,7 +135,8 @@ export default function AuthScreen() {
                     </View>
                   </View>
                 ) : null}
-                <Pressable style={primaryBtn} onPress={doRegister}>
+                <Pressable style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]} onPress={doRegister}>
+                  <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
               </View>
@@ -118,7 +144,7 @@ export default function AuthScreen() {
 
             <View style={orRow}><View style={demoLine} /><Text style={demoLabel}>or continue with</Text><View style={demoLine} /></View>
             <Pressable
-              style={({ pressed }) => [googleBtn, { opacity: googleBusy || pressed ? 0.75 : 1 }]}
+              style={({ pressed }) => [googleBtn, { opacity: googleBusy || pressed ? 0.75 : 1, transform: [{ scale: pressed && !googleBusy ? 0.99 : 1 }] }]}
               onPress={doGoogle}
               disabled={googleBusy}
               accessibilityRole="button"
@@ -129,6 +155,8 @@ export default function AuthScreen() {
             </Pressable>
           </View>
 
+          <TrustCard />
+
           <Text style={copyright}>
             Glamoora © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.
           </Text>
@@ -138,12 +166,54 @@ export default function AuthScreen() {
   );
 }
 
+function TrustCard() {
+  const items = [
+    { icon: 'shield-checkmark-outline', label: 'Vetted travelling pros' },
+    { icon: 'id-card-outline', label: 'Background checked' },
+    { icon: 'medkit-outline', label: 'Sterile kit guarantee' },
+  ] as const;
+  return (
+    <View style={trustCard}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <Ionicons name="sparkles" size={14} color={C.rose} />
+        <Text style={trustTitle}>The Glamour Standard</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+        {items.map((it) => (
+          <View key={it.label} style={trustPill}>
+            <Ionicons name={it.icon} size={14} color={C.brand700} />
+            <Text style={trustText}>{it.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap }) {
-  return <View style={inputWrap}><Ionicons name={icon} size={18} color={C.ink3} /><TextInput {...props} placeholderTextColor={C.ink3} style={[input, style]} /></View>;
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={[inputWrap, focused && inputWrapFocus]}>
+      <Ionicons name={icon} size={18} color={focused ? C.brand700 : C.ink3} />
+      <TextInput
+        {...props}
+        onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
+        placeholderTextColor={C.ink3}
+        style={[input, style]}
+      />
+    </View>
+  );
 }
 
 // Complete lockup on its own #F9BCDB field, shown as a rounded seal so the
 // bottom swirl is never cropped.
+const brandSeal: ViewStyle = {
+  padding: 5, borderRadius: 34,
+  backgroundColor: 'rgba(255,255,255,0.55)',
+  borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)',
+  boxShadow: '0 14px 30px -14px rgba(122,31,66,0.35)',
+} as any;
 const brandMark: ImageStyle = { width: 132, height: 132, borderRadius: 30, alignSelf: 'center' };
 const kicker: TextStyle = { fontSize: 11, fontWeight: '700', color: C.ink3, textTransform: 'uppercase', letterSpacing: 2, marginTop: 22 };
 const headline: TextStyle = { fontFamily: SERIF, fontSize: 36, lineHeight: 41, color: C.ink, fontWeight: '600', letterSpacing: -0.5, marginTop: 10 };
@@ -172,11 +242,16 @@ const inputWrap: ViewStyle = {
   backgroundColor: C.bg,
   paddingHorizontal: 13, minHeight: 52,
 };
+const inputWrapFocus: ViewStyle = {
+  borderColor: C.brand600,
+  backgroundColor: C.white,
+  boxShadow: '0 0 0 3px rgba(122,31,66,0.10)',
+} as any;
 const input: TextStyle = { flex: 1, paddingVertical: 13, fontSize: 14.5, color: C.ink };
 const primaryBtn: ViewStyle = {
-  backgroundColor: C.act,
   borderRadius: 999, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', marginTop: 18,
-  boxShadow: '0 8px 18px -10px rgba(122,31,66,0.6)',
+  overflow: 'hidden',
+  boxShadow: GLASS.ctaShadow,
 } as any;
 const primaryText: TextStyle = { color: C.white, fontWeight: '600', fontSize: 14, letterSpacing: 0.2 };
 const arrow: TextStyle = { position: 'absolute', right: 18 };
@@ -190,3 +265,17 @@ const googleText: TextStyle = { fontSize: 14, fontWeight: '600', color: C.ink };
 const orRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, marginBottom: 12 };
 const demoLine: ViewStyle = { height: 1, backgroundColor: C.line, flex: 1 };
 const demoLabel: TextStyle = { textAlign: 'center', fontSize: 10, color: C.ink3, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' };
+const trustCard: ViewStyle = {
+  backgroundColor: C.blushSoft,
+  borderWidth: 1, borderColor: C.brand50,
+  borderRadius: 20,
+  padding: 16,
+  marginTop: 16, marginHorizontal: 16,
+};
+const trustTitle: TextStyle = { fontFamily: SERIF, fontSize: 15.5, fontWeight: '600', color: C.ink, letterSpacing: -0.2 };
+const trustPill: ViewStyle = {
+  flexDirection: 'row', alignItems: 'center', gap: 6,
+  backgroundColor: C.white, borderWidth: 1, borderColor: C.brand100,
+  borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7,
+};
+const trustText: TextStyle = { fontSize: 11.5, fontWeight: '600', color: C.ink2 };

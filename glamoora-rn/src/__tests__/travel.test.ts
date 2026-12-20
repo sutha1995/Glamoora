@@ -6,7 +6,7 @@
 import { localRepository as repo } from '../db/local';
 import { EMPTY_FILTERS, bestAvailability, searchProviders } from '../domain/search';
 import { AREAS } from '../data/seed';
-import { approxCoords, gmapsDirections, wazeDirections } from '../components/mapshare';
+import { approxCoords, gmapsDirections, tujuDirections, wazeDirections } from '../components/mapshare';
 import { addDays, dISO } from '../utils';
 import { assert, assertEq, describe } from './harness';
 
@@ -159,7 +159,11 @@ export function mapshareTests(): void {
   });
 
   trv.it('never embeds the street address or access codes in the map URLs', async () => {
-    const urls = [gmapsDirections(HOME.lat, HOME.lng), wazeDirections(HOME.lat, HOME.lng)];
+    const urls = [
+      gmapsDirections(HOME.lat, HOME.lng),
+      wazeDirections(HOME.lat, HOME.lng),
+      tujuDirections(HOME.lat, HOME.lng),
+    ];
     for (const u of urls) {
       assert(!u.includes('Jalan') && !u.includes('4412'), 'personal details stay in-app');
     }

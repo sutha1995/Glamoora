@@ -42,6 +42,29 @@ function restHeaders(key: string): HeadersInit {
   return { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 }
 
+/** Constant-time string comparison for webhook signatures. */
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const len = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < len; i += 1) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+interface PaymentPayload {
+  id?: string;
+  status?: string;
+  reference_number?: string;
+  amount?: string | number;
+  currency?: string;
+  payment_methods?: unknown[];
+  payments?: { id?: string }[];
+}
+
 async function settleBooking(supabaseUrl: string, serviceKey: string, args: {
   p_booking_id: string;
   p_status: string;
@@ -68,19 +91,23 @@ Deno.serve(async (req) => {
   const raw = await req.text();
   const signature = (req.headers.get('Hitpay-Signature') ?? '').trim();
   const expected = await hmacVariants(raw, salt);
-  if (!expected.includes(signature)) {
+  let signatureOk = false;
+  for (const candidate of expected) {
+    signatureOk = constantTimeEqual(candidate, signature) || signatureOk;
+  }
+  if (!signature || !signatureOk) {
     return new Response('Invalid signature', { status: 401, headers: CORS });
   }
 
-  let payload: {
-    status?: string;
-    reference_number?: string;
-    payment_request?: { status?: string; reference_number?: string; payment_methods?: unknown[] };
-  };
+  let payload: PaymentPayload & { event_type?: string; payment_request?: PaymentPayload };
   try {
     payload = JSON.parse(raw);
   } catch {
     return new Response('Bad payload', { status: 400, headers: CORS });
+  }
+
+  if (payload.event_type && payload.event_type !== 'payment_request.completed') {
+    return new Response('ignored', { status: 200, headers: CORS });
   }
 
   const pr = payload.payment_request ?? payload;
@@ -90,6 +117,14 @@ Deno.serve(async (req) => {
   }
   if (!pr.reference_number) {
     return new Response('Missing reference_number', { status: 400, headers: CORS });
+  }
+  const paidAmount = Number(pr.amount);
+  if (!Number.isFinite(paidAmount)) {
+    return new Response('Missing or invalid amount', { status: 400, headers: CORS });
+  }
+  const currency = String(pr.currency ?? '').trim().toUpperCase();
+  if (currency !== 'MYR') {
+    return new Response('Currency mismatch', { status: 400, headers: CORS });
   }
 
   // payment_methods may arrive as strings or as objects (shape has changed
@@ -108,12 +143,18 @@ Deno.serve(async (req) => {
 
   // reference_number is the booking ref (GLM-…).
   const findRes = await fetch(
-    `${supabaseUrl}/rest/v1/bookings?ref=eq.${encodeURIComponent(pr.reference_number)}&select=id,payment_status`,
+    `${supabaseUrl}/rest/v1/bookings?ref=eq.${encodeURIComponent(pr.reference_number)}&select=id,payment_status,status,price`,
     { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
   );
   const rows = await findRes.json().catch(() => []);
   const booking = Array.isArray(rows) ? rows[0] : null;
   if (!booking) return new Response('Unknown reference', { status: 404, headers: CORS });
+  if (booking.status === 'cancelled' || booking.status === 'rejected' || booking.status === 'no_show') {
+    return new Response('Booking is not payable', { status: 409, headers: CORS });
+  }
+  if (Math.abs(paidAmount - Number(booking.price)) > 0.005) {
+    return new Response('Amount mismatch', { status: 400, headers: CORS });
+  }
   if (booking.payment_status !== 'unpaid') {
     // Idempotent: a retried webhook for an already-settled booking is fine.
     return new Response('already settled', { status: 200, headers: CORS });
@@ -128,13 +169,18 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return new Response(`Settlement failed: ${r.error}`, { status: 500, headers: CORS });
 
-  // Remember the HitPay payment-request id so refunds can target the charge.
-  if (pr.id) {
-    void fetch(`${supabaseUrl}/rest/v1/bookings?id=eq.${booking.id}`, {
-      method: 'PATCH',
-      headers: restHeaders(serviceKey),
-      body: JSON.stringify({ payment_ref: pr.id }),
-    });
+  // Remember the HitPay payment id so refunds can target the charge.
+  const paymentId = pr.payments?.[0]?.id ?? pr.id;
+  if (paymentId) {
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/bookings?id=eq.${booking.id}`, {
+        method: 'PATCH',
+        headers: restHeaders(serviceKey),
+        body: JSON.stringify({ payment_ref: paymentId }),
+      });
+    } catch {
+      // Best effort: the booking is already settled; a later retry is idempotent.
+    }
   }
 
   return new Response('ok', { status: 200, headers: CORS });

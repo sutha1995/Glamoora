@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { gmapsDirections, wazeDirections } from '../../components/mapshare';
+import { ProviderLiveShare } from '../../components/livetracking';
+import { gmapsDirections, tujuDirections, wazeDirections } from '../../components/mapshare';
 import { TopBar } from '../../components/topbar';
 import { Btn, Pill } from '../../components/ui';
 import { removeBlocked, serviceOf, userById } from '../../db/core';
@@ -107,6 +108,7 @@ export default function CalendarScreen() {
                         </Text>
                       </View>
                     ) : null}
+                    {visit && b.status === 'confirmed' ? <ProviderLiveShare booking={b} /> : null}
                   </View>
                 );
               })}
@@ -139,35 +141,56 @@ function Legend({ c, t }: { c: string; t: string }) {
 
 /**
  * The customer's address travels only to confirmed participants. Inside the
- * app it shows in full; the Google Maps / Waze handoff passes approximated
+ * app it shows in full; the Maps / Waze / TuJu handoff passes approximated
  * street-level coordinates so the exact doorstep stays private.
  */
 function SharedAddressRow({ label, line, lat, lng }: { label: string; line: string; lat: number; lng: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 9, paddingTop: 2, backgroundColor: C.brand50 }}>
-      <Ionicons name="home-outline" size={13} color={C.brand700} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 11, color: C.ink, fontWeight: '600' }} numberOfLines={1}>
-          Shared address · {label}
-        </Text>
-        <Text style={{ fontSize: 11, color: C.ink2 }} numberOfLines={1}>{line}</Text>
+    <View style={{ paddingHorizontal: 12, paddingBottom: 10, paddingTop: 3, gap: 7, backgroundColor: C.brand50 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="home-outline" size={13} color={C.brand700} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 11, color: C.ink, fontWeight: '600' }} numberOfLines={1}>
+            Shared address · {label}
+          </Text>
+          <Text style={{ fontSize: 11, color: C.ink2 }} numberOfLines={1}>{line}</Text>
+        </View>
       </View>
-      <Pressable
-        accessibilityLabel="Open the shared address in Google Maps"
-        onPress={() => void Linking.openURL(gmapsDirections(lat, lng))}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}
-      >
-        <Ionicons name="map-outline" size={12} color={C.ink2} />
-        <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>Maps</Text>
-      </Pressable>
-      <Pressable
-        accessibilityLabel="Open the shared address in Waze"
-        onPress={() => void Linking.openURL(wazeDirections(lat, lng))}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}
-      >
-        <Ionicons name="navigate-outline" size={12} color={C.ink2} />
-        <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>Waze</Text>
-      </Pressable>
+      <Text style={{ fontSize: 10.5, color: C.ink3, lineHeight: 15 }}>
+        Navigation opens approximate coordinates (~110 m). The exact address stays in-app.
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <NavAction label="Google Maps" icon="map-outline" a11y="Open the approximate location in Google Maps" onPress={() => void Linking.openURL(gmapsDirections(lat, lng))} />
+        <NavAction label="Waze" icon="navigate-outline" a11y="Open the approximate location in Waze" onPress={() => void Linking.openURL(wazeDirections(lat, lng))} />
+        <NavAction label="TuJu" icon="navigate" a11y="Open the approximate location in TuJu" onPress={() => void Linking.openURL(tujuDirections(lat, lng))} />
+      </View>
     </View>
+  );
+}
+
+function NavAction({ label, icon, a11y, onPress }: { label: string; icon: keyof typeof Ionicons.glyphMap; a11y: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexGrow: 1,
+        minHeight: 44,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 5,
+        backgroundColor: C.white,
+        borderWidth: 1,
+        borderColor: C.line2,
+        borderRadius: R.pill,
+        paddingHorizontal: 11,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Ionicons name={icon} size={13} color={C.ink2} />
+      <Text style={{ fontSize: 11, color: C.ink2, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
   );
 }

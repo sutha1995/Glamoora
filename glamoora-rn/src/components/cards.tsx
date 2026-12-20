@@ -22,7 +22,7 @@ const LOC_LABEL: Record<string, { icon: keyof typeof Ionicons.glyphMap; label: s
 export function LocBadge({ t }: { t: string }) {
   const l = LOC_LABEL[t] || LOC_LABEL.provider;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.brand50, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: R.pill, marginTop: 4, alignSelf: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.blushSoft, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: R.pill, marginTop: 4, alignSelf: 'flex-start' }}>
       <Ionicons name={l.icon} size={11} color={C.brand700} />
       <Text style={{ fontSize: 10.5, fontWeight: '600', color: C.ink2 }}>{l.label}</Text>
     </View>
@@ -53,7 +53,9 @@ export function ProviderCard({ pid }: { pid: string }) {
       onPress={() => router.push({ pathname: '/provider/[id]', params: { id: pid } })}
     >
       <Row style={{ gap: 11 }}>
-        <Avatar name={p.displayName} size={48} uri={p.photo || undefined} />
+        <View style={{ padding: 2, borderRadius: R.pill, backgroundColor: C.blushSoft, borderWidth: 1, borderColor: C.white, boxShadow: '0 2px 6px -2px rgba(122,31,66,0.25)' }}>
+          <Avatar name={p.displayName} size={48} uri={p.photo || undefined} />
+        </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ fontFamily: SERIF, fontSize: 16, color: C.ink, letterSpacing: -0.2 }} numberOfLines={1}>{p.displayName}</Text>
@@ -67,9 +69,16 @@ export function ProviderCard({ pid }: { pid: string }) {
         </View>
         <Pressable
           onPress={onFav}
-          style={{ width: 34, height: 34, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}
+          accessibilityRole="button"
+          accessibilityLabel={fav ? `Remove ${p.displayName} from favourites` : `Save ${p.displayName} to favourites`}
+          style={({ pressed }) => ({
+            width: 36, height: 36, borderRadius: R.pill, borderWidth: 1,
+            borderColor: fav ? C.blush : C.line, backgroundColor: fav ? C.blushSoft : C.white,
+            alignItems: 'center', justifyContent: 'center',
+            opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.92 : 1 }],
+          })}
         >
-          <Ionicons name={fav ? 'heart' : 'heart-outline'} size={17} color={fav ? C.brand : C.ink3} />
+          <Ionicons name={fav ? 'heart' : 'heart-outline'} size={17} color={fav ? C.rose : C.ink3} />
         </Pressable>
       </Row>
       <Row style={{ gap: 5, marginTop: 10 }}>
@@ -83,6 +92,10 @@ export function ProviderCard({ pid }: { pid: string }) {
           <Chip key={c!.id} mono>{c!.name}</Chip>
         ))}
       </View>
+      <Row style={{ gap: 5, marginTop: 8 }}>
+        <Ionicons name="shield-checkmark-outline" size={12} color={C.green} />
+        <Text style={{ fontSize: 10.5, color: C.ink3, fontWeight: '600' }}>Mobile kit sanitized</Text>
+      </Row>
       <View style={{ height: 1, backgroundColor: C.line, marginVertical: 12 }} />
       <Row style={{ justifyContent: 'space-between' }}>
         <View>
@@ -100,7 +113,7 @@ export function ServiceRow({ providerId, serviceId, bookable = true }: { provide
   if (!s) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: C.line }}>
-      <View style={{ width: 52, height: 52, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.brand50, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <View style={{ width: 52, height: 52, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.blushSoft, borderWidth: 1, borderColor: C.brand50, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         {s.photo ? (
           <Image source={{ uri: s.photo }} style={{ width: '100%', height: '100%' }} />
         ) : (

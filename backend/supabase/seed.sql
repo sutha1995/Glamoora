@@ -1,8 +1,10 @@
 ﻿-- ============================================================================
 -- Glamoora demo seed â€” mirrors glamoora-rn/src/data/seed.ts.
 --
--- Run automatically by `supabase db reset` (local). For a hosted project,
--- run this in the SQL Editor (service role context).
+-- Run automatically by `supabase db reset` (local) ONLY.
+-- WARNING: never run this against a hosted/production project — every demo
+-- account (including the admin) uses the public password `demo123`.
+-- For hosted projects create the admin from your own signup; see ../README.md.
 --
 -- Demo accounts, password `demo123` (see ../README.md).
 -- IDs are fixed so migrations/seed stay deterministic. Provider profile id
@@ -544,5 +546,10 @@ update public.profiles p set
     when '00000000-0000-4000-8000-0000000000ac' then 112
     when '00000000-0000-4000-8000-0000000000ad' then 30
     else 0 end;
+
+-- Demo accounts/bookings are fixtures, not real signups or confirmed bookings:
+-- clear the welcome/reminder emails their insert triggers just queued so a
+-- local reset or manual seed never sends mail through the outbox.
+delete from public.email_outbox;
 
 commit;

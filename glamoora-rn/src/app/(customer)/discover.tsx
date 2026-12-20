@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import { ProviderCard } from '../../components/cards';
 import { LocationSheet } from '../../components/locationsheet';
 import { MapCanvas, MapPinCard, type MapPin } from '../../components/mapview';
@@ -21,7 +22,7 @@ import {
 } from '../../domain/search';
 import { decodeFilters } from '../../ai/nlsearch';
 import { useApp } from '../../store';
-import { C, R, SERIF } from '../../theme';
+import { C, GLASS, GRADS, R, SERIF } from '../../theme';
 import { addDays, dISO, haversine, todayISO } from '../../utils';
 
 const SORTS: { key: SortKey; label: string }[] = [
@@ -149,15 +150,24 @@ export default function DiscoverScreen() {
           </View>
           <Pressable
             onPress={() => router.push('/assistant')}
-            style={{ backgroundColor: C.ink, borderRadius: R.md, width: 46, alignItems: 'center', justifyContent: 'center' }}
+            style={({ pressed }) => ({
+              borderRadius: R.md, width: 46, alignItems: 'center', justifyContent: 'center',
+              overflow: 'hidden', opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.94 : 1 }],
+              boxShadow: GLASS.ctaShadow,
+            })}
             accessibilityRole="button"
             accessibilityLabel="Ask the AI assistant"
           >
-            <Ionicons name="sparkles" size={19} color="#fff" />
+            <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <Ionicons name="sparkles" size={19} color={C.white} />
           </Pressable>
           <Pressable
             onPress={() => setShowFilters(true)}
-            style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, width: 46, alignItems: 'center', justifyContent: 'center' }}
+            style={({ pressed }) => ({
+              backgroundColor: C.white, borderWidth: 1, borderColor: C.line2, borderRadius: R.md,
+              width: 46, alignItems: 'center', justifyContent: 'center',
+              opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.94 : 1 }],
+            })}
             accessibilityRole="button"
             accessibilityLabel="Open filters"
           >

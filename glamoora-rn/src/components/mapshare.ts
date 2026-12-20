@@ -2,21 +2,15 @@
  * Privacy-safe navigation handoff for at-home visits (PRD §7 spirit).
  *
  * The provider sees the full shared address inside the app (participants
- * only, enforced by the repository). When handing off to Google Maps or
- * Waze, we pass only street-level approximated coordinates — the exact
+ * only, enforced by the repository). When handing off to Google Maps, Waze
+ * or TuJu, we pass only street-level approximated coordinates — the exact
  * doorstep pin, gate codes and access instructions never leave the app
  * through a URL.
  */
 import { Linking } from 'react-native';
+import { approxCoords } from '../domain/tracking';
 
-/**
- * Round to 3 decimals (~110 m). Good enough to navigate to the street;
- * deliberately not precise enough to mark the exact unit/door.
- */
-export function approxCoords(lat: number, lng: number): { lat: number; lng: number } {
-  const r = (v: number) => Math.round(v * 1000) / 1000;
-  return { lat: r(lat), lng: r(lng) };
-}
+export { approxCoords };
 
 export function gmapsDirections(lat: number, lng: number): string {
   const p = approxCoords(lat, lng);
@@ -26,6 +20,14 @@ export function gmapsDirections(lat: number, lng: number): string {
 export function wazeDirections(lat: number, lng: number): string {
   const p = approxCoords(lat, lng);
   return 'https://waze.com/ul?ll=' + p.lat + '%2C' + p.lng + '&navigate=yes';
+}
+
+/**
+ * TuJu has no public turn-by-turn deep link: its navigation button hands off
+ * to Google Maps. Keep the TuJu option on the same coordinate-only safe URL.
+ */
+export function tujuDirections(lat: number, lng: number): string {
+  return gmapsDirections(lat, lng);
 }
 
 /** Opens Google Maps directions; falls back to Waze when unavailable. */

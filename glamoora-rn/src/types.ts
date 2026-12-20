@@ -340,6 +340,78 @@ export interface RefundRequest {
   handledAt: number | null;
 }
 
+export type EmailTemplate =
+  | 'welcome_customer'
+  | 'welcome_provider'
+  | 'reminder_24h'
+  | 'reminder_1h'
+  | 'payout_statement';
+
+export type EmailStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'cancelled';
+
+export interface WelcomeEmailPayload {
+  name: string;
+  studioName?: string;
+}
+
+export interface ReminderEmailPayload {
+  bookingId: string;
+  ref: string;
+  serviceName: string;
+  providerName: string;
+  customerName: string;
+  date: string;
+  start: string;
+  end: string | null;
+  location: string;
+  locType: LocationType;
+}
+
+export interface PayoutStatementLine {
+  bookingId: string;
+  ref: string;
+  serviceName: string;
+  date: string;
+  start: string;
+  gross: number;
+  fee: number;
+  net: number;
+}
+
+export interface PayoutStatementEmailPayload {
+  providerName: string;
+  batchId: string;
+  batchLabel: string;
+  paidAt: string;
+  totalGross: number;
+  totalFee: number;
+  totalNet: number;
+  lines: PayoutStatementLine[];
+}
+
+export type EmailPayload = WelcomeEmailPayload | ReminderEmailPayload | PayoutStatementEmailPayload;
+
+/** Transactional email outbox row (mirrors public.email_outbox on Supabase). */
+export interface EmailMessage {
+  id: string;
+  userId: string | null;
+  recipientEmail: string;
+  template: EmailTemplate;
+  subject: string;
+  payload: EmailPayload;
+  status: EmailStatus;
+  scheduledAt: number;
+  attempts: number;
+  lastError: string | null;
+  providerMessageId: string | null;
+  dedupeKey: string;
+  bookingId: string | null;
+  payoutBatchId: string | null;
+  createdAt: number;
+  updatedAt: number;
+  sentAt: number | null;
+}
+
 /** Provider-authored, append-only visit progress (PRD-11). */
 export interface VisitEvent {
   id: string;
@@ -348,6 +420,15 @@ export interface VisitEvent {
   note: string;
   actorId: string;
   occurredAt: number;
+}
+
+/** Latest approximate provider position while sharing during the visit window. */
+export interface VisitLocation {
+  bookingId: string;
+  providerId: string;
+  lat: number;
+  lng: number;
+  updatedAt: number;
 }
 
 /* ================= analytics (PRD §16) ================= */
@@ -428,6 +509,7 @@ export interface DB {
   customerAddresses: CustomerAddress[];
   visits: HomeVisit[];
   visitEvents: VisitEvent[];
+  visitLocations: VisitLocation[];
   /* payouts */
   /** Restricted bank details keyed by provider id — owner/admin read only. */
   payoutAccounts: PayoutAccount[];
@@ -436,6 +518,8 @@ export interface DB {
   payoutBatches: PayoutBatch[];
   /** Customer refund requests awaiting admin review. */
   refundRequests: RefundRequest[];
+  /** Transactional email outbox (welcome, appointment reminders, payout statements). */
+  emails: EmailMessage[];
 }
 
 export interface Area {

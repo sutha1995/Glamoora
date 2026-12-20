@@ -139,8 +139,8 @@
         <form class="waitlist-form" action="https://formsubmit.co/info@astramartechlab.com" method="POST">
           <input type="hidden" name="_subject" value="Waitlist signup — glamoora.app" />
           <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="_captcha" value="false" />
-          <input type="text" name="_honey" style="display:none" />
+          <input type="hidden" name="_captcha" value="true" />
+          <input type="text" name="_honey" class="hp" />
           <input type="hidden" name="_next" value="https://glamoora.app/waitlist-thanks" />
           <div class="wl-fields">
             <input type="text" name="Name" placeholder="Your name (optional)" aria-label="Your name" />
@@ -153,7 +153,7 @@
       </div>
     </section>
 
-    <section id="studios" style="padding-top: 0;">
+    <section id="studios">
       <div class="wrap">
         <div class="cta-strip">
           <div>
@@ -169,11 +169,11 @@
       <div class="wrap contact-grid">
         <div>
           <h2>Talk to us</h2>
-          <p style="color: var(--ink2); max-width: 480px;">
+          <p class="contact-copy">
             Questions about booking, running your studio on Glamoora, or our policies?
             Email us and we'll get back to you within one business day.
           </p>
-          <p style="margin-top: 20px;">
+          <p class="contact-cta">
             <a class="btn btn-primary" href="mailto:info@astramartechlab.com">Email us</a>
           </p>
         </div>

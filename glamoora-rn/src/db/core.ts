@@ -23,6 +23,7 @@ export const getDB = () => repo.snapshot();
 /* ---------------- session ---------------- */
 export const me = () => repo.me();
 export const setSession = (userId: string | null) => repo.setSession(userId);
+export const getAuthToken = () => repo.getAuthToken();
 
 /* ---------------- lookups ---------------- */
 export const userById = (id: string) => repo.userById(id);

@@ -8,7 +8,8 @@
 //   HITPAY_REDIRECT_URL   where HitPay sends the customer back (your app URL)
 //
 // Price is read from the bookings table server-side — the client cannot set
-// the amount. Unpaid bookings only; re-payment is refused.
+// the amount. Only the signed-in customer who owns the booking may pay for it.
+// Unpaid bookings only; re-payment is refused.
 // ============================================================================
 
 const CORS = {
@@ -40,15 +41,32 @@ function json(body: unknown, status = 200): Response {
 async function bookingRow(bookingId: string): Promise<Record<string, unknown> | null> {
   const base = Deno.env.get('SUPABASE_URL')!;
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  const url = `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,ref,price,payment_status`;
+  const url = `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,ref,price,payment_status,status,customer_id`;
   const res = await fetch(url, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
   const rows = await res.json().catch(() => []);
   return Array.isArray(rows) ? rows[0] ?? null : null;
 }
 
+/** Resolve the signed-in Supabase user from the request's Bearer access token. */
+async function requireUser(req: Request): Promise<{ id: string } | null> {
+  const base = Deno.env.get('SUPABASE_URL');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const auth = req.headers.get('Authorization') ?? '';
+  if (!base || !anonKey || !auth.startsWith('Bearer ')) return null;
+  const res = await fetch(`${base}/auth/v1/user`, {
+    headers: { apikey: anonKey, Authorization: auth },
+  });
+  if (!res.ok) return null;
+  const user = (await res.json().catch(() => null)) as { id?: string } | null;
+  return user?.id ? { id: user.id } : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+
+  const user = await requireUser(req);
+  if (!user) return json({ error: 'Sign in to pay for your booking.' }, 401);
 
   const apiKey = Deno.env.get('HITPAY_API_KEY');
   if (!apiKey) return json({ error: 'Payments are not configured (HITPAY_API_KEY missing).' }, 500);
@@ -63,8 +81,17 @@ Deno.serve(async (req) => {
 
   const booking = await bookingRow(body.bookingId);
   if (!booking) return json({ error: 'Booking not found.' }, 404);
+  if (booking.customer_id !== user.id) {
+    return json({ error: 'You can only pay for your own bookings.' }, 403);
+  }
+  if (booking.status === 'cancelled' || booking.status === 'rejected' || booking.status === 'no_show') {
+    return json({ error: 'This booking can no longer be paid.' }, 409);
+  }
   if (booking.payment_status !== 'unpaid') {
     return json({ error: 'This booking is already paid or refunded.', already: true }, 409);
+  }
+  if (!(Number(booking.price) > 0)) {
+    return json({ error: 'This booking has no payable amount.' }, 409);
   }
 
   const apiBase = Deno.env.get('HITPAY_ENV') === 'production'

@@ -23,6 +23,14 @@ export const C = {
   brand100: '#EFE1E5',
   /** Lightest accent tint. */
   brand50: '#F6EDEF',
+  /** Logo blush — decorative washes and accents only; never text on white. */
+  blush: '#F9BCDB',
+  /** Airy blush wash for hero backgrounds and icon wells. */
+  blushSoft: '#FBE7F0',
+  /** Rose accent derived from the logo's pink — gradient CTAs and large accents. */
+  rose: '#B23A63',
+  /** Deep rose for pressed/emphasis on light surfaces. */
+  roseDeep: '#8E2A4E',
   /** Primary action — the one high-emphasis CTA per view. */
   act: '#7A1F42',
   /** Page base — warm ivory. */
@@ -64,6 +72,10 @@ export const GRADS: Record<string, [string, string]> = {
   g4: ['#9C7B34', '#6A4E1C'],
   g5: ['#5A4A55', '#241F1A'],
   g6: ['#B98A9E', '#7A1F42'],
+  /** Rose → berry — the signature primary-CTA gradient. */
+  gRose: ['#C2416B', '#7A1F42'],
+  /** Airy blush wash for hero backdrops. */
+  gBlush: ['#FBE7F0', '#F7F3EC'],
 };
 export const AV_COLORS = ['#7A1F42', '#8A6A2E', '#2E5C4A', '#5A4A55', '#9C7B34', '#6A2F3E'];
 
@@ -82,9 +94,11 @@ export const GLASS = {
   chipBg: '#FFFFFF',
   chipBorder: 'rgba(28,24,21,0.10)',
 
-  // Elevated shadow — soft, neutral, almost paper-like.
-  cardShadow: '0 1px 2px rgba(28,24,21,0.05), 0 10px 24px -16px rgba(28,24,21,0.22)',
+  // Elevated shadow — soft, neutral, with a faint berry warmth.
+  cardShadow: '0 1px 2px rgba(28,24,21,0.04), 0 12px 28px -18px rgba(122,31,66,0.16)',
   navShadow: '0 -1px 0 rgba(28,24,21,0.05)',
+  /** Soft rose lift for the one primary CTA. */
+  ctaShadow: '0 10px 22px -12px rgba(122,31,66,0.55)',
 
   // Hero glass panel overlay (auth / splash).
   heroPanel: 'rgba(255,255,255,0.30)',

@@ -2,7 +2,7 @@ import { AnalyticsEventName, Area, BookingStatus, DB } from '../types';
 import { addDays, dISO, uid } from '../utils';
 
 /** Seed schema version — bump together with DB_VERSION in src/db/local.ts. */
-export const SEED_VERSION = 15;
+export const SEED_VERSION = 17;
 
 export const AREAS: Area[] = [
   { name: 'Bukit Bintang, KL', lat: 3.145, lng: 101.71 },
@@ -67,10 +67,12 @@ export function seed(): DB {
     customerAddresses: [],
     visits: [],
     visitEvents: [],
+    visitLocations: [],
     payoutAccounts: [],
     payouts: [],
     payoutBatches: [],
     refundRequests: [],
+    emails: [],
   };
 
   const mkUser = (id: string, role: 'customer' | 'provider' | 'admin', email: string, name: string, phone: string, area: string) => {

@@ -16,7 +16,6 @@
  *    the cache immediately (so the screen's `bump()` shows the change), then
  *    fire the write; a failed write re-hydrates to the server truth.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -31,6 +30,7 @@ import {
   type Window,
 } from '../domain/slots';
 import { travelFeeFor } from '../domain/metrics';
+import { approxCoords, locationFresh, trackingOpen } from '../domain/tracking';
 import type {
   AnalyticsEvent,
   Booking,
@@ -56,8 +56,11 @@ import type {
   User,
   Verification,
   VisitEvent,
+  VisitLocation,
 } from '../types';
 import { addMin, parseISO, timeToMin, todayISO } from '../utils';
+import { passwordProblem } from './password';
+import { secureStorage } from './secureStore';
 import type {
   ApplicationReviewInput,
   BookingAction,
@@ -299,6 +302,16 @@ function mapVisitEvent(r: Row): VisitEvent {
   };
 }
 
+function mapVisitLocation(r: Row): VisitLocation {
+  return {
+    bookingId: toStr(r.booking_id),
+    providerId: toStr(r.provider_id),
+    lat: toNum(r.lat),
+    lng: toNum(r.lng),
+    updatedAt: toMs(r.updated_at),
+  };
+}
+
 function mapPayout(r: Row): Payout {
   return {
     id: toStr(r.id),
@@ -380,10 +393,12 @@ function blankDb(): DB {
     customerAddresses: [],
     visits: [],
     visitEvents: [],
+    visitLocations: [],
     payoutAccounts: [],
     payouts: [],
     payoutBatches: [],
     refundRequests: [],
+    emails: [],
   };
 }
 
@@ -453,16 +468,16 @@ async function pull(): Promise<void> {
   if (!c) return;
   const sel = (table: string) => c.from(table).select();
   const [
-    cats, profs, svcs, port, avail, brks, blocked, books, revs, favs,
-    nots, events, reports, tps, apps, creds, docs, addrs, visits, vevs, payouts, paccts,
+    cats, profs, dir, svcs, port, avail, brks, blocked, books, revs, authors, favs,
+    nots, events, reports, tps, apps, creds, docs, addrs, visits, vevs, vloc, payouts, paccts,
     pbatches, rreqs,
   ] = await Promise.all([
-    sel('categories'), sel('profiles'), sel('services'), sel('portfolio'),
+    sel('categories'), sel('profiles'), sel('provider_directory'), sel('services'), sel('portfolio'),
     sel('availability'), sel('breaks'), sel('blocked_slots'), sel('bookings'),
-    sel('reviews'), sel('favourites'), sel('notifs'), sel('analytics_events'),
+    sel('reviews'), sel('review_authors'), sel('favourites'), sel('notifs'), sel('analytics_events'),
     sel('reports'), sel('travel_profiles'), sel('applications'), sel('credentials'),
     sel('id_docs'), sel('customer_addresses'), sel('home_visits'), sel('visit_events'),
-    sel('payouts'), sel('payout_accounts'),
+    sel('visit_locations'), sel('payouts'), sel('payout_accounts'),
     sel('payout_batches'), sel('refund_requests'),
   ]);
   const rows = (res: { data: unknown }): Row[] => ((res.data as Row[]) || []);
@@ -474,8 +489,21 @@ async function pull(): Promise<void> {
   }
 
   const profRows = rows(profs);
-  const profiles = profRows.map(mapProfile);
-  const users: User[] = profRows.map((r) => ({
+  const dirRows = rows(dir);
+  const authorRows = rows(authors);
+
+  // Profiles are readable only by self, admins and booking counterparts, so
+  // public provider cards come from provider_directory and reviewer names from
+  // review_authors. RLS rows merge on top to restore the owner/counterpart
+  // private columns (phone).
+  const profileMap = new Map<string, ProviderProfile>();
+  for (const r of dirRows) profileMap.set(toStr(r.id), mapProfile(r));
+  for (const r of profRows) {
+    if (toStr(r.role) === 'provider') profileMap.set(toStr(r.id), mapProfile(r));
+  }
+  const profiles = Array.from(profileMap.values());
+
+  const toUser = (r: Row): User => ({
     id: toStr(r.id),
     role: toStr(r.role) as User['role'],
     email: toStr(r.id) === authUid ? selfEmail : '',
@@ -486,7 +514,30 @@ async function pull(): Promise<void> {
     lat: toNum(r.lat),
     lng: toNum(r.lng),
     createdAt: toMs(r.created_at),
-  }));
+  });
+  const userMap = new Map<string, User>();
+  for (const r of dirRows) userMap.set(toStr(r.id), toUser(r));
+  for (const r of authorRows) {
+    const id = toStr(r.customer_id);
+    const existing = userMap.get(id);
+    userMap.set(id, {
+      ...(existing ?? {
+        id,
+        role: 'customer' as User['role'],
+        email: '',
+        password: '',
+        name: '',
+        phone: '',
+        area: '',
+        lat: 0,
+        lng: 0,
+        createdAt: 0,
+      }),
+      name: existing?.name || toStr(r.name),
+    });
+  }
+  for (const r of profRows) userMap.set(toStr(r.id), toUser(r));
+  const users = Array.from(userMap.values());
 
   cache = {
     v: 1,
@@ -544,10 +595,12 @@ async function pull(): Promise<void> {
     customerAddresses: rows(addrs).map(mapAddress),
     visits: rows(visits).map(mapVisit),
     visitEvents: rows(vevs).map(mapVisitEvent),
+    visitLocations: rows(vloc).map(mapVisitLocation),
     payoutAccounts: rows(paccts).map(mapPayoutAccount),
     payouts: rows(payouts).map(mapPayout),
     payoutBatches: rows(pbatches).map(mapPayoutBatch).sort((a, b) => b.createdAt - a.createdAt),
     refundRequests: rows(rreqs).map(mapRefundRequest).sort((a, b) => b.createdAt - a.createdAt),
+    emails: [],
   };
 }
 
@@ -667,7 +720,7 @@ export const supabaseRepository: Repository = {
         auth:
           Platform.OS === 'web'
             ? { flowType: 'pkce' }
-            : { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, flowType: 'pkce' },
+            : { storage: secureStorage, persistSession: true, autoRefreshToken: true, flowType: 'pkce' },
       });
       client.auth.onAuthStateChange((_event, session) => {
         const uid2 = session?.user?.id ?? null;
@@ -718,6 +771,11 @@ export const supabaseRepository: Repository = {
     // backend switches sessions through signIn/signUp.
     authUid = userId;
   },
+  async getAuthToken() {
+    if (!client) return null;
+    const { data } = await client.auth.getSession();
+    return data.session?.access_token ?? null;
+  },
   async signIn(email, pass) {
     const { error } = await client!.auth.signInWithPassword({ email: email.trim(), password: pass });
     if (error) {
@@ -736,7 +794,8 @@ export const supabaseRepository: Repository = {
     const email = args.email.trim().toLowerCase();
     if (name.length < 2) return 'Please enter your name.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Please enter a valid email.';
-    if (args.pass.length < 6) return 'Password must be at least 6 characters.';
+    const pwProblem = passwordProblem(args.pass);
+    if (pwProblem) return pwProblem;
 
     const areaName = args.area || 'Bukit Bintang, KL';
     const areas: Record<string, { lat: number; lng: number }> = {
@@ -751,16 +810,32 @@ export const supabaseRepository: Repository = {
     };
     const coords = areas[areaName] || { lat: 3.145, lng: 101.71 };
 
+    const metadata: Record<string, unknown> = {
+      role: args.role, name, phone: args.phone, area: areaName, lat: coords.lat, lng: coords.lng,
+    };
+    if (args.role === 'provider') {
+      metadata.display_name = (args.biz || '').trim() || name + ' Studio';
+      metadata.bio = (args.bio || '').trim() || 'New on Glamoora — check out my work!';
+      metadata.addr = areaName + ' area, Kuala Lumpur';
+      metadata.category_ids = args.cats?.length ? args.cats.slice(0, 24) : ['c1'];
+    }
     const { data, error } = await client!.auth.signUp({
       email,
       password: args.pass,
-      options: { data: { role: args.role, name, phone: args.phone, area: areaName, lat: coords.lat, lng: coords.lng } },
+      options: { data: metadata },
     });
     if (error) {
       if (/already registered/i.test(error.message)) return 'An account with this email already exists.';
+      if (/password/i.test(error.message)) return 'Password must be at least 8 characters and include letters and numbers.';
       return error.message;
     }
-    authUid = data.user?.id ?? null;
+    if (!data.session) {
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return 'An account with this email already exists.';
+      }
+      return 'Check your email to confirm your account, then log in.';
+    }
+    authUid = data.session.user?.id ?? data.user?.id ?? null;
     await pull();
 
     if (args.role === 'provider' && authUid) {
@@ -1618,7 +1693,50 @@ export const supabaseRepository: Repository = {
     if (!isParticipant && !isAdmin()) return [];
     return cache.visitEvents
       .filter((e) => e.bookingId === bookingId)
-      .sort((a, b2) => b2.occurredAt - a.occurredAt);
+      .sort((a, b2) => a.occurredAt - b2.occurredAt);
+  },
+  visitLocation(bookingId) {
+    const b = cache.bookings.find((x) => x.id === bookingId);
+    if (!b) return undefined;
+    const p = cache.profiles.find((x) => x.id === b.providerId);
+    const isParticipant = b.customerId === authUid || (p && p.userId === authUid);
+    if (!isParticipant && !isAdmin()) return undefined;
+    if (!trackingOpen(b)) return undefined;
+    const loc = cache.visitLocations.find((l) => l.bookingId === bookingId);
+    if (!loc || !locationFresh(loc.updatedAt)) return undefined;
+    return loc;
+  },
+  async shareVisitLocation(bookingId, lat, lng): Promise<Ok<VisitLocation>> {
+    const b = cache.bookings.find((x) => x.id === bookingId);
+    if (!b) return { err: 'Booking not found' };
+    const p = cache.profiles.find((x) => x.id === b.providerId);
+    if (!p || p.userId !== authUid) return { err: 'Only the assigned specialist can share their location.' };
+    if (b.locType !== 'customer') return { err: 'Live location applies to at-home bookings only.' };
+    if (b.status !== 'confirmed') return { err: 'Live location sharing starts once the booking is confirmed.' };
+    if (!trackingOpen(b)) {
+      return { err: 'Live location sharing opens one hour before the visit and ends when it finishes.' };
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
+      return { err: 'A valid location is required.' };
+    }
+    const point = approxCoords(lat, lng);
+    const { data, err } = await rpc('share_visit_location', { p_booking_id: bookingId, p_lat: point.lat, p_lng: point.lng });
+    if (err) return { err };
+    const loc = mapVisitLocation(data as Row);
+    const existing = cache.visitLocations.find((l) => l.bookingId === bookingId);
+    if (existing) Object.assign(existing, loc);
+    else cache.visitLocations.push(loc);
+    return { value: loc };
+  },
+  async stopVisitLocation(bookingId): Promise<Ok<never>> {
+    const b = cache.bookings.find((x) => x.id === bookingId);
+    if (!b) return { err: 'Booking not found' };
+    const p = cache.profiles.find((x) => x.id === b.providerId);
+    if (!p || p.userId !== authUid) return { err: 'Only the assigned specialist can stop sharing their location.' };
+    const { err } = await rpc('stop_visit_location', { p_booking_id: bookingId });
+    if (err) return { err };
+    cache.visitLocations = cache.visitLocations.filter((l) => l.bookingId !== bookingId);
+    return {};
   },
 
   async savePreparationItems(bookingId, items): Promise<Ok<never>> {

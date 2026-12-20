@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import {
   Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   TextInputProps, ViewStyle,
 } from 'react-native';
-import { AV_COLORS, C, GLASS, R, SERIF } from '../theme';
+import { AV_COLORS, C, GLASS, GRADS, R, SERIF } from '../theme';
 import { hashNum } from '../utils';
 
 /* ---------- Button ---------- */
@@ -25,25 +26,34 @@ export function Btn({
   const pad = { xs: [5, 10] as const, sm: [8, 14] as const, md: [13, 20] as const }[size];
   const fs = { xs: 11.5, sm: 12.5, md: 14 }[size];
   const outline = variant === 'o';
+  const primary = variant === 'p';
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={({ pressed }) => [
         styles.btn,
         {
-          backgroundColor: bg,
           paddingVertical: pad[0],
           paddingHorizontal: pad[1],
           borderRadius: R.pill,
-          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.985 : 1 }],
           borderWidth: outline ? 1 : 0,
           borderColor: C.line2,
+          backgroundColor: primary ? 'transparent' : bg,
+          overflow: 'hidden',
         },
+        primary && styles.btnPrimary,
         block && styles.flex1,
         style,
       ]}
     >
+      {primary && (
+        <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      )}
       {icon && <Ionicons name={icon} size={fs + 2} color={fg} style={{ marginRight: 6 }} />}
       <Text style={{ color: fg, fontSize: fs, fontWeight: '600', letterSpacing: 0.2 }}>{label}</Text>
     </Pressable>
@@ -66,7 +76,18 @@ export function Chip({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, { backgroundColor: bg, borderColor: border, opacity: pressed ? 0.8 : 1 }, style]}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: bg,
+          borderColor: border,
+          opacity: pressed ? 0.82 : 1,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        },
+        on && { boxShadow: '0 4px 10px -6px rgba(122,31,66,0.6)' } as any,
+        style,
+      ]}
     >
       <Text style={{ color: fg, fontSize: 12, fontWeight: '600' }}>{children}</Text>
     </Pressable>
@@ -96,7 +117,7 @@ export function Card({
   );
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [{ opacity: pressed ? 0.94 : 1, transform: [{ scale: pressed ? 0.995 : 1 }] }]}>
         {inner}
       </Pressable>
     );
@@ -114,8 +135,17 @@ export function Field({ label, children, row }: { label: string; children: React
     </View>
   );
 }
-export function Inp(props: TextInputProps) {
-  return <TextInput {...props} placeholderTextColor={C.ink3} style={[styles.inp, props.style]} />;
+export function Inp({ style, onFocus, onBlur, ...props }: TextInputProps) {
+  const [focused, setFocused] = React.useState(false);
+  return (
+    <TextInput
+      {...props}
+      onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+      onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+      placeholderTextColor={C.ink3}
+      style={[styles.inp, focused && styles.inpFocus, style]}
+    />
+  );
 }
 export function ErrBox({ msg }: { msg: string | null }) {
   if (!msg) return null;
@@ -223,13 +253,17 @@ export function Avatar({ name, size = 46, uri }: { name: string; size?: number; 
 }
 
 /* ---------- misc ---------- */
-export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionTitle({ title, action, onAction, accent }: { title: string; action?: string; onAction?: () => void; accent?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-      <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', letterSpacing: -0.2 }}>{title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 }}>
+        {accent ? <View style={{ width: 3, height: 16, borderRadius: 2, backgroundColor: C.rose }} /> : null}
+        <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', letterSpacing: -0.2 }}>{title}</Text>
+      </View>
       {action && (
-        <Pressable onPress={onAction}>
+        <Pressable onPress={onAction} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
           <Text style={{ fontSize: 12.5, color: C.brand700, fontWeight: '600' }}>{action}</Text>
+          <Ionicons name="chevron-forward" size={13} color={C.brand700} />
         </Pressable>
       )}
     </View>
@@ -255,11 +289,13 @@ export function HScroll({ children, style }: { children: React.ReactNode; style?
 export function Empty({ icon, title, text, action, onAction }: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 44, paddingHorizontal: 20 }}>
-      <Ionicons name={icon} size={38} color={C.line2} />
-      <Text style={{ fontFamily: SERIF, color: C.ink, fontSize: 16, marginTop: 12 }}>{title}</Text>
-      <Text style={{ color: C.ink3, fontSize: 12.5, textAlign: 'center', marginTop: 4, maxWidth: 260 }}>{text}</Text>
+      <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: C.blushSoft, borderWidth: 1, borderColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={32} color={C.brand700} />
+      </View>
+      <Text style={{ fontFamily: SERIF, color: C.ink, fontSize: 17, marginTop: 14, letterSpacing: -0.2 }}>{title}</Text>
+      <Text style={{ color: C.ink3, fontSize: 12.5, textAlign: 'center', marginTop: 5, maxWidth: 260, lineHeight: 18 }}>{text}</Text>
       {action && (
-        <Btn label={action} variant="p" size="sm" onPress={onAction} style={{ marginTop: 14 }} />
+        <Btn label={action} variant="p" size="sm" onPress={onAction} style={{ marginTop: 16 }} />
       )}
     </View>
   );
@@ -319,10 +355,11 @@ export function LRow({ icon, title, sub, right, style }: { icon?: keyof typeof I
 
 const styles = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  btnPrimary: { boxShadow: GLASS.ctaShadow },
   flex1: { flex: 1 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 11, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: R.pill, borderWidth: 1,
     alignSelf: 'flex-start',
   },
   // Minimal card: flat white, hairline, paper-soft shadow.
@@ -339,6 +376,10 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: C.line2, borderRadius: R.md,
     backgroundColor: C.white,
     paddingVertical: 12, paddingHorizontal: 14, fontSize: 14.5, color: C.ink,
+  },
+  inpFocus: {
+    borderColor: C.brand600,
+    boxShadow: '0 0 0 3px rgba(122,31,66,0.10)',
   },
   seg: { flexDirection: 'row', backgroundColor: '#EDE7DC', borderRadius: R.md, padding: 3, gap: 3 },
   segBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 11 },

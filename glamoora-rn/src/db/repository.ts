@@ -48,6 +48,7 @@ import type {
   Verification,
   VisitEvent,
   VisitEventType,
+  VisitLocation,
 } from '../types';
 import type { Window } from '../domain/slots';
 
@@ -212,6 +213,12 @@ export interface Repository {
    * elevation to admin or verification — those stay admin-only.
    */
   becomeProvider(args: BecomeProviderInput): Promise<string | null>;
+  /**
+   * Access token for the signed-in hosted session, used as a Bearer token when
+   * calling authenticated Edge Functions. Null on the local backend or when
+   * signed out.
+   */
+  getAuthToken(): Promise<string | null>;
 
   /* ---------------- lookups ---------------- */
   userById(id: string): User | undefined;
@@ -355,6 +362,11 @@ export interface Repository {
   /** Provider-authored append-only visit events (PRD-11). */
   appendVisitEvent(bookingId: string, input: NewVisitEventInput): Promise<Ok<VisitEvent>>;
   listVisitEvents(bookingId: string): VisitEvent[];
+
+  /** Latest approximate provider position, visible only during the tracking window. */
+  visitLocation(bookingId: string): VisitLocation | undefined;
+  shareVisitLocation(bookingId: string, lat: number, lng: number): Promise<Ok<VisitLocation>>;
+  stopVisitLocation(bookingId: string): Promise<Ok<never>>;
 
   /** Provider defines prep items on a confirmed at-home booking (PRD-12). */
   savePreparationItems(bookingId: string, items: NewPrepItemInput[]): Promise<Ok<never>>;

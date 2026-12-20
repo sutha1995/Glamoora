@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { C, GLASS } from '../../theme';
 
 const TABS = [
@@ -11,6 +11,14 @@ const TABS = [
   { name: 'hours', icon: 'time', label: 'Hours' },
   { name: 'studio', icon: 'brush', label: 'Studio' },
 ] as const;
+
+function TabIcon({ base, focused, color }: { base: string; focused: boolean; color: string }) {
+  return (
+    <View style={{ width: 46, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? C.brand50 : 'transparent' }}>
+      <Ionicons name={(focused ? base : `${base}-outline`) as keyof typeof Ionicons.glyphMap} size={19} color={color} />
+    </View>
+  );
+}
 
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
@@ -23,7 +31,8 @@ export default function ProviderLayout() {
           backgroundColor: isNative ? 'transparent' : GLASS.navBg,
           borderTopColor: GLASS.navBorder,
           borderTopWidth: 1,
-          height: 60,
+          height: 62,
+          paddingTop: 6,
           ...(isNative ? {} : { backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }),
         },
         tabBarBackground: isNative
@@ -42,9 +51,9 @@ export default function ProviderLayout() {
               );
             }
           : undefined,
-        tabBarActiveTintColor: C.brand700,
+        tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.ink3,
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600', marginTop: 1 },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >
@@ -52,7 +61,10 @@ export default function ProviderLayout() {
         <Tabs.Screen
           key={t.name}
           name={t.name}
-          options={{ tabBarIcon: ({ color, size }) => <Ionicons name={t.icon as never} size={size} color={color} /> }}
+          options={{
+            title: t.label,
+            tabBarIcon: ({ color, focused }) => <TabIcon base={t.icon} focused={focused} color={color as string} />,
+          }}
         />
       ))}
       <Tabs.Screen name="settings" options={{ href: null, headerShown: false }} />

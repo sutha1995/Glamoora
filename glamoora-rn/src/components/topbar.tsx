@@ -25,15 +25,17 @@ function IconButton({
       onPress={onPress}
       style={({ pressed }) => ({
         position: 'relative',
-        width: 38,
-        height: 38,
-        borderRadius: R.md,
+        width: 40,
+        height: 40,
+        borderRadius: R.pill,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: danger ? C.redBg : C.white,
         borderWidth: 1,
         borderColor: danger ? 'transparent' : C.line,
-        opacity: pressed ? 0.7 : 1,
+        opacity: pressed ? 0.75 : 1,
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+        boxShadow: danger ? undefined : '0 1px 2px rgba(28,24,21,0.04)',
       })}
     >
       <Ionicons name={icon} size={19} color={danger ? C.red : C.ink} />
@@ -70,7 +72,7 @@ export function TopBar({
           <View
             style={{
               position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8,
-              backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
+              backgroundColor: C.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
               borderWidth: 2, borderColor: C.bg,
             }}
           >

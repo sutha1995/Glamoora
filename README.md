@@ -43,7 +43,9 @@ layer touches, and runs `src/__tests__` on Node.
 
 ## Demo logins
 
-Every account uses the password **`demo123`**.
+Every account uses the password **`demo123`** — these are demo credentials for the
+offline store and local `supabase db reset` only. Never seed them into a hosted
+project; see `backend/README.md` for production Auth setup and admin creation.
 
 | Role | Email | Who they are |
 | --- | --- | --- |
@@ -81,7 +83,13 @@ Setup for the hosted project (`pyxnxfahmeajwvpcsahb`):
 2. Supabase → Authentication → Providers → Google: enable and paste the Client ID/secret.
 3. Supabase → Authentication → URL Configuration: allow `http://localhost:8081/**`,
    `glamoora://**` and the deployed web origin.
-4. Apply `backend/supabase/migrations/00006_oauth_profiles.sql` (`npx supabase db push`).
+4. Apply `backend/supabase/migrations/` (`npx supabase db push`), including
+   `00010_security_hardening.sql`, `00011_visit_tracking.sql`,
+   `00012_email_outbox.sql`, and complete the hosted Auth checklist in
+   `backend/README.md` (URLs, confirmations, password policy, captcha).
+5. Deploy `send-emails`, set `RESEND_API_KEY` / `EMAIL_FROM`, and add the
+   `glamoora_project_url` / `glamoora_service_role_key` Vault secrets for the
+   every-minute dispatcher (see `backend/README.md` → Transactional emails).
 
 Native testing needs a dev build (`npx expo run:ios` / `npx expo run:android`) because
 Expo Go cannot use the `glamoora://` scheme.
@@ -121,7 +129,7 @@ Four layers, with dependencies pointing one way only:
 src/app/**            screens (expo-router, file-based routes)
 src/components/**     presentational pieces: cards, map, metrics, reports, ui
 src/ai/**             offline AI: nlsearch, assistant, recommend
-src/domain/**         pure rules: slots, search, metrics   ← no storage, no navigation
+src/domain/**         pure rules: slots, search, metrics, emails   ← no storage, no navigation
 src/db/**             the seam: repository (contract) → local (impl) → index (selection)
 src/data/seed.ts      the demo dataset
 ```
@@ -221,12 +229,17 @@ admin granted it, `pending` while queued, and unverified otherwise.
   gateway, no money.
 * **Reviews recompute averages** from the full review set, including after a moderator
   removes one, so ratings can never drift or hide a removal.
+* **Transactional email is outboxed.** Hosted Supabase queues a once-only welcome for
+  customers/providers, 24-hour and 1-hour reminders only while a booking is confirmed and
+  still in the future, and one aggregated payout statement per provider when an admin
+  confirms a paid batch. `send-emails` delivers through Resend; the offline demo records
+  the same emails locally without sending. See `backend/README.md`.
 
 ---
 
 ## Testing
 
-`npm run verify` — 122 assertions across seven suites:
+`npm run verify` — 174 assertions across the verification suites:
 
 | Suite | Covers |
 | --- | --- |
@@ -238,6 +251,7 @@ admin granted it, `pending` while queued, and unverified otherwise.
 | Analytics | metrics input, headline rates by hand, repeat customers, actor-based conversion, divide-by-zero, out-of-order events, funnel shape, provider reach, event attribution and ordering |
 | AI assistant | medical refusal, grounded answers, honest fallback, greeting per role, category and price explainers, comparisons, studio profiles, booking/cancel/reschedule/payment/verification/report/review answers, availability, hand-off, provider intents, and every writing tool |
 | Recommendations | truthful reasons, suspended excluded, upcoming bookings excluded, repeat ranking, favourites, determinism, limit and ordering, real availability claims, last-viewed, category affinity |
+| Transactional emails | all five HTML/text templates, subjects and escaping, welcome dedupe/upgrade, future-only reminder scheduling, cancelling reminders, one aggregated statement per provider only on batch confirmation |
 
 ---
 

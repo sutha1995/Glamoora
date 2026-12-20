@@ -18,6 +18,9 @@ import {
   type Window,
 } from '../domain/slots';
 import { LATE_CANCEL_FEE, lateCancellationFee, payoutSplit, travelFeeFor } from '../domain/metrics';
+import { approxCoords, locationFresh, trackingOpen } from '../domain/tracking';
+import { bookingReminders, roundMoney, subjectForEmail } from '../domain/emails';
+import { passwordProblem } from './password';
 import type {
   AnalyticsEvent,
   Booking,
@@ -26,6 +29,9 @@ import type {
   CustomerAddress,
   CredentialEvidence,
   DB,
+  EmailMessage,
+  EmailPayload,
+  EmailTemplate,
   HomeVisit,
   IdDoc,
   IdDocType,
@@ -33,10 +39,12 @@ import type {
   Payout,
   PayoutAccount,
   PayoutBatch,
+  PayoutStatementEmailPayload,
   PortfolioItem,
   PrepItem,
   ProviderProfile,
   RefundRequest,
+  ReminderEmailPayload,
   Report,
   ReportStatus,
   Review,
@@ -48,6 +56,7 @@ import type {
   Verification,
   VisitEvent,
   VisitEventType,
+  VisitLocation,
 } from '../types';
 import { addMin, haversine, newRef, parseISO, timeToMin, todayISO, uid } from '../utils';
 import { clearRaw, loadRaw, saveRaw } from './storage';
@@ -70,7 +79,7 @@ import type {
 } from './repository';
 
 /** Bump when the persisted shape changes so old caches reseed cleanly. */
-export const DB_VERSION = 16;
+export const DB_VERSION = 18;
 
 /** Each identity image is capped so the single-JSON-blob store stays small. */
 const MAX_DOC_CHARS = 600_000;
@@ -82,6 +91,104 @@ let ready = false;
 /* ================= internal helpers ================= */
 function notify(userId: string, type: string, title: string, msg: string): void {
   db.notifs.unshift({ id: uid('n'), userId, type, title, msg, read: false, createdAt: Date.now() });
+}
+
+function queueEmail(
+  userId: string,
+  template: EmailTemplate,
+  payload: EmailPayload,
+  opts: { dedupeKey: string; scheduledAt?: number; bookingId?: string; payoutBatchId?: string }
+): EmailMessage | undefined {
+  const user = db.users.find((u) => u.id === userId);
+  const recipientEmail = user?.email.trim();
+  if (!user || !recipientEmail) return undefined;
+  const now = Date.now();
+  const scheduledAt = opts.scheduledAt ?? now;
+  const subject = subjectForEmail(template, payload);
+  const existing = db.emails.find((e) => e.dedupeKey === opts.dedupeKey);
+  if (existing) {
+    if (existing.status === 'cancelled') {
+      Object.assign(existing, {
+        userId,
+        recipientEmail,
+        subject,
+        payload,
+        status: 'queued',
+        scheduledAt,
+        attempts: 0,
+        lastError: null,
+        providerMessageId: null,
+        bookingId: opts.bookingId ?? null,
+        payoutBatchId: opts.payoutBatchId ?? null,
+        updatedAt: now,
+        sentAt: null,
+      });
+    }
+    return existing;
+  }
+  const email: EmailMessage = {
+    id: uid('eml'),
+    userId,
+    recipientEmail,
+    template,
+    subject,
+    payload,
+    status: 'queued',
+    scheduledAt,
+    attempts: 0,
+    lastError: null,
+    providerMessageId: null,
+    dedupeKey: opts.dedupeKey,
+    bookingId: opts.bookingId ?? null,
+    payoutBatchId: opts.payoutBatchId ?? null,
+    createdAt: now,
+    updatedAt: now,
+    sentAt: null,
+  };
+  db.emails.unshift(email);
+  return email;
+}
+
+function cancelQueuedReminders(bookingId: string): void {
+  const now = Date.now();
+  db.emails.forEach((email) => {
+    if (
+      email.bookingId === bookingId
+      && (email.template === 'reminder_24h' || email.template === 'reminder_1h')
+      && email.status === 'queued'
+    ) {
+      email.status = 'cancelled';
+      email.updatedAt = now;
+    }
+  });
+}
+
+function syncBookingReminders(booking: Booking): void {
+  cancelQueuedReminders(booking.id);
+  if (booking.status !== 'confirmed' || !booking.start) return;
+  const customer = db.users.find((u) => u.id === booking.customerId);
+  const provider = db.profiles.find((p) => p.id === booking.providerId);
+  const service = db.services.find((s) => s.id === booking.serviceId);
+  const payload: ReminderEmailPayload = {
+    bookingId: booking.id,
+    ref: booking.ref,
+    serviceName: service?.name || 'your appointment',
+    providerName: provider?.displayName || 'Your professional',
+    customerName: customer?.name || 'there',
+    date: booking.date,
+    start: booking.start,
+    end: booking.end ?? null,
+    location: booking.location,
+    locType: booking.locType,
+  };
+  const timeKey = booking.date + 'T' + booking.start.replace(':', '');
+  bookingReminders(booking).forEach((slot) => {
+    queueEmail(booking.customerId, slot.template, payload, {
+      dedupeKey: `${slot.template}:${booking.id}:${timeKey}`,
+      scheduledAt: slot.scheduledAt,
+      bookingId: booking.id,
+    });
+  });
 }
 
 function persist(): void {
@@ -250,12 +357,16 @@ export const localRepository: Repository = {
     persist();
     return null;
   },
+  async getAuthToken() {
+    return null;
+  },
   async signUp(args): Promise<string | null> {
     const name = args.name.trim();
     const email = args.email.trim().toLowerCase();
     if (name.length < 2) return 'Please enter your name.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Please enter a valid email.';
-    if (args.pass.length < 6) return 'Password must be at least 6 characters.';
+    const pwProblem = passwordProblem(args.pass);
+    if (pwProblem) return pwProblem;
     if (db.users.some((u) => u.email.toLowerCase() === email)) return 'An account with this email already exists.';
     const areaName = args.area || 'Bukit Bintang, KL';
     const areas: Record<string, { lat: number; lng: number }> = {
@@ -296,6 +407,9 @@ export const localRepository: Repository = {
     if (args.role === 'provider') {
       const created = db.profiles.find((p) => p.userId === id);
       if (created) record('profile_completed', id, { providerId: created.id });
+      queueEmail(id, 'welcome_provider', { name, studioName: created?.displayName || name + ' Studio' }, { dedupeKey: `welcome_provider:${id}` });
+    } else {
+      queueEmail(id, 'welcome_customer', { name }, { dedupeKey: `welcome_customer:${id}` });
     }
     persist();
     return null;
@@ -332,6 +446,7 @@ export const localRepository: Repository = {
     u.role = 'provider';
     record('provider_signup', u.id, { providerId: id });
     record('profile_completed', u.id, { providerId: id });
+    queueEmail(u.id, 'welcome_provider', { name: u.name, studioName: biz }, { dedupeKey: `welcome_provider:${u.id}` });
     persist();
     return null;
   },
@@ -557,6 +672,7 @@ export const localRepository: Repository = {
     if (action === 'noshow') {
       notify(b.customerId, 'booking_cancelled', 'Appointment missed', `${what} on ${b.date} was marked as no-show.`);
     }
+    syncBookingReminders(b);
     persist();
     return true;
   },
@@ -567,6 +683,7 @@ export const localRepository: Repository = {
     if (!ADMIN_TRANSITIONS[b.status]?.includes(status)) return false;
     b.status = status;
     b.updatedAt = Date.now();
+    syncBookingReminders(b);
     persist();
     return true;
   },
@@ -810,17 +927,53 @@ export const localRepository: Repository = {
     if (lines.some((x) => !db.payoutAccounts.some((a) => a.providerId === x.providerId))) {
       return { err: 'Some payouts in this run are missing bank details.' };
     }
+    const paidAt = Date.now();
     lines.forEach((x) => {
       x.status = 'paid';
-      x.paidAt = Date.now();
+      x.paidAt = paidAt;
     });
     batch.status = 'paid';
-    batch.paidAt = Date.now();
-    const byProvider = new Map<string, number>();
-    lines.forEach((x) => byProvider.set(x.providerId, (byProvider.get(x.providerId) || 0) + x.net));
-    for (const [providerId, net] of byProvider) {
+    batch.paidAt = paidAt;
+    const byProvider = new Map<string, Payout[]>();
+    lines.forEach((x) => {
+      const list = byProvider.get(x.providerId) || [];
+      list.push(x);
+      byProvider.set(x.providerId, list);
+    });
+    for (const [providerId, providerLines] of byProvider) {
       const p = db.profiles.find((pr) => pr.id === providerId);
-      if (p) notify(p.userId, 'payout', 'Payout sent', `RM ${net.toFixed(2)} was transferred in the ${batch.label}.`);
+      if (!p) continue;
+      const net = roundMoney(providerLines.reduce((sum, x) => sum + x.net, 0));
+      notify(p.userId, 'payout', 'Payout sent', `RM ${net.toFixed(2)} was transferred in the ${batch.label}.`);
+      const statementLines = providerLines.map((po) => {
+        const booking = db.bookings.find((x) => x.id === po.bookingId);
+        const service = booking ? db.services.find((s) => s.id === booking.serviceId) : undefined;
+        return {
+          bookingId: po.bookingId,
+          ref: booking?.ref || '',
+          serviceName: service?.name || 'Appointment',
+          date: booking?.date || '',
+          start: booking?.start || '',
+          gross: po.gross,
+          fee: po.fee,
+          net: po.net,
+        };
+      }).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.ref.localeCompare(b.ref));
+      const payload: PayoutStatementEmailPayload = {
+        providerName: p.displayName || p.userId,
+        batchId: batch.id,
+        batchLabel: batch.label,
+        paidAt: new Date(paidAt).toISOString(),
+        totalGross: roundMoney(providerLines.reduce((sum, x) => sum + x.gross, 0)),
+        totalFee: roundMoney(providerLines.reduce((sum, x) => sum + x.fee, 0)),
+        totalNet: net,
+        lines: statementLines,
+      };
+      queueEmail(p.userId, 'payout_statement', payload, {
+        dedupeKey: `payout_statement:${batch.id}:${providerId}`,
+        scheduledAt: paidAt,
+        payoutBatchId: batch.id,
+      });
     }
     record('payout_batch_paid', db.session || 'system', { meta: { count: lines.length, totalNet: batch.totalNet } });
     persist();
@@ -1460,6 +1613,57 @@ export const localRepository: Repository = {
     return db.visitEvents
       .filter((e) => e.bookingId === bookingId)
       .sort((x, y) => x.occurredAt - y.occurredAt);
+  },
+  visitLocation(bookingId) {
+    const b = db.bookings.find((x) => x.id === bookingId);
+    if (!b) return undefined;
+    const p = db.profiles.find((x) => x.id === b.providerId);
+    const isParticipant = b.customerId === db.session || (p && p.userId === db.session);
+    const isAdmin = db.users.find((u) => u.id === db.session)?.role === 'admin';
+    if (!isParticipant && !isAdmin) return undefined;
+    if (!trackingOpen(b)) return undefined;
+    const loc = db.visitLocations.find((l) => l.bookingId === bookingId);
+    if (!loc || !locationFresh(loc.updatedAt)) return undefined;
+    return loc;
+  },
+  async shareVisitLocation(bookingId, lat, lng): Promise<Ok<VisitLocation>> {
+    const b = db.bookings.find((x) => x.id === bookingId);
+    if (!b) return { err: 'Booking not found' };
+    const p = db.profiles.find((x) => x.id === b.providerId);
+    if (!p || p.userId !== db.session) return { err: 'Only the assigned specialist can share their location.' };
+    if (b.locType !== 'customer') return { err: 'Live location applies to at-home bookings only.' };
+    if (b.status !== 'confirmed') return { err: 'Live location sharing starts once the booking is confirmed.' };
+    if (!trackingOpen(b)) {
+      return { err: 'Live location sharing opens one hour before the visit and ends when it finishes.' };
+    }
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
+      return { err: 'A valid location is required.' };
+    }
+    const point = approxCoords(lat, lng);
+    const existing = db.visitLocations.find((l) => l.bookingId === bookingId);
+    const loc: VisitLocation = {
+      bookingId,
+      providerId: b.providerId,
+      lat: point.lat,
+      lng: point.lng,
+      updatedAt: Date.now(),
+    };
+    if (existing) Object.assign(existing, loc);
+    else db.visitLocations.push(loc);
+    if (!existing) {
+      notify(b.customerId, 'visit_tracking', 'Live location shared', `${p.displayName} is sharing their approximate location for your visit.`);
+    }
+    persist();
+    return { value: loc };
+  },
+  async stopVisitLocation(bookingId): Promise<Ok<never>> {
+    const b = db.bookings.find((x) => x.id === bookingId);
+    if (!b) return { err: 'Booking not found' };
+    const p = db.profiles.find((x) => x.id === b.providerId);
+    if (!p || p.userId !== db.session) return { err: 'Only the assigned specialist can stop sharing their location.' };
+    db.visitLocations = db.visitLocations.filter((l) => l.bookingId !== bookingId);
+    persist();
+    return {};
   },
 
   async savePreparationItems(bookingId, items: NewPrepItemInput[]): Promise<Ok<never>> {
