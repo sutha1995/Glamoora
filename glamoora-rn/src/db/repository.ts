@@ -280,10 +280,11 @@ export interface Repository {
   /** Admin queue: every refund request, newest first. */
   refundRequests(): RefundRequest[];
   /**
-   * Sweep all pending payout lines into this week's batch (Friday 8pm run).
-   * Idempotent: an existing open batch is returned unchanged.
+   * Sweep pending payout lines cleared by the Friday 12:00 pm MYT cut-off into
+   * this week's Friday 8:00 pm run. Idempotent: an existing open batch is
+   * returned unchanged. Later earnings stay pending for the following week.
    */
-  runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>>;
+  runWeeklyPayoutBatch(at?: number): Promise<Ok<PayoutBatch>>;
   /** Admin confirms the batch after doing the bank transfers; lines turn paid. */
   confirmPayoutBatch(batchId: string): Promise<Ok<PayoutBatch>>;
   /** Admin-only list of payout runs, newest first. */

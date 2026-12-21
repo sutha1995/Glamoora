@@ -1145,7 +1145,7 @@ export const supabaseRepository: Repository = {
     if (err) return { err };
     if (!data) {
       await pull();
-      return { err: 'Pending payouts need bank details before the Friday run.' };
+      return { err: 'No payouts are ready for the Friday run. Check bank details or the Friday 12:00 pm cut-off.' };
     }
     const batch = mapPayoutBatch(data as Row);
     const i = cache.payoutBatches.findIndex((x) => x.id === batch.id);

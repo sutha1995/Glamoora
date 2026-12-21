@@ -18,6 +18,7 @@ import {
   type Window,
 } from '../domain/slots';
 import { LATE_CANCEL_FEE, lateCancellationFee, payoutSplit, travelFeeFor } from '../domain/metrics';
+import { isPayoutDue, payoutRunWindow } from '../domain/payoutSchedule';
 import { approxCoords, locationFresh, trackingOpen } from '../domain/tracking';
 import { bookingReminders, roundMoney, subjectForEmail } from '../domain/emails';
 import { passwordProblem } from './password';
@@ -876,27 +877,25 @@ export const localRepository: Repository = {
     if (!isAdminSession()) return [];
     return [...db.refundRequests].sort((a, b) => b.createdAt - a.createdAt);
   },
-  async runWeeklyPayoutBatch(): Promise<Ok<PayoutBatch>> {
+  async runWeeklyPayoutBatch(at?: number): Promise<Ok<PayoutBatch>> {
     const open = db.payoutBatches.find((x) => x.status === 'open');
     if (open) return { value: open };
     const pending = db.payouts.filter((x) => x.status === 'pending' && !x.batchId);
     if (!pending.length) return { err: 'No pending payouts to sweep.' };
+    const { label, cutoffAt } = payoutRunWindow(at ?? Date.now());
+    const due = pending.filter((x) => isPayoutDue(x.createdAt, cutoffAt));
+    if (!due.length) return { err: "Payouts after the Friday 12:00 pm cut-off will join next week's run." };
     const hasBank = (providerId: string) => db.payoutAccounts.some((a) => a.providerId === providerId);
-    const eligible = pending.filter((x) => hasBank(x.providerId));
-    const blockedProviders = [...new Set(pending.filter((x) => !hasBank(x.providerId)).map((x) => x.providerId))];
+    const eligible = due.filter((x) => hasBank(x.providerId));
+    const blockedProviders = [...new Set(due.filter((x) => !hasBank(x.providerId)).map((x) => x.providerId))];
     blockedProviders.forEach((providerId) => {
       const p = db.profiles.find((pr) => pr.id === providerId);
-      if (p) notify(p.userId, 'payout', 'Bank details needed for Friday payout', 'Add your bank account in Banking & payouts so Glamoora can send your pending earnings.');
+      if (p) notify(p.userId, 'payout', 'Bank details needed for Friday payout', 'Add your bank account in Banking & payouts before Friday 12:00 pm (MYT) so your cleared earnings can join the 8:00 pm run.');
     });
     if (!eligible.length) {
       persist();
       return { err: 'Pending payouts need bank details before the Friday run.' };
     }
-    const now = new Date();
-    const fri = new Date(now);
-    fri.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7));
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const label = `Fri ${fri.getDate()} ${months[fri.getMonth()]} · 8:00 pm payout run`;
     const batch: PayoutBatch = {
       id: uid('pb'),
       label,

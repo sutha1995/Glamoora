@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Clipboard from 'expo-clipboard';
+import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Chip, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
@@ -11,6 +13,36 @@ import { fmtDate, fmtRM } from '../../utils';
 import { MetricsPanel } from '../../components/metrics';
 import { ReportsPanel, VerificationQueue } from '../../components/reports';
 import type { BookingStatus, PayoutBatch } from '../../types';
+
+const PAYOUT_MARKS_KEY = 'glamoora.payout-marks.v1';
+type PayoutMarks = Record<string, string[]>;
+
+function parsePayoutMarks(raw: string | null): PayoutMarks {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: PayoutMarks = {};
+    for (const [batchId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (Array.isArray(value)) out[batchId] = value.filter((id): id is string => typeof id === 'string');
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+type TransferRow = {
+  providerId: string;
+  name: string;
+  bank: string;
+  account: string;
+  holder: string;
+  net: number;
+  count: number;
+  refs: string[];
+  missing: boolean;
+};
 
 type Tab = 'overview' | 'providers' | 'reports' | 'categories' | 'bookings' | 'users' | 'metrics' | 'money';
 
@@ -200,9 +232,32 @@ function MoneyPanel() {
   const reqs = refundRequests();
   const batches = payoutBatchesSafe();
   const [busy, setBusy] = useState(false);
-  const openReqs = reqs.filter((r) => r.status === 'requested');
-  const transferRows = (batchId: string) => {
-    const rows = new Map<string, { name: string; bank: string; account: string; holder: string; net: number; count: number; refs: string[]; missing: boolean }>();
+  const [marks, setMarks] = useState<PayoutMarks>({});
+  const [marksReady, setMarksReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(PAYOUT_MARKS_KEY)
+      .then((raw) => {
+        if (!active) return;
+        setMarks(parsePayoutMarks(raw));
+        setMarksReady(true);
+      })
+      .catch(() => {
+        if (active) setMarksReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!marksReady) return;
+    AsyncStorage.setItem(PAYOUT_MARKS_KEY, JSON.stringify(marks)).catch(() => {});
+  }, [marks, marksReady]);
+
+  const transferRows = (batchId: string): TransferRow[] => {
+    const rows = new Map<string, TransferRow>();
     for (const po of d.payouts) {
       if (po.batchId !== batchId || po.status === 'cancelled') continue;
       const pr = profileOf(po.providerId);
@@ -210,6 +265,7 @@ function MoneyPanel() {
       const booking = d.bookings.find((b) => b.id === po.bookingId);
       const prev = rows.get(po.providerId);
       rows.set(po.providerId, {
+        providerId: po.providerId,
         name: pr?.displayName || po.providerId,
         bank: acct?.bankName || 'Missing bank details',
         account: acct?.accountNumber || '—',
@@ -221,6 +277,34 @@ function MoneyPanel() {
       });
     }
     return [...rows.values()];
+  };
+  const togglePaid = (batchId: string, providerId: string) => {
+    setMarks((prev) => {
+      const current = prev[batchId] || [];
+      return {
+        ...prev,
+        [batchId]: current.includes(providerId)
+          ? current.filter((id) => id !== providerId)
+          : [...current, providerId],
+      };
+    });
+  };
+  const clearRunMarks = (batchId: string) => {
+    setMarks((prev) => {
+      if (!prev[batchId]) return prev;
+      const next = { ...prev };
+      delete next[batchId];
+      return next;
+    });
+  };
+  const copyAccount = async (tr: TransferRow) => {
+    if (tr.missing) return;
+    try {
+      const ok = await Clipboard.setStringAsync(tr.account);
+      app.showToast(ok === false ? 'Could not copy account number' : `Copied ${tr.name}'s account number`);
+    } catch {
+      app.showToast('Could not copy account number');
+    }
   };
   const exportRun = async (bt: PayoutBatch) => {
     const rows = transferRows(bt.id);
@@ -329,65 +413,156 @@ function MoneyPanel() {
 
       {/* Weekly payout runs */}
       <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 8 }}>Weekly payout runs</Text>
-      <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }}>
-        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Export the CSV for your bank&apos;s bulk transfer, then confirm the run. Bank details are visible to admins only.
+      <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8, lineHeight: 17 }}>
+        Every Friday 8:00 pm (MYT) pending earnings cleared before the Friday 12:00 pm (MYT) cut-off sweep into one run — 10% platform fee already deducted. Later earnings roll into next Friday&apos;s run. Copy each account number into Maybank2u/MAE, pay the net amount, then mark the provider as paid. Transferred marks are saved on this device only. Export the CSV any time for your records. Bank details are visible to admins only.
       </Text>
       {batches.length ? (
         <Card flush style={{ marginBottom: 14 }}>
-          {batches.map((bt) => (
-            <View key={bt.id} style={{ padding: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700', flex: 1 }} numberOfLines={1}>{bt.label}</Text>
-                <Chip mono>{bt.status}</Chip>
-              </View>
-              <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3 }}>
-                {bt.count} payout{bt.count === 1 ? '' : 's'} · gross {fmtRM(bt.totalGross)} · fee {fmtRM(bt.totalFee)} · net {fmtRM(bt.totalNet)}
-              </Text>
-              <View style={{ marginTop: 9, gap: 6 }}>
-                {transferRows(bt.id).map((tr, i) => (
-                  <View key={i} style={{ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 9 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: C.ink }} numberOfLines={1}>{tr.name}</Text>
-                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>{fmtRM(tr.net)}</Text>
-                    </View>
-                    <Text style={{ fontSize: 12, color: C.ink2, marginTop: 3 }}>{tr.bank} · {tr.account}</Text>
-                    <Text style={{ fontSize: 11, color: C.ink3, marginTop: 1 }}>Holder: {tr.holder} · {tr.count} payout{tr.count === 1 ? '' : 's'}</Text>
-                  </View>
-                ))}
-              </View>
-              <View style={{ marginTop: 8, gap: 7 }}>
-                {bt.status === 'open' ? (
+          {batches.map((bt) => {
+            const rows = transferRows(bt.id);
+            const runMarks = new Set(marks[bt.id] || []);
+            const isPaid = bt.status === 'paid';
+            const paidCount = rows.filter((tr) => isPaid || runMarks.has(tr.providerId)).length;
+            const allPaid = rows.length > 0 && rows.every((tr) => !tr.missing && (isPaid || runMarks.has(tr.providerId)));
+            return (
+              <View key={bt.id} style={{ padding: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: C.line }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                  <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700', flex: 1 }}>{bt.label}</Text>
+                  <Chip mono>{bt.status}</Chip>
+                </View>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3 }}>
+                  {bt.count} payout{bt.count === 1 ? '' : 's'} · gross {fmtRM(bt.totalGross)} · fee {fmtRM(bt.totalFee)} · net {fmtRM(bt.totalNet)}
+                </Text>
+                <Text style={{ fontSize: 11.5, color: isPaid || allPaid ? C.green : C.ink3, marginTop: 4, fontWeight: '600' }}>
+                  {isPaid
+                    ? `${rows.length} provider${rows.length === 1 ? '' : 's'} paid`
+                    : `${paidCount} of ${rows.length} provider${rows.length === 1 ? '' : 's'} marked transferred`}
+                </Text>
+                <View style={{ marginTop: 9, gap: 6 }}>
+                  {rows.map((tr) => {
+                    const marked = isPaid || runMarks.has(tr.providerId);
+                    return (
+                      <View key={tr.providerId} style={{ backgroundColor: marked ? C.greenBg : C.bg, borderWidth: 1, borderColor: marked ? C.green : C.line, borderRadius: R.sm, padding: 9 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                          <Text style={{ flex: 1, fontSize: 12.5, fontWeight: '700', color: C.ink }}>{tr.name}</Text>
+                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>{fmtRM(tr.net)}</Text>
+                        </View>
+                        <Text style={{ fontSize: 12, color: C.ink2, marginTop: 3 }}>{tr.bank} · {tr.account}</Text>
+                        <Text style={{ fontSize: 11, color: C.ink3, marginTop: 1 }}>Holder: {tr.holder} · {tr.count} payout{tr.count === 1 ? '' : 's'}</Text>
+                        <Text style={{ fontSize: 11, color: C.ink3, marginTop: 2 }}>Refs: {tr.refs.join(', ')}</Text>
+                        {tr.missing ? (
+                          <Text style={{ fontSize: 11.5, color: C.red, marginTop: 4, fontWeight: '600' }}>
+                            Missing bank details — provider must add them before payout.
+                          </Text>
+                        ) : null}
+                        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                          <Pressable
+                            onPress={() => void copyAccount(tr)}
+                            disabled={tr.missing}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Copy ${tr.name}'s account number`}
+                            style={({ pressed }) => [{
+                              flex: 1,
+                              minHeight: 44,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 6,
+                              borderRadius: R.pill,
+                              borderWidth: 1,
+                              borderColor: C.line2,
+                              backgroundColor: C.white,
+                              opacity: tr.missing ? 0.45 : pressed ? 0.85 : 1,
+                            }]}
+                          >
+                            <Ionicons name="copy-outline" size={15} color={C.ink} />
+                            <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.ink }}>Copy account</Text>
+                          </Pressable>
+                          {!isPaid ? (
+                            <Pressable
+                              onPress={() => togglePaid(bt.id, tr.providerId)}
+                              disabled={tr.missing}
+                              accessibilityRole="checkbox"
+                              accessibilityState={{ checked: marked, disabled: tr.missing }}
+                              accessibilityLabel={`${tr.name} transferred`}
+                              style={({ pressed }) => [{
+                                flex: 1,
+                                minHeight: 44,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 6,
+                                borderRadius: R.pill,
+                                borderWidth: 1,
+                                borderColor: marked ? C.green : C.line2,
+                                backgroundColor: marked ? C.greenBg : C.white,
+                                opacity: tr.missing ? 0.45 : pressed ? 0.85 : 1,
+                              }]}
+                            >
+                              <Ionicons name={marked ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={marked ? C.green : C.ink2} />
+                              <Text style={{ fontSize: 12.5, fontWeight: '600', color: marked ? C.green : C.ink2 }}>{marked ? 'Paid' : 'Mark paid'}</Text>
+                            </Pressable>
+                          ) : (
+                            <View style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: R.pill, borderWidth: 1, borderColor: C.green, backgroundColor: C.greenBg }}>
+                              <Ionicons name="checkmark-circle" size={16} color={C.green} />
+                              <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.green }}>Paid</Text>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+                <View style={{ marginTop: 8, gap: 7 }}>
+                  {bt.status === 'open' ? (
+                    <>
+                      <Btn
+                        label="Confirm transfers done — mark paid"
+                        variant="p"
+                        size="sm"
+                        block
+                        style={{ minHeight: 44 }}
+                        disabled={busy || !allPaid}
+                        onPress={async () => {
+                          setBusy(true);
+                          const res = await confirmPayoutBatch(bt.id);
+                          setBusy(false);
+                          if (!res.err) clearRunMarks(bt.id);
+                          app.showToast(res.err ? res.err : 'Payout run confirmed — providers notified');
+                          app.bump();
+                        }}
+                      />
+                      {!allPaid ? (
+                        <Text style={{ fontSize: 11.5, color: C.ink3, lineHeight: 16 }}>
+                          {rows.some((tr) => tr.missing)
+                            ? 'Fix missing bank details before confirming this run.'
+                            : `Mark every provider as paid to enable confirmation (${paidCount}/${rows.length}).`}
+                        </Text>
+                      ) : (
+                        <Text style={{ fontSize: 11.5, color: C.green, fontWeight: '600', lineHeight: 16 }}>
+                          All providers marked paid. Confirming notifies them.
+                        </Text>
+                      )}
+                    </>
+                  ) : null}
                   <Btn
-                    label="Confirm transfers done — mark paid"
-                    variant="p"
+                    label="Export payout run (CSV)"
+                    icon="download-outline"
+                    variant="o"
                     size="sm"
                     block
+                    style={{ minHeight: 44 }}
                     disabled={busy}
-                    onPress={async () => {
-                      setBusy(true);
-                      const res = await confirmPayoutBatch(bt.id);
-                      setBusy(false);
-                      app.showToast(res.err ? res.err : 'Payout run confirmed — providers notified');
-                      app.bump();
-                    }}
+                    onPress={() => void exportRun(bt)}
                   />
-                ) : null}
-                <Btn
-                  label="Export payout run (CSV)"
-                  icon="download-outline"
-                  variant="o"
-                  size="sm"
-                  block
-                  disabled={busy}
-                  onPress={() => void exportRun(bt)}
-                />
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </Card>
       ) : (
         <Card style={{ marginBottom: 14 }}>
-          <Text style={{ fontSize: 12, color: C.ink3 }}>No payout runs yet. The next Friday 8:00 pm sweep creates one.</Text>
+          <Text style={{ fontSize: 12, color: C.ink3 }}>No payout runs yet. Eligible earnings sweep every Friday 8:00 pm (MYT) after the 12:00 pm cut-off.</Text>
         </Card>
       )}
       <Btn

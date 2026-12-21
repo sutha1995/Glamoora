@@ -136,7 +136,8 @@ export default function DashboardScreen() {
           </View>
           <Text style={{ fontSize: 12, color: C.ink3, marginTop: 5, lineHeight: 17 }}>
             Every Friday at 8:00 pm (MYT), after the 10% Glamoora commission, net earnings are transferred to your
-            bank account. Payouts are held until bank details are submitted.
+            bank account. Earnings cleared before the Friday 12:00 pm (MYT) cut-off join that day&apos;s run; later
+            earnings move to the next Friday. Payouts are held until bank details are submitted.
           </Text>
           {payoutAccount ? (
             <Text style={{ fontSize: 12.5, color: C.ink2, marginTop: 7 }}>

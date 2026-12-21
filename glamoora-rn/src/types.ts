@@ -306,8 +306,9 @@ export interface Payout {
 }
 
 /**
- * A weekly payout run: every Friday 8:00 pm (MYT) all pending payout lines are
- * swept into one batch; an admin confirms the batch after the bank transfers.
+ * A weekly payout run: every Friday 8:00 pm (MYT) pending payout lines cleared
+ * by the Friday 12:00 pm (MYT) cut-off are swept into one batch; an admin
+ * confirms the batch after the bank transfers.
  */
 export interface PayoutBatch {
   id: string;

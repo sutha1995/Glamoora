@@ -105,8 +105,9 @@ export function PayoutAccountForm({ providerId, style }: { providerId: string; s
         <Pill status={saved ? 'confirmed' : 'pending'} label={saved ? 'Ready' : 'Missing'} />
       </View>
       <Text style={{ fontSize: 12, color: C.ink3, marginTop: 5, lineHeight: 17 }}>
-        Every Friday at 8:00 pm (MYT) Glamoora transfers your net earnings to this bank account after the
-        10% platform commission. Payouts wait until bank details are submitted.
+        Every Friday at 8:00 pm (MYT), after the 10% platform commission, net earnings are transferred to this bank
+        account. Earnings cleared before the Friday 12:00 pm (MYT) cut-off join that day&apos;s run; later earnings
+        move to the next Friday. Payouts wait until bank details are submitted.
       </Text>
       {saved ? (
         <View style={{ marginTop: 10, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 11 }}>

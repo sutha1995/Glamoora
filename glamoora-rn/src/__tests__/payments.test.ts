@@ -18,6 +18,15 @@ const MOBILE = 'p6'; // Mei — mobile nails, PJ base, 25 km radius, 5 km free @
 const DRAPE = 'p3'; // Priya — travels to customers, 8 km free @ RM2/km, 30 km radius
 const ADMIN = 'uadmin';
 
+// Friday 18 Dec 2026: 12:00 pm MYT cut-off (04:00 UTC) and 8:00 pm run (12:00 UTC).
+const SWEEP_CUTOFF = Date.UTC(2026, 11, 18, 4, 0);
+const SWEEP_AT = Date.UTC(2026, 11, 18, 12, 0);
+function backdatePendingPayouts(createdAt: number): void {
+  repo.snapshot().payouts.forEach((p) => {
+    if (p.status === 'pending' && !p.batchId) p.createdAt = createdAt;
+  });
+}
+
 function serviceIdOf(providerId: string): string {
   return repo.snapshot().services.find((s) => s.providerId === providerId && s.locationType === 'customer')!.id;
 }
@@ -314,12 +323,14 @@ export async function paymentsTests(): Promise<void> {
     repo.setBookingStatus(b.id, false, 'complete');
     assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'fresh pending payout exists');
     repo.setSession(ADMIN);
-    const first = await repo.runWeeklyPayoutBatch();
+    backdatePendingPayouts(SWEEP_CUTOFF);
+    const first = await repo.runWeeklyPayoutBatch(SWEEP_AT);
     assert(!first.err, `sweep: ${first.err}`);
     const batch = first.value!;
+    assertEq(batch.label, 'Fri 18 Dec · 8:00 pm payout run', 'run is labelled for the Friday');
     assert(batch.status === 'open', 'batch open');
     assert(batch.totalNet > 0, 'net totals recorded');
-    const again = await repo.runWeeklyPayoutBatch();
+    const again = await repo.runWeeklyPayoutBatch(SWEEP_AT);
     assert(!again.err && again.value!.id === batch.id, 'idempotent while open');
     const mine = repo.payoutsFor(MOBILE).find((x) => x.batchId === batch.id);
     assert(!!mine, 'pending lines joined the batch');
@@ -332,6 +343,44 @@ export async function paymentsTests(): Promise<void> {
     const after = repo.payoutsFor(MOBILE).find((x) => x.batchId === batch.id)!;
     assertEq(after.status, 'paid', 'line disbursed with the run');
     assert(!!(await repo.confirmPayoutBatch(batch.id)).err, 'cannot confirm twice');
+  });
+
+  pay.it('the Friday 12:00 pm MYT cut-off holds later earnings for the next run', async () => {
+    repo.setSession(CUSTOMER);
+    const paidBooking = async (offset: number) => {
+      repo.setSession(CUSTOMER);
+      const b = (await repo.createHomeVisitBooking({ customerId: CUSTOMER, serviceId: serviceIdOf(MOBILE), date: workDate(MOBILE, offset), start: '15:00', addressId: defaultAddressId(), notes: '' })).value!;
+      repo.setSession(OWNER);
+      assertEq(repo.setBookingStatus(b.id, false, 'accept'), true, 'studio accepts');
+      assertEq(repo.setBookingStatus(b.id, false, 'complete'), true, 'studio completes');
+      repo.setSession(CUSTOMER);
+      assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'customer pays');
+      repo.setSession(ADMIN);
+      return repo.payoutsFor(MOBILE).find((x) => x.bookingId === b.id)!;
+    };
+    const early = await paidBooking(9);
+    const late = await paidBooking(10);
+    early.createdAt = SWEEP_CUTOFF;
+    late.createdAt = SWEEP_CUTOFF + 60_000;
+
+    const first = await repo.runWeeklyPayoutBatch(SWEEP_AT);
+    assert(!first.err, `first run: ${first.err}`);
+    assertEq(first.value!.label, 'Fri 18 Dec · 8:00 pm payout run', 'Friday label');
+    assertEq(repo.payoutsFor(MOBILE).find((x) => x.id === early.id)!.batchId, first.value!.id, 'earning at the cut-off is included');
+    assert(!repo.payoutsFor(MOBILE).find((x) => x.id === late.id)!.batchId, 'earning after the cut-off is held');
+    const done = await repo.confirmPayoutBatch(first.value!.id);
+    assert(!done.err, `confirm first run: ${done.err}`);
+
+    const next = await repo.runWeeklyPayoutBatch(SWEEP_AT + 7 * 24 * 60 * 60 * 1000);
+    assert(!next.err, `next run: ${next.err}`);
+    assertEq(next.value!.label, 'Fri 25 Dec · 8:00 pm payout run', 'next Friday label');
+    assertEq(repo.payoutsFor(MOBILE).find((x) => x.id === late.id)!.batchId, next.value!.id, 'held earning joins next week');
+    const nextDone = await repo.confirmPayoutBatch(next.value!.id);
+    assert(!nextDone.err, `confirm next run: ${nextDone.err}`);
+
+    repo.setSession(ADMIN);
+    const idle = await repo.runWeeklyPayoutBatch(SWEEP_AT + 14 * 24 * 60 * 60 * 1000);
+    assert(!!idle.err, 'empty run is rejected');
   });
 
   pay.it('payouts are held and Friday sweep waits until bank details are submitted', async () => {
@@ -348,7 +397,8 @@ export async function paymentsTests(): Promise<void> {
     assertEq(repo.setPaymentStatus(b.id, 'mock_paid'), true, 'customer pays');
 
     repo.setSession(ADMIN);
-    const held = await repo.runWeeklyPayoutBatch();
+    backdatePendingPayouts(SWEEP_CUTOFF);
+    const held = await repo.runWeeklyPayoutBatch(SWEEP_AT);
     assert(!!held.err, 'sweep blocked without bank details');
     const po = repo.payoutsFor('p2').find((x) => x.bookingId === b.id)!;
     assertEq(po.status, 'pending', 'payout stays pending');
@@ -362,7 +412,7 @@ export async function paymentsTests(): Promise<void> {
     assert(!saved.err, `bank saved: ${saved.err}`);
 
     repo.setSession(ADMIN);
-    const swept = await repo.runWeeklyPayoutBatch();
+    const swept = await repo.runWeeklyPayoutBatch(SWEEP_AT);
     assert(!swept.err, `sweep after bank details: ${swept.err}`);
     assertEq(repo.payoutsFor('p2').find((x) => x.bookingId === b.id)!.batchId, swept.value!.id, 'held payout joins the run once bank details exist');
     const done = await repo.confirmPayoutBatch(swept.value!.id);

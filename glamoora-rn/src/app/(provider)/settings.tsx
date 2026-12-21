@@ -49,7 +49,7 @@ export default function SettingsScreen() {
               </View>
             </View>
             <Text style={{ fontSize: 11, color: C.ink3, paddingHorizontal: 14, marginBottom: 6 }}>
-              Latest payouts · 10% platform fee deducted · paid out every Friday 8:00 pm
+              Latest payouts · 10% platform fee deducted · paid out every Friday 8:00 pm · cut-off Friday 12:00 pm
             </Text>
             {payouts.slice(0, 6).map((x) => (
               <LRow
