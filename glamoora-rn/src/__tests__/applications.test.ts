@@ -89,8 +89,11 @@ export async function applicationTests(): Promise<void> {
     repo.setSession('uaina');
     assert(!!(await repo.saveCredentialEvidence('p4', { type: 'Licence', issuingAuthority: 'X', referenceNumber: '1', expiresAt: null, files: ['evidence://x'] })).err, 'non-owner cannot attach evidence');
     repo.setSession('usarah'); // p4's owner
-    const ev = (await repo.saveCredentialEvidence('p4', { type: 'Salon licence', issuingAuthority: 'KKM', referenceNumber: 'SAL-1', expiresAt: null, files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf'] }));
+    const ev = (await repo.saveCredentialEvidence('p4', { type: 'Lash extension certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2024-118', expiresAt: null, files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf'] }));
     assert(!ev.err, `owner attaches evidence: ${ev.err}`);
+    const ownerView = repo.listCredentialEvidence(a.id);
+    assertEq(ownerView.length, 2, 'multiple certifications are kept separately');
+    assert(ownerView.some((c) => c.type === 'Salon licence') && ownerView.some((c) => c.type === 'Lash extension certificate'), 'both certifications stay on file');
     assert(!(await repo.saveCredentialEvidence('p4', { type: 'X', issuingAuthority: '', referenceNumber: '', expiresAt: null, files: [] })).err === false, 'at least one scan required');
     repo.setSession(CUSTOMER);
     assertEq(repo.listCredentialEvidence(a.id).length, 0, 'customers see no evidence');

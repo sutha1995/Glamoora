@@ -95,11 +95,11 @@ const toMs = (v: unknown): number => (v ? new Date(String(v)).getTime() : 0);
 const toHHMM = (v: unknown): string | null => (v ? String(v).slice(0, 5) : null);
 const toStr = (v: unknown): string => (v == null ? '' : String(v));
 const toNum = (v: unknown): number => (v == null ? 0 : Number(v));
-const uid = (prefix: string): string => {
+const uuid = (): string => {
   const hex = () => Math.floor(Math.random() * 0xffff).toString(16).padStart(4, '0');
-  const u = `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`;
-  return `${prefix}_${u}`;
+  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`;
 };
+const uid = (prefix: string): string => `${prefix}_${uuid()}`;
 
 function mapProfile(r: Row): ProviderProfile {
   return {
@@ -1286,7 +1286,7 @@ export const supabaseRepository: Repository = {
   },
   addPortfolioItem(providerId, serviceId, art, caption, photo = ''): PortfolioItem {
     const item: PortfolioItem = {
-      id: uid('pf'),
+      id: uuid(),
       providerId,
       serviceId: serviceId || null,
       art,

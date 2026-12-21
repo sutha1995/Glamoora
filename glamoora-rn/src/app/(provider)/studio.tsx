@@ -212,7 +212,7 @@ export default function StudioScreen() {
     setCertExpiry('');
     setCertFiles([]);
     app.bump();
-    app.showToast('Certification attached');
+    app.showToast('Certification attached — add another if you have more');
   };
 
   return (
@@ -423,7 +423,7 @@ export default function StudioScreen() {
           <ProviderCoverage />
 
           <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 10 }}>
-            Certifications <Text style={{ fontSize: 12, color: C.ink3 }}>· checked by admins before verification</Text>
+            Certifications <Text style={{ fontSize: 12, color: C.ink3 }}>· {creds.length} attached</Text>
           </Text>
           <Card style={{ marginBottom: 12 }}>
             {!appData ? (
@@ -463,6 +463,14 @@ export default function StudioScreen() {
                 ))}
                 {certEditable ? (
                   <>
+                    <View style={{ marginTop: creds.length ? 12 : 4, marginBottom: 10, paddingTop: creds.length ? 12 : 0, borderTopWidth: creds.length ? 1 : 0, borderTopColor: C.line }}>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>
+                        {creds.length ? 'Add another certification' : 'Add a certification'}
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3, lineHeight: 16 }}>
+                        Each licence, certificate or training record is saved separately — attach as many as you hold. Admins check them before verification.
+                      </Text>
+                    </View>
                     <FieldL required>Certificate name</FieldL>
                     <TextInput style={inp} value={certType} onChangeText={setCertType} placeholder="Name the certificate you obtained, e.g. Lash technician certificate" placeholderTextColor={C.ink3} />
                     <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -498,11 +506,12 @@ export default function StudioScreen() {
                     )}
                     <Btn label="Upload document" variant="o" size="sm" icon="cloud-upload-outline" style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => void pickCert()} />
                     <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 8, lineHeight: 16 }}>
-                      Add several scans of the same certificate (front, back, full page). Clear photos
-                      or scans only — visible to you and reviewing Glamoora admins, never to customers.
+                      Add several scans of the same certificate (front, back, full page). To add a
+                      different certificate, save this one and attach the next. Clear photos or scans
+                      only — visible to you and reviewing Glamoora admins, never to customers.
                     </Text>
                     <Btn
-                      label="Attach certification"
+                      label={creds.length ? 'Add another certification' : 'Attach certification'}
                       variant="b"
                       size="sm"
                       block
