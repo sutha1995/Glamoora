@@ -147,6 +147,15 @@ export const saveCredentialEvidence = (
   providerId: string,
   input: Parameters<typeof repo.saveCredentialEvidence>[1]
 ) => repo.saveCredentialEvidence(providerId, input);
+export const updateCredentialEvidence = (
+  providerId: string,
+  credentialId: string,
+  input: Parameters<typeof repo.updateCredentialEvidence>[2]
+) => repo.updateCredentialEvidence(providerId, credentialId, input);
+export const reviewCredential = (
+  credentialId: string,
+  decision: Parameters<typeof repo.reviewCredential>[1]
+) => repo.reviewCredential(credentialId, decision);
 export const listCredentialEvidence = (applicationId: string) => repo.listCredentialEvidence(applicationId);
 
 /* ---------------- customer addresses (TDD §5) ---------------- */

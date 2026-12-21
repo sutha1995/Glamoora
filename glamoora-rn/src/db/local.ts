@@ -1365,7 +1365,13 @@ export const localRepository: Repository = {
     if (p) {
       if (decision === 'approved') {
         p.verification = 'verified';
-        notify(p.userId, 'verification', 'You are verified ✓', 'Your application was approved — the verified badge is live on your profile.');
+        db.credentials
+          .filter((c) => c.applicationId === a.id && c.reviewStatus === 'pending')
+          .forEach((c) => {
+            c.reviewStatus = 'approved';
+            c.reviewedAt = Date.now();
+          });
+        notify(p.userId, 'verification', 'You are verified �œ“', 'Your application was approved �€” the verified badge is live on your profile.');
       } else if (decision === 'changes_requested') {
         notify(p.userId, 'verification', 'Changes requested', a.decisionReason);
       } else if (decision === 'rejected') {
@@ -1388,7 +1394,6 @@ export const localRepository: Repository = {
     if (p.userId !== db.session) return { err: 'Only the studio owner can attach evidence.' };
     const a = currentApplication(providerId);
     if (!a) return { err: 'Start your application first.' };
-    if (a.status === 'approved') return { err: 'This application was already approved.' };
     if (!input.type.trim()) return { err: 'Choose the document type.' };
     const files = (Array.isArray(input.files) ? input.files : []).map((f) => f.trim()).filter(Boolean);
     if (!files.length) return { err: 'Upload at least one document scan.' };
@@ -1407,8 +1412,82 @@ export const localRepository: Repository = {
       createdAt: Date.now(),
     };
     db.credentials.push(ev);
+    if (a.status === 'approved') {
+      db.users.filter((u) => u.role === 'admin').forEach((adm) =>
+        notify(adm.id, 'verification_request', 'Certification added for check', `${p.displayName} added "${ev.type}" for review.`)
+      );
+    }
     persist();
     return { value: ev };
+  },
+  async updateCredentialEvidence(providerId, credentialId, input: NewCredentialInput): Promise<Ok<CredentialEvidence>> {
+    const p = db.profiles.find((x) => x.id === providerId);
+    if (!p) return { err: 'Profile not found' };
+    if (p.userId !== db.session) return { err: 'Only the studio owner can update evidence.' };
+    const c = db.credentials.find((x) => x.id === credentialId);
+    if (!c) return { err: 'Certification not found.' };
+    const a = db.applications.find((x) => x.id === c.applicationId);
+    if (!a || a.providerId !== providerId) return { err: 'Certification not found.' };
+    if (!input.type.trim()) return { err: 'Choose the document type.' };
+    const files = (Array.isArray(input.files) ? input.files : []).map((f) => f.trim()).filter(Boolean);
+    if (!files.length) return { err: 'Upload at least one document scan.' };
+    if (files.length > 4) return { err: 'Attach up to 4 scans per certification.' };
+
+    const type = input.type.trim();
+    const issuingAuthority = input.issuingAuthority.trim();
+    const referenceNumber = input.referenceNumber.trim();
+    const expiresAt = input.expiresAt || null;
+    const same = c.type === type
+      && c.issuingAuthority === issuingAuthority
+      && c.referenceNumber === referenceNumber
+      && (c.expiresAt || null) === expiresAt
+      && c.files.length === files.length
+      && c.files.every((f, i) => f === files[i]);
+    if (same) return { value: c };
+
+    c.type = type;
+    c.issuingAuthority = issuingAuthority;
+    c.referenceNumber = referenceNumber;
+    c.expiresAt = expiresAt;
+    c.files = files;
+    c.reviewStatus = 'pending';
+    c.reviewedAt = null;
+    if (a.status === 'approved') {
+      db.users.filter((u) => u.role === 'admin').forEach((adm) =>
+        notify(adm.id, 'verification_request', 'Certification updated for check', `${p.displayName} updated "${c.type}" for review.`)
+      );
+    }
+    record('credential_updated', db.session || 'system', { providerId, meta: { credentialId: c.id, applicationId: a.id } });
+    persist();
+    return { value: c };
+  },
+  async reviewCredential(credentialId, decision): Promise<Ok<CredentialEvidence>> {
+    if (db.users.find((u) => u.id === db.session)?.role !== 'admin') {
+      return { err: 'Only a Glamoora admin can check certifications.' };
+    }
+    const c = db.credentials.find((x) => x.id === credentialId);
+    if (!c) return { err: 'Certification not found.' };
+    if (decision !== 'approved' && decision !== 'rejected') return { err: 'Choose approved or rejected.' };
+    const a = db.applications.find((x) => x.id === c.applicationId);
+    const p = a ? db.profiles.find((x) => x.id === a.providerId) : undefined;
+    c.reviewStatus = decision;
+    c.reviewedAt = Date.now();
+    if (p) {
+      notify(
+        p.userId,
+        'verification',
+        decision === 'approved' ? 'Certification checked' : 'Certification not approved',
+        decision === 'approved'
+          ? `Your certification "${c.type}" was checked and approved.`
+          : `Your certification "${c.type}" was not approved. Update it in Studio.`
+      );
+      record('credential_reviewed', db.session || 'system', {
+        providerId: p.id,
+        meta: { credentialId: c.id, decision, applicationId: c.applicationId },
+      });
+    }
+    persist();
+    return { value: c };
   },
   listCredentialEvidence(applicationId) {
     // Restricted (ARD-PRO-02): the applicant and reviewing admins only.

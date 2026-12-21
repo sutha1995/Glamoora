@@ -1530,7 +1530,15 @@ export const supabaseRepository: Repository = {
     const a = cache.applications.find((x) => x.id === applicationId);
     if (a) Object.assign(a, updated);
     const p = cache.profiles.find((x) => x.id === updated.providerId);
-    if (p && decision === 'approved') p.verification = 'verified';
+    if (p && decision === 'approved') {
+      p.verification = 'verified';
+      cache.credentials
+        .filter((c) => c.applicationId === applicationId && c.reviewStatus === 'pending')
+        .forEach((c) => {
+          c.reviewStatus = 'approved';
+          c.reviewedAt = Date.now();
+        });
+    }
     return { value: updated };
   },
   getApplication(providerId) {
@@ -1544,7 +1552,6 @@ export const supabaseRepository: Repository = {
     if (p.userId !== authUid) return { err: 'Only the studio owner can attach evidence.' };
     const a = this.getApplication(providerId);
     if (!a) return { err: 'Start your application first.' };
-    if (a.status === 'approved') return { err: 'This application was already approved.' };
     if (!input.type.trim()) return { err: 'Choose the document type.' };
     const files = (Array.isArray(input.files) ? input.files : []).map((f) => f.trim()).filter(Boolean);
     if (!files.length) return { err: 'Upload at least one document scan.' };
@@ -1558,6 +1565,40 @@ export const supabaseRepository: Repository = {
     const ev = mapCredential(data as Row);
     cache.credentials.push(ev);
     return { value: ev };
+  },
+  async updateCredentialEvidence(providerId, credentialId, input: NewCredentialInput): Promise<Ok<CredentialEvidence>> {
+    const p = cache.profiles.find((x) => x.id === providerId);
+    if (!p) return { err: 'Profile not found' };
+    if (p.userId !== authUid) return { err: 'Only the studio owner can update evidence.' };
+    const c = cache.credentials.find((x) => x.id === credentialId);
+    if (!c) return { err: 'Certification not found.' };
+    const a = cache.applications.find((x) => x.id === c.applicationId);
+    if (!a || a.providerId !== providerId) return { err: 'Certification not found.' };
+    if (!input.type.trim()) return { err: 'Choose the document type.' };
+    const files = (Array.isArray(input.files) ? input.files : []).map((f) => f.trim()).filter(Boolean);
+    if (!files.length) return { err: 'Upload at least one document scan.' };
+    if (files.length > 4) return { err: 'Attach up to 4 scans per certification.' };
+    const { data, err } = await rpc('update_credential', {
+      p_credential_id: credentialId, p_type: input.type.trim(),
+      p_issuing_authority: input.issuingAuthority.trim(), p_reference_number: input.referenceNumber.trim(),
+      p_expires_at: input.expiresAt, p_files: files,
+    });
+    if (err) return { err };
+    const updated = mapCredential(data as Row);
+    Object.assign(c, updated);
+    return { value: c };
+  },
+  async reviewCredential(credentialId, decision): Promise<Ok<CredentialEvidence>> {
+    if (!isAdmin()) return { err: 'Only a Glamoora admin can check certifications.' };
+    if (decision !== 'approved' && decision !== 'rejected') return { err: 'Choose approved or rejected.' };
+    const { data, err } = await rpc('review_credential', {
+      p_credential_id: credentialId, p_decision: decision,
+    });
+    if (err) return { err };
+    const updated = mapCredential(data as Row);
+    const c = cache.credentials.find((x) => x.id === credentialId);
+    if (c) Object.assign(c, updated);
+    return { value: updated };
   },
   listCredentialEvidence(applicationId) {
     const a = cache.applications.find((x) => x.id === applicationId);

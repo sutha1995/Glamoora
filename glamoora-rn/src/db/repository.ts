@@ -349,6 +349,10 @@ export interface Repository {
 
   /** Restricted credential evidence (ARD-PRO-02). */
   saveCredentialEvidence(providerId: string, input: NewCredentialInput): Promise<Ok<CredentialEvidence>>;
+  /** Owner-only edit; changed evidence returns to pending for an admin check. */
+  updateCredentialEvidence(providerId: string, credentialId: string, input: NewCredentialInput): Promise<Ok<CredentialEvidence>>;
+  /** Admin-only check decision for a certification. */
+  reviewCredential(credentialId: string, decision: 'approved' | 'rejected'): Promise<Ok<CredentialEvidence>>;
   listCredentialEvidence(applicationId: string): CredentialEvidence[];
 
   /** Travel readiness (ARD-TRAVEL-01/04). Owner-only writes. */

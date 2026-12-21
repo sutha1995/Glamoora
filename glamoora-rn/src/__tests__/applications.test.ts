@@ -101,6 +101,91 @@ export async function applicationTests(): Promise<void> {
     assert(repo.listCredentialEvidence(a.id).length >= 2, 'reviewing admin sees the full set');
   });
 
+  app.it('certifications can be updated; changed evidence returns to check and admins can approve it', async () => {
+    const a = repo.getApplication('p4')!;
+    repo.setSession('usarah');
+    const target = repo.listCredentialEvidence(a.id).find((c) => c.type === 'Lash extension certificate')!;
+    assert(!!target, 'attached certification found');
+    assertEq(target.reviewStatus, 'pending', 'new evidence starts awaiting check');
+
+    repo.setSession('uaina');
+    assert(!!(await repo.updateCredentialEvidence('p4', target.id, {
+      type: target.type, issuingAuthority: target.issuingAuthority, referenceNumber: target.referenceNumber,
+      expiresAt: target.expiresAt, files: target.files,
+    })).err, 'another provider cannot edit the certification');
+
+    repo.setSession('usarah');
+    const invalid = await repo.updateCredentialEvidence('p4', target.id, {
+      type: target.type, issuingAuthority: target.issuingAuthority, referenceNumber: target.referenceNumber,
+      expiresAt: target.expiresAt, files: [],
+    });
+    assert(!!invalid.err, 'at least one scan is still required');
+    const updated = await repo.updateCredentialEvidence('p4', target.id, {
+      type: 'Lash extension certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2024-118',
+      expiresAt: '2027-12-31', files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf', 'evidence://p4/new-3.pdf'],
+    });
+    assert(!updated.err, `owner updates evidence: ${updated.err}`);
+    assertEq(updated.value!.expiresAt, '2027-12-31', 'expiry updated');
+    assertEq(updated.value!.files.length, 3, 'scans updated');
+    assertEq(updated.value!.reviewStatus, 'pending', 'edited evidence awaits a fresh check');
+
+    repo.setSession(ADMIN);
+    const approved = await repo.reviewCredential(target.id, 'approved');
+    assert(!approved.err, `admin approves: ${approved.err}`);
+    assertEq(approved.value!.reviewStatus, 'approved', 'certification approved');
+    assert(!!approved.value!.reviewedAt, 'review timestamp recorded');
+    const note = repo.snapshot().notifs.find((n) => n.userId === 'usarah' && n.title === 'Certification checked');
+    assert(!!note, 'owner is told the certification was checked');
+
+    repo.setSession('usarah');
+    const unchanged = await repo.updateCredentialEvidence('p4', target.id, {
+      type: 'Lash extension certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2024-118',
+      expiresAt: '2027-12-31', files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf', 'evidence://p4/new-3.pdf'],
+    });
+    assert(!unchanged.err, `unchanged save: ${unchanged.err}`);
+    assertEq(unchanged.value!.reviewStatus, 'approved', 'saving without changes keeps approval');
+    const changed = await repo.updateCredentialEvidence('p4', target.id, {
+      type: 'Lash extension certificate', issuingAuthority: 'JKM Malaysia', referenceNumber: 'LASH-2024-119',
+      expiresAt: '2027-12-31', files: ['evidence://p4/new.pdf', 'evidence://p4/new-2.pdf', 'evidence://p4/new-3.pdf'],
+    });
+    assert(!changed.err, `changed save: ${changed.err}`);
+    assertEq(changed.value!.reviewStatus, 'pending', 'changed evidence returns to awaiting check');
+  });
+
+  app.it('approved applications can add or update certifications and the admin can re-check them', async () => {
+    const a = repo.getApplication('p1')!;
+    assertEq(a.status, 'approved', 'seeded approved application');
+    repo.setSession('uaina');
+    const cred = repo.listCredentialEvidence(a.id)[0]!;
+    assertEq(cred.reviewStatus, 'approved', 'seeded certification is already approved');
+    const changed = await repo.updateCredentialEvidence('p1', cred.id, {
+      type: cred.type, issuingAuthority: cred.issuingAuthority, referenceNumber: 'LASH-2018-4472',
+      expiresAt: cred.expiresAt, files: cred.files,
+    });
+    assert(!changed.err, `approved owner can update: ${changed.err}`);
+    assertEq(changed.value!.reviewStatus, 'pending', 'updated approved certification needs a re-check');
+    assertEq(repo.profileOf('p1')!.verification, 'verified', 'studio stays verified while the certification is rechecked');
+    const added = await repo.saveCredentialEvidence('p1', {
+      type: 'Advanced lash lifting certificate', issuingAuthority: 'Beauty Standard Association',
+      referenceNumber: 'B-2026-01', expiresAt: null, files: ['evidence://p1/advanced.pdf'],
+    });
+    assert(!added.err, `approved owner can add another certification: ${added.err}`);
+    repo.setSession(ADMIN);
+    assertEq((await repo.reviewCredential(cred.id, 'approved')).value!.reviewStatus, 'approved', 'admin re-checks edited certification');
+    assertEq((await repo.reviewCredential(added.value!.id, 'approved')).value!.reviewStatus, 'approved', 'admin checks added certification');
+  });
+
+  app.it('approving an application also approves its pending certifications', async () => {
+    const a = repo.getApplication('p4')!;
+    assertEq(a.status, 'under_review', 'p4 is waiting for a decision');
+    assert(repo.snapshot().credentials.some((c) => c.applicationId === a.id && c.reviewStatus === 'pending'), 'pending evidence exists');
+    repo.setSession(ADMIN);
+    const ok = await repo.reviewApplication({ applicationId: a.id, decision: 'approved', reason: '' });
+    assert(!ok.err, `approve application: ${ok.err}`);
+    assertEq(repo.profileOf('p4')!.verification, 'verified', 'profile verified');
+    assert(repo.snapshot().credentials.filter((c) => c.applicationId === a.id).every((c) => c.reviewStatus === 'approved'), 'pending certifications approved with the application');
+  });
+
   app.it('visit events are provider-authored, append-only and participant-read', async () => {
     // The seeded demo home visit (umaya × p6, confirmed).
     const n = repo.snapshot();

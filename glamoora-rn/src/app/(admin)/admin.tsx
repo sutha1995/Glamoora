@@ -11,7 +11,7 @@ import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM } from '../../utils';
 import { MetricsPanel } from '../../components/metrics';
-import { ReportsPanel, VerificationQueue } from '../../components/reports';
+import { CredentialQueue, ReportsPanel, VerificationQueue } from '../../components/reports';
 import type { BookingStatus, PayoutBatch } from '../../types';
 
 const PAYOUT_MARKS_KEY = 'glamoora.payout-marks.v1';
@@ -60,7 +60,13 @@ export default function AdminScreen() {
   const top = [...d.profiles].sort((a, b) => b.avg - a.avg).slice(0, 5);
 
   const openReports = d.reports.filter((r) => r.status === 'open').length;
-  const pendingVerif = d.profiles.filter((p) => p.verification === 'pending').length;
+  const pendingProviders = new Set(d.profiles.filter((p) => p.verification === 'pending').map((p) => p.id));
+  d.credentials.forEach((c) => {
+    if (c.reviewStatus !== 'pending') return;
+    const a = d.applications.find((x) => x.id === c.applicationId);
+    if (a && a.status !== 'draft') pendingProviders.add(a.providerId);
+  });
+  const pendingVerif = pendingProviders.size;
   const openRefunds = refundRequests().filter((r) => r.status === 'requested').length;
   const TABS: { k: Tab; label: string; badge?: number }[] = [
     { k: 'overview', label: 'Overview' },
@@ -135,6 +141,7 @@ export default function AdminScreen() {
         {tab === 'providers' ? (
           <View>
             <VerificationQueue />
+            <CredentialQueue />
             <Card flush>
               {d.profiles.map((p) => (
                 <View key={p.id} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: C.line, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -214,7 +221,7 @@ export default function AdminScreen() {
                 <LRow
                   icon={u.role === 'provider' ? 'brush-outline' : u.role === 'admin' ? 'shield-checkmark-outline' : 'person-outline'}
                   title={u.name}
-                  sub={u.email + ' · ' + (u.phone || '')}
+                  sub={[u.email, u.phone].filter(Boolean).join(' · ')}
                   right={<Chip mono>{u.role}</Chip>}
                 />
               </View>

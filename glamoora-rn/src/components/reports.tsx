@@ -351,6 +351,97 @@ export function VerificationQueue() {
   );
 }
 
+/** Pending certification evidence for non-draft applications. */
+export function CredentialQueue() {
+  const app = useApp();
+  const [preview, setPreview] = useState<{ uri: string; title: string } | null>(null);
+  const pending = app.db.credentials.filter((c) => {
+    if (c.reviewStatus !== 'pending') return false;
+    const a = app.db.applications.find((x) => x.id === c.applicationId);
+    return !!a && a.status !== 'draft';
+  });
+  if (!pending.length) return null;
+
+  const decide = async (credentialId: string, decision: 'approved' | 'rejected') => {
+    const res = await repo.reviewCredential(credentialId, decision);
+    if (res.err) {
+      app.showToast(res.err);
+      return;
+    }
+    app.bump();
+    app.showToast(decision === 'approved' ? 'Certification approved' : 'Certification rejected');
+  };
+
+  return (
+    <>
+    <Card style={{ marginBottom: 12, borderColor: C.brand100, backgroundColor: C.brand50 }}>
+      <Row style={{ gap: 8, marginBottom: 4 }}>
+        <Ionicons name="ribbon" size={16} color={C.brand700} />
+        <Text style={{ fontFamily: SERIF, fontSize: 16.5, color: C.ink, fontWeight: '600' }}>
+          {pending.length} certification{pending.length === 1 ? '' : 's'} awaiting check
+        </Text>
+      </Row>
+      {pending.map((c) => {
+        const a = app.db.applications.find((x) => x.id === c.applicationId);
+        const p = a ? app.db.profiles.find((x) => x.id === a.providerId) : undefined;
+        return (
+          <View key={c.id} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.brand100 }}>
+            <Row style={{ gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 13, color: C.ink, fontWeight: '700' }}>{c.type}</Text>
+                <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 2 }}>
+                  {[p?.displayName, c.issuingAuthority, c.referenceNumber, c.expiresAt ? 'exp ' + c.expiresAt : null].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <Pill status={CRED_STATUS_PILL[c.reviewStatus].pill} label={CRED_STATUS_PILL[c.reviewStatus].label} />
+            </Row>
+            {c.files.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
+                {c.files.map((uri, i) => (
+                  <Pressable
+                    key={i}
+                    onPress={() => setPreview({ uri, title: c.type + (c.files.length > 1 ? ' · scan ' + (i + 1) : '') })}
+                    accessibilityLabel={'Preview ' + c.type + (c.files.length > 1 ? ', scan ' + (i + 1) : '')}
+                  >
+                    <DocTile label={(c.type || 'Document') + (c.files.length > 1 ? ' · ' + (i + 1) : '')} uri={uri} size={48} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+              <Btn label="Approve" variant="p" size="xs" onPress={() => void decide(c.id, 'approved')} />
+              <Btn label="Reject" variant="d" size="xs" onPress={() => void decide(c.id, 'rejected')} />
+            </View>
+          </View>
+        );
+      })}
+      <Note>
+        Approving an application approves its pending certifications. Later certification edits return here for a check.
+      </Note>
+    </Card>
+    {preview ? (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 150, backgroundColor: 'rgba(20,16,13,0.8)', justifyContent: 'center', padding: 22 }}>
+        <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => setPreview(null)} />
+        <View style={{ alignItems: 'center' }}>
+          {preview.uri.startsWith('data:') || preview.uri.startsWith('http') ? (
+            <Image source={{ uri: preview.uri }} resizeMode="contain" style={{ width: '100%', maxWidth: 340, height: 340, borderRadius: R.lg }} />
+          ) : (
+            <DocTile label={preview.title} uri={preview.uri} size={240} />
+          )}
+          <Text style={{ color: C.white, fontSize: 14, fontWeight: '700', marginTop: 12, textAlign: 'center' }}>{preview.title}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 11.5, marginTop: 3, textAlign: 'center' }}>
+            Certification evidence · visible only to admins and the studio owner
+          </Text>
+          <Pressable onPress={() => setPreview(null)} style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10, marginTop: 16 }}>
+            <Text style={{ color: C.white, fontSize: 12.5, fontWeight: '600' }}>Close</Text>
+          </Pressable>
+        </View>
+      </View>
+    ) : null}
+    </>
+  );
+}
+
 /** Application status -> existing Pill styling keys. */
 const APP_STATUS_PILL: Record<string, { pill: string; label: string }> = {
   draft: { pill: 'cancelled', label: 'Draft' },
@@ -363,6 +454,6 @@ const APP_STATUS_PILL: Record<string, { pill: string; label: string }> = {
 /** Credential check status -> existing Pill styling keys. */
 const CRED_STATUS_PILL: Record<string, { pill: string; label: string }> = {
   pending: { pill: 'pending', label: 'Awaiting check' },
-  approved: { pill: 'confirmed', label: 'Checked ✓' },
+  approved: { pill: 'confirmed', label: 'Approved' },
   rejected: { pill: 'rejected', label: 'Rejected' },
 };

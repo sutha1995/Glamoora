@@ -446,6 +446,7 @@ export type AnalyticsEventName =
   | 'id_doc_saved'
   /* v2 at-home marketplace */
   | 'address_saved' | 'application_submitted' | 'application_reviewed'
+  | 'credential_updated' | 'credential_reviewed'
   | 'travel_profile_updated' | 'visit_event'
   | 'payout_account_saved' | 'payout_created' | 'payout_paid' | 'payout_cancelled'
   | 'payout_batch_created' | 'payout_batch_paid' | 'refund_requested' | 'refund_handled'

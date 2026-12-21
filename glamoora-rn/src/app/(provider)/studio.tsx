@@ -24,6 +24,7 @@ import {
   saveDB,
   saveTravelProfile,
   submitApplication,
+  updateCredentialEvidence,
   updateProfile,
 } from '../../db/core';
 import { MALAYSIAN_STATES } from '../../data/geo';
@@ -31,7 +32,7 @@ import { AREAS } from '../../data/seed';
 import { draftCaption } from '../../ai/assistant';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
-import type { IdDocType } from '../../types';
+import type { CredentialEvidence, IdDocType } from '../../types';
 import { haversine } from '../../utils';
 
 export default function StudioScreen() {
@@ -53,6 +54,7 @@ export default function StudioScreen() {
   const [docFront, setDocFront] = useState(() => identityDoc(p?.id || '')?.front || '');
   const [docBack, setDocBack] = useState(() => identityDoc(p?.id || '')?.back || '');
   // Certification evidence draft (ARD-PRO-02) — what admins check in the queue.
+  const [editingCertId, setEditingCertId] = useState<string | null>(null);
   const [certType, setCertType] = useState('');
   const [certAuthority, setCertAuthority] = useState('');
   const [certRef, setCertRef] = useState('');
@@ -134,7 +136,8 @@ export default function StudioScreen() {
 
   const appData = getApplication(p.id);
   const creds = appData ? listCredentialEvidence(appData.id) : [];
-  const certEditable = !!appData && (appData.status === 'draft' || appData.status === 'changes_requested');
+  const canManageCerts = !!appData;
+  const canSubmitApp = !!appData && (appData.status === 'draft' || appData.status === 'changes_requested');
 
   const pickPhoto = async () => {
     const r = await pickCompressedImage({ square: true });
@@ -193,26 +196,50 @@ export default function StudioScreen() {
     setCertFiles((f) => (f.includes(r.uri) ? f : [...f, r.uri]));
   };
 
-  const saveCert = async () => {
-    if (!appData) return;
-    const r = await saveCredentialEvidence(p.id, {
-      type: certType,
-      issuingAuthority: certAuthority,
-      referenceNumber: certRef,
-      expiresAt: certExpiry.trim() || null,
-      files: certFiles,
-    });
-    if (r.err) {
-      app.showToast(r.err);
-      return;
-    }
+  const resetCertForm = () => {
+    setEditingCertId(null);
     setCertType('');
     setCertAuthority('');
     setCertRef('');
     setCertExpiry('');
     setCertFiles([]);
+  };
+
+  const startEditCert = (c: CredentialEvidence) => {
+    setEditingCertId(c.id);
+    setCertType(c.type);
+    setCertAuthority(c.issuingAuthority);
+    setCertRef(c.referenceNumber);
+    setCertExpiry(c.expiresAt || '');
+    setCertFiles(c.files);
+  };
+
+  const saveCert = async () => {
+    if (!appData) return;
+    const input = {
+      type: certType,
+      issuingAuthority: certAuthority,
+      referenceNumber: certRef,
+      expiresAt: certExpiry.trim() || null,
+      files: certFiles,
+    };
+    const r = editingCertId
+      ? await updateCredentialEvidence(p.id, editingCertId, input)
+      : await saveCredentialEvidence(p.id, input);
+    if (r.err) {
+      app.showToast(r.err);
+      return;
+    }
+    const wasEditing = !!editingCertId;
+    resetCertForm();
     app.bump();
-    app.showToast('Certification attached — add another if you have more');
+    app.showToast(
+      wasEditing
+        ? r.value?.reviewStatus === 'pending'
+          ? 'Certification updated — awaiting admin check'
+          : 'Certification saved'
+        : 'Certification attached — add another if you have more'
+    );
   };
 
   return (
@@ -439,8 +466,8 @@ export default function StudioScreen() {
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <Pill status={APP_PILL[appData.status].pill} label={APP_PILL[appData.status].label} />
-                  <Text style={{ flex: 1, fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>
-                    {certEditable ? 'Attach documents, then submit for review.' : 'Locked while in review or decided.'}
+                  <Text style={{ flex: 1, fontSize: 11.5, color: C.ink3 }} numberOfLines={2}>
+                    {canSubmitApp ? 'Attach documents, then submit for review.' : 'You can update certifications — changes are rechecked by an admin.'}
                   </Text>
                 </View>
                 {creds.map((c) => (
@@ -459,16 +486,26 @@ export default function StudioScreen() {
                         <DocTile key={i} label={(c.type || 'Document') + (c.files.length > 1 ? ' · ' + (i + 1) : '')} uri={uri} size={52} />
                       ))}
                     </View>
+                    <Btn
+                      label={editingCertId === c.id ? 'Cancel edit' : 'Edit certification'}
+                      variant="o"
+                      size="xs"
+                      icon={editingCertId === c.id ? 'close-outline' : 'create-outline'}
+                      style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                      onPress={() => (editingCertId === c.id ? resetCertForm() : startEditCert(c))}
+                    />
                   </View>
                 ))}
-                {certEditable ? (
+                {canManageCerts ? (
                   <>
                     <View style={{ marginTop: creds.length ? 12 : 4, marginBottom: 10, paddingTop: creds.length ? 12 : 0, borderTopWidth: creds.length ? 1 : 0, borderTopColor: C.line }}>
                       <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.ink }}>
-                        {creds.length ? 'Add another certification' : 'Add a certification'}
+                        {editingCertId ? 'Edit certification' : creds.length ? 'Add another certification' : 'Add a certification'}
                       </Text>
                       <Text style={{ fontSize: 11.5, color: C.ink3, marginTop: 3, lineHeight: 16 }}>
-                        Each licence, certificate or training record is saved separately — attach as many as you hold. Admins check them before verification.
+                        {editingCertId
+                          ? 'Update the details or scans and save. Changed certifications return to awaiting admin check.'
+                          : 'Each licence, certificate or training record is saved separately — attach as many as you hold. Updates are rechecked by an admin.'}
                       </Text>
                     </View>
                     <FieldL required>Certificate name</FieldL>
@@ -511,7 +548,7 @@ export default function StudioScreen() {
                       only — visible to you and reviewing Glamoora admins, never to customers.
                     </Text>
                     <Btn
-                      label={creds.length ? 'Add another certification' : 'Attach certification'}
+                      label={editingCertId ? 'Save certification changes' : creds.length ? 'Add another certification' : 'Attach certification'}
                       variant="b"
                       size="sm"
                       block
@@ -519,18 +556,30 @@ export default function StudioScreen() {
                       style={{ marginTop: 10 }}
                       onPress={saveCert}
                     />
-                    <Btn
-                      label="Submit application for review"
-                      variant="p"
-                      size="sm"
-                      block
-                      style={{ marginTop: 8 }}
-                      onPress={async () => {
-                        const r = await submitApplication(appData.id);
-                        app.showToast(r.err || 'Application submitted — the Glamoora team will review it');
-                        app.bump();
-                      }}
-                    />
+                    {editingCertId ? (
+                      <Btn
+                        label="Cancel edit"
+                        variant="o"
+                        size="sm"
+                        block
+                        style={{ marginTop: 8 }}
+                        onPress={resetCertForm}
+                      />
+                    ) : null}
+                    {canSubmitApp ? (
+                      <Btn
+                        label="Submit application for review"
+                        variant="p"
+                        size="sm"
+                        block
+                        style={{ marginTop: 8 }}
+                        onPress={async () => {
+                          const r = await submitApplication(appData.id);
+                          app.showToast(r.err || 'Application submitted — the Glamoora team will review it');
+                          app.bump();
+                        }}
+                      />
+                    ) : null}
                   </>
                 ) : null}
               </>
@@ -952,6 +1001,6 @@ const APP_PILL: Record<string, { pill: string; label: string }> = {
 /** Credential check status -> existing Pill styling keys. */
 const CRED_PILL: Record<string, { pill: string; label: string }> = {
   pending: { pill: 'pending', label: 'Awaiting check' },
-  approved: { pill: 'confirmed', label: 'Checked ✓' },
+  approved: { pill: 'confirmed', label: 'Approved' },
   rejected: { pill: 'rejected', label: 'Rejected' },
 };
