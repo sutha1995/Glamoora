@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, Chip, LRow, Pill, StatBox, SwitchRow } from '../../components/ui';
 import { profileOf, setBookingStatusAdmin, setCategoryActive, setVerification, serviceOf, userById, refundRequests, payoutBatches, payoutAccountOf, confirmPayoutBatch, runWeeklyPayoutBatch, handleRefundRequest } from '../../db/core';
+import { buildPayoutCsv } from '../../domain/payoutCsv';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtDate, fmtRM } from '../../utils';
 import { MetricsPanel } from '../../components/metrics';
 import { ReportsPanel, VerificationQueue } from '../../components/reports';
-import type { BookingStatus } from '../../types';
+import type { BookingStatus, PayoutBatch } from '../../types';
 
 type Tab = 'overview' | 'providers' | 'reports' | 'categories' | 'bookings' | 'users' | 'metrics' | 'money';
 
@@ -44,7 +45,7 @@ export default function AdminScreen() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <TopBar title="Admin console" sub="Marketplace controls" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 90 , width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
           {TABS.map((t) => (
             <Pressable key={t.k} onPress={() => setTab(t.k)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, backgroundColor: tab === t.k ? C.ink : C.white, borderColor: tab === t.k ? C.ink : C.line2 }}>
               <Text style={{ color: tab === t.k ? C.white : C.ink2, fontWeight: '600', fontSize: 12.5 }}>{t.label}</Text>
@@ -55,7 +56,7 @@ export default function AdminScreen() {
               )}
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
 
         {tab === 'overview' ? (
           <View>
@@ -201,11 +202,12 @@ function MoneyPanel() {
   const [busy, setBusy] = useState(false);
   const openReqs = reqs.filter((r) => r.status === 'requested');
   const transferRows = (batchId: string) => {
-    const rows = new Map<string, { name: string; bank: string; account: string; holder: string; net: number; count: number }>();
+    const rows = new Map<string, { name: string; bank: string; account: string; holder: string; net: number; count: number; refs: string[]; missing: boolean }>();
     for (const po of d.payouts) {
       if (po.batchId !== batchId || po.status === 'cancelled') continue;
       const pr = profileOf(po.providerId);
       const acct = payoutAccountOf(po.providerId);
+      const booking = d.bookings.find((b) => b.id === po.bookingId);
       const prev = rows.get(po.providerId);
       rows.set(po.providerId, {
         name: pr?.displayName || po.providerId,
@@ -214,9 +216,54 @@ function MoneyPanel() {
         holder: acct?.accountHolderName || '—',
         net: (prev?.net || 0) + po.net,
         count: (prev?.count || 0) + 1,
+        refs: [...(prev?.refs || []), booking?.ref || po.bookingId.slice(0, 8)],
+        missing: !acct || (prev?.missing ?? false),
       });
     }
     return [...rows.values()];
+  };
+  const exportRun = async (bt: PayoutBatch) => {
+    const rows = transferRows(bt.id);
+    if (!rows.length) {
+      app.showToast('No payouts to export in this run');
+      return;
+    }
+    if (rows.some((r) => r.missing)) {
+      app.showToast('Some payouts in this run are missing bank details.');
+      return;
+    }
+    const csv = buildPayoutCsv(
+      rows.map((r) => ({
+        providerName: r.name,
+        bankName: r.bank,
+        accountNumber: r.account,
+        accountHolderName: r.holder,
+        net: r.net,
+        count: r.count,
+        references: r.refs,
+      })),
+      bt.label
+    );
+    const filename = `glamoora-payout-run-${bt.id.slice(0, 8)}.csv`;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      app.showToast(`Exported ${rows.length} payout row${rows.length === 1 ? '' : 's'} to CSV`);
+      return;
+    }
+    try {
+      const result = await Share.share({ title: filename, message: csv });
+      if (result.action !== Share.dismissedAction) app.showToast('Payout CSV ready to save or share');
+    } catch {
+      app.showToast('Could not open the share sheet.');
+    }
   };
   return (
     <View>
@@ -283,7 +330,7 @@ function MoneyPanel() {
       {/* Weekly payout runs */}
       <Text style={{ fontFamily: SERIF, fontSize: 18, color: C.ink, fontWeight: '600', marginBottom: 8 }}>Weekly payout runs</Text>
       <Text style={{ fontSize: 11.5, color: C.ink3, marginBottom: 8 }}>
-        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Transfer to the bank details below, then confirm the run. Bank details are visible to admins only.
+        Every Friday 8:00 pm (MYT) pending earnings sweep into one run — 10% platform fee already deducted. Export the CSV for your bank&apos;s bulk transfer, then confirm the run. Bank details are visible to admins only.
       </Text>
       {batches.length ? (
         <Card flush style={{ marginBottom: 14 }}>
@@ -308,8 +355,8 @@ function MoneyPanel() {
                   </View>
                 ))}
               </View>
-              {bt.status === 'open' ? (
-                <View style={{ marginTop: 8 }}>
+              <View style={{ marginTop: 8, gap: 7 }}>
+                {bt.status === 'open' ? (
                   <Btn
                     label="Confirm transfers done — mark paid"
                     variant="p"
@@ -324,8 +371,17 @@ function MoneyPanel() {
                       app.bump();
                     }}
                   />
-                </View>
-              ) : null}
+                ) : null}
+                <Btn
+                  label="Export payout run (CSV)"
+                  icon="download-outline"
+                  variant="o"
+                  size="sm"
+                  block
+                  disabled={busy}
+                  onPress={() => void exportRun(bt)}
+                />
+              </View>
             </View>
           ))}
         </Card>

@@ -4,6 +4,7 @@
  */
 import { localRepository as repo } from '../db/local';
 import { payoutSplit, travelFeeFor } from '../domain/metrics';
+import { buildPayoutCsv } from '../domain/payoutCsv';
 import { HITPAY_METHOD_ENUM, HITPAY_METHOD_LABEL, LIVE_HITPAY_METHODS, PAY_METHODS, isLiveMethod, methodsForCheckout } from '../payments/methods';
 import { AREAS } from '../data/seed';
 import { addDays, dISO } from '../utils';
@@ -51,6 +52,35 @@ export async function paymentsTests(): Promise<void> {
     assertEq(fee, 22, '10% of gross');
     assertEq(net, 198, 'gross minus fee');
     assertEq(fee + net, 220, 'splits sum to gross');
+  });
+
+  pay.it('payout CSV exports one bank-ready row per provider and escapes text safely', async () => {
+    const csv = buildPayoutCsv([
+      {
+        providerName: 'Mei Chen',
+        bankName: 'Maybank',
+        accountNumber: '514288123456',
+        accountHolderName: 'Mei Chen',
+        net: 198,
+        count: 2,
+        references: ['GLM-AAAA', 'GLM-BBBB'],
+      },
+    ], 'Fri 18 Dec · 8:00 pm payout run');
+    assert(csv.startsWith('Provider,Bank,Account Number,Account Holder,Net Amount (MYR),Payout Count,Payout References,Payout Run\r\n'), 'header names the bulk payout fields');
+    assert(csv.includes('Mei Chen,Maybank,514288123456,Mei Chen,198.00,2,GLM-AAAA; GLM-BBBB,Fri 18 Dec · 8:00 pm payout run'), 'row aggregates provider earnings and references');
+    const risky = buildPayoutCsv([
+      {
+        providerName: '=SUM(A1:A2)',
+        bankName: 'Bank, "Main"',
+        accountNumber: '12345678',
+        accountHolderName: 'Safe Name',
+        net: 10,
+        count: 1,
+        references: ['GLM-CCCC'],
+      },
+    ], 'run');
+    assert(risky.includes("'=SUM(A1:A2)"), 'formula-like text is neutralized');
+    assert(risky.includes('"Bank, ""Main"""'), 'commas and quotes are escaped');
   });
 
   pay.it('an at-home booking carries the travel fee in its price', async () => {
