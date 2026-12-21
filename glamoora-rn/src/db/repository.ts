@@ -202,6 +202,25 @@ export interface Repository {
    */
   signUp(args: SignUpInput): Promise<string | null>;
   /**
+   * Send a password-reset email with a link back to the app. Returns null on
+   * success, or an error message. Available only on the hosted backend.
+   */
+  requestPasswordReset(email: string): Promise<string | null>;
+  /**
+   * Finish a password-reset redirect: exchange the PKCE recovery code when
+   * needed and establish the short-lived recovery session. Returns null when
+   * the app has a recovery session, or an error message.
+   */
+  preparePasswordReset(code?: string): Promise<string | null>;
+  /** Set a new password using the signed-in recovery session. */
+  updatePassword(pass: string): Promise<string | null>;
+  /**
+   * Permanently close the signed-in account. Returns null on success, or a
+   * blocking error message (active bookings, pending payouts/refunds, admin).
+   * Clears the session on success.
+   */
+  deleteAccount(): Promise<string | null>;
+  /**
    * Google OAuth sign-in/sign-up. Returns an error string on failure, null on
    * success (the session is then readable via `me()`). Available only on the
    * hosted Supabase backend; the local backend returns a clear message.

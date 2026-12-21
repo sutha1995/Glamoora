@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '../store';
@@ -37,11 +37,15 @@ function homeFor(role: string | undefined): '/home' | '/dashboard' | '/admin' | 
 function RootNavigator() {
   const { ready, user } = useApp();
   const segments = useSegments() as unknown as string[];
+  const params = useGlobalSearchParams() as { reset?: string; code?: string; type?: string };
   const router = useRouter();
   // On web deep links `useSegments()` includes group folders, e.g.
   // `['(shared)', 'support']` — ignore them so `root` is the URL's first real
   // segment (the same value client-side navigation yields).
   const root = segments.find((s) => !s.startsWith('(')) ?? '';
+  // A password-recovery link signs the user in before the new password is set,
+  // so keep `/auth?reset=1` (or a recovery code redirect) on the auth screen.
+  const recovery = root === 'auth' && (params.reset === '1' || params.type === 'recovery' || typeof params.code === 'string');
 
   useEffect(() => {
     if (!ready) return;
@@ -56,11 +60,12 @@ function RootNavigator() {
     if (SHARED_ROUTES.has(root)) return;
     // index + auth hand off to the role's home once a session exists.
     if (PUBLIC_ROUTES.has(root)) {
+      if (recovery) return;
       router.replace(home);
       return;
     }
     if (!allowedRoutes(role).has(root)) router.replace(home);
-  }, [ready, user, root, router]);
+  }, [ready, user, root, recovery, router]);
 
   return (
     <Stack

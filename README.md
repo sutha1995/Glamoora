@@ -30,7 +30,7 @@ npm start            # Expo dev server: press w / a / i for web, Android, iOS
 Then check the rules before you trust the UI:
 
 ```bash
-npm run verify       # 122 assertions over the marketplace engine + AI, on plain Node
+npm run verify       # 185 assertions over the marketplace engine + AI, on plain Node
 npx tsc --noEmit     # strict typecheck, 0 errors
 npx expo export --platform web --output-dir /tmp/out   # verifies the whole route tree
 ```
@@ -38,6 +38,23 @@ npx expo export --platform web --output-dir /tmp/out   # verifies the whole rout
 `npm run verify` needs no test framework: it compiles the storage-agnostic modules with
 the project's own `tsc`, drops in minimal shims for the two React Native modules the data
 layer touches, and runs `src/__tests__` on Node.
+
+### Store builds (EAS)
+
+`glamoora-rn/app.json` carries the store IDs (`app.glamoora` for iOS and Android),
+build numbers, encryption declaration and permission strings. `glamoora-rn/eas.json`
+defines internal preview builds and production auto-increment builds. After creating
+Expo/EAS, Apple Developer and Google Play accounts:
+
+```bash
+cd glamoora-rn
+npx eas-cli login
+npx eas-cli init                 # link the Expo project once
+npx eas-cli build -p android --profile preview
+npx eas-cli build --profile production
+npx eas-cli submit -p ios --profile production
+npx eas-cli submit -p android --profile production
+```
 
 ---
 
@@ -86,7 +103,12 @@ Setup for the hosted project (`pyxnxfahmeajwvpcsahb`):
 4. Apply `backend/supabase/migrations/` (`npx supabase db push`), including
    `00010_security_hardening.sql`, `00011_visit_tracking.sql`,
    `00012_email_outbox.sql`, and complete the hosted Auth checklist in
-   `backend/README.md` (URLs, confirmations, password policy, captcha).
+   `backend/README.md` (URLs, confirmations, password policy, captcha). For Google on
+   Android + web + password reset, Redirect URLs must include `glamoora://**` and
+   `https://glamoora.app/auth?reset=1` (or `https://glamoora.app/**`). The app uses
+   Supabase's hosted OAuth flow, so only one **Web application** OAuth client in Google
+   Cloud Console is needed for both stores — do not create separate Android/iOS clients
+   unless you later replace Supabase OAuth with the native Google Sign-In SDK.
 5. Deploy `send-emails`, set `RESEND_API_KEY` / `EMAIL_FROM`, and add the
    `glamoora_project_url` / `glamoora_service_role_key` Vault secrets for the
    every-minute dispatcher (see `backend/README.md` → Transactional emails).

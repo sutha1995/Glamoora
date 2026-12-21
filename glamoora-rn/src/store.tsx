@@ -20,6 +20,9 @@ interface AppCtx {
   track: (name: AnalyticsEventName, meta?: Record<string, string | number | boolean>, ids?: { providerId?: string; bookingId?: string }) => void;
   login: (email: string, pass: string) => Promise<string | null>;
   loginWithGoogle: () => Promise<{ err: string | null; pending: boolean }>;
+  requestPasswordReset: (email: string) => Promise<string | null>;
+  preparePasswordReset: (code?: string) => Promise<string | null>;
+  updatePassword: (pass: string) => Promise<string | null>;
   becomeProvider: (args: { biz: string; bio: string; phone: string; area: string; cats: string[] }) => Promise<string | null>;
   oauthOnboardingPending: boolean;
   finishOAuthOnboarding: () => void;
@@ -128,6 +131,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [bump, detectOAuthOnboarding]
   );
 
+  const requestPasswordReset = useCallback(
+    async (email: string): Promise<string | null> => repo.requestPasswordReset(email),
+    []
+  );
+
+  const preparePasswordReset = useCallback(
+    async (code?: string): Promise<string | null> => {
+      const err = await repo.preparePasswordReset(code);
+      if (!err) bump();
+      return err;
+    },
+    [bump]
+  );
+
+  const updatePassword = useCallback(
+    async (pass: string): Promise<string | null> => {
+      const err = await repo.updatePassword(pass);
+      if (!err) bump();
+      return err;
+    },
+    [bump]
+  );
+
   const finishOAuthOnboarding = useCallback(() => {
     AsyncStorage.removeItem(OAUTH_MARKER).catch(() => {});
     setOauthPending(false);
@@ -185,10 +211,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppCtx>(
     () => ({
       ready, db: repo.snapshot(), user: repo.me(), version, bump, track, login, loginWithGoogle,
+      requestPasswordReset, preparePasswordReset, updatePassword,
       becomeProvider, oauthOnboardingPending: oauthPending, finishOAuthOnboarding, logout, register,
       toast, showToast,
     }),
-    [ready, version, toast, bump, track, login, loginWithGoogle, becomeProvider, oauthPending, finishOAuthOnboarding, logout, register, showToast]
+    [ready, version, toast, bump, track, login, loginWithGoogle, requestPasswordReset, preparePasswordReset, updatePassword, becomeProvider, oauthPending, finishOAuthOnboarding, logout, register, showToast]
   );
 
   return (

@@ -149,12 +149,13 @@ export async function assistantTests(): Promise<void> {
     assert(/pending/.test(r.text), 'explains the pending-only rule');
   });
 
-  it('explains the mock payment state machine honestly', () => {
+  it('explains HitPay payments and when to pay', () => {
     const r = askAssistant('do I pay now? is there a deposit?', ctxFor('umaya'));
     assertEq(r.intent, 'payment', 'intent');
-    assert(/mock/i.test(r.text), 'says payments are mocked');
-    assert(/unpaid → mock_paid → refunded/.test(r.text), 'states the legal transitions');
-    assert(!/your card will be charged/i.test(r.text), 'never implies a real charge');
+    assert(/HitPay/i.test(r.text), 'names HitPay');
+    assert(/DuitNow QR|Touch 'n Go/i.test(r.text), 'lists supported methods');
+    assert(!/mock/i.test(r.text), 'does not describe production payments as mocked');
+    assert(!/your card will be charged/i.test(r.text), 'never implies an immediate charge');
   });
 
   it('explains the verified badge as admin-granted only', () => {

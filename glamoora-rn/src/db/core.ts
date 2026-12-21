@@ -5,11 +5,12 @@
  * concrete backend (local today, Supabase later) is chosen once in
  * `src/db/index.ts`. New code should prefer `import { repo } from '../db'`.
  */
-import { repo } from './index';
+import { backend, repo } from './index';
 import type { Booking, Review } from '../types';
 import type { BookingAction } from './repository';
 
 export { repo };
+export const isHostedBackend = backend === 'supabase';
 export { slotsForDate, SLOT_GRID_MIN, LEAD_TIME_MIN } from '../domain/slots';
 export { DB_VERSION } from './local';
 
@@ -23,6 +24,10 @@ export const getDB = () => repo.snapshot();
 /* ---------------- session ---------------- */
 export const me = () => repo.me();
 export const setSession = (userId: string | null) => repo.setSession(userId);
+export const deleteAccount = () => repo.deleteAccount();
+export const requestPasswordReset = (email: string) => repo.requestPasswordReset(email);
+export const preparePasswordReset = (code?: string) => repo.preparePasswordReset(code);
+export const updatePassword = (pass: string) => repo.updatePassword(pass);
 export const getAuthToken = () => repo.getAuthToken();
 
 /* ---------------- lookups ---------------- */

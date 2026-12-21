@@ -351,12 +351,159 @@ export const localRepository: Repository = {
     db.session = userId;
     persist();
   },
+  async deleteAccount() {
+    const u = db.users.find((x) => x.id === db.session);
+    if (!u) return 'Sign in to delete your account.';
+    if (u.role === 'admin') return 'Admin accounts cannot be deleted in the app.';
+
+    const p = db.profiles.find((x) => x.userId === u.id);
+    const pid = p?.id ?? null;
+    const isMyBooking = (b: Booking) => b.customerId === u.id || (pid !== null && b.providerId === pid);
+
+    if (db.bookings.some((b) => isMyBooking(b) && (b.status === 'pending' || b.status === 'confirmed'))) {
+      return 'You still have active bookings. Complete or cancel them before deleting your account.';
+    }
+    if (pid !== null && db.payouts.some((x) => x.providerId === pid && x.status === 'pending')) {
+      return 'You still have pending payouts. Wait for them to be paid before deleting your account.';
+    }
+    if (db.refundRequests.some((r) => (r.customerId === u.id || (pid !== null && r.providerId === pid)) && r.status === 'requested')) {
+      return 'You still have a refund request under review. Wait for it to be resolved before deleting your account.';
+    }
+
+    const bookingIds = new Set(db.bookings.filter(isMyBooking).map((b) => b.id));
+    const reviewIds = new Set(
+      db.reviews.filter((r) => r.customerId === u.id || (pid !== null && r.providerId === pid)).map((r) => r.id)
+    );
+    const affectedProviders = new Set<string>();
+    db.reviews.forEach((r) => {
+      if (r.customerId === u.id || (pid !== null && r.providerId === pid)) affectedProviders.add(r.providerId);
+    });
+
+    db.reports = db.reports.filter(
+      (r) =>
+        r.reporterId !== u.id &&
+        (pid === null || r.providerId !== pid) &&
+        !(r.targetType === 'review' && reviewIds.has(r.targetId))
+    );
+    db.reviews = db.reviews.filter(
+      (r) => r.customerId !== u.id && (pid === null || r.providerId !== pid)
+    );
+    affectedProviders.forEach((providerId) => {
+      const pr = db.profiles.find((x) => x.id === providerId);
+      if (!pr) return;
+      const all = db.reviews.filter((r) => r.providerId === providerId);
+      pr.avg = all.length ? Math.round((all.reduce((s, r) => s + r.rating, 0) / all.length) * 10) / 10 : 0;
+      pr.reviewCount = all.length;
+    });
+
+    db.customerAddresses = db.customerAddresses.filter((a) => a.customerId !== u.id);
+    db.notifs = db.notifs.filter((n) => n.userId !== u.id);
+    db.favourites = db.favourites.filter(
+      (f) => f.customerId !== u.id && (pid === null || f.providerId !== pid)
+    );
+    db.portfolio = db.portfolio.filter((x) => pid === null || x.providerId !== pid);
+    db.availability = db.availability.filter((x) => pid === null || x.providerId !== pid);
+    db.breaks = db.breaks.filter((x) => pid === null || x.providerId !== pid);
+    db.blocked = db.blocked.filter((x) => pid === null || x.providerId !== pid);
+    db.travelProfiles = db.travelProfiles.filter((x) => pid === null || x.providerId !== pid);
+    db.payoutAccounts = db.payoutAccounts.filter((x) => pid === null || x.providerId !== pid);
+    db.visitLocations = db.visitLocations.filter(
+      (x) => (pid === null || x.providerId !== pid) && !bookingIds.has(x.bookingId)
+    );
+    db.emails = db.emails.filter((e) => e.userId !== u.id && !(e.bookingId && bookingIds.has(e.bookingId)));
+    db.events = db.events.filter(
+      (e) =>
+        e.actorId !== u.id &&
+        (pid === null || e.providerId !== pid) &&
+        !(e.bookingId && bookingIds.has(e.bookingId))
+    );
+
+    if (pid !== null) {
+      delete db.idDocs[pid];
+      const applicationIds = new Set(
+        db.applications.filter((a) => a.providerId === pid).map((a) => a.id)
+      );
+      db.credentials = db.credentials.filter((c) => !applicationIds.has(c.applicationId));
+      db.applications = db.applications.filter((a) => a.providerId !== pid);
+    }
+
+    for (const b of db.bookings) {
+      if (!isMyBooking(b)) continue;
+      b.location = 'Removed';
+      b.notes = '';
+      b.parkingInstructions = '';
+      b.cancelReason = undefined;
+      b.refundReason = undefined;
+    }
+    for (const v of db.visits) {
+      if (!bookingIds.has(v.bookingId)) continue;
+      v.addressSnapshot = {
+        ...v.addressSnapshot,
+        label: 'Removed',
+        addressLine: '',
+        lat: 0,
+        lng: 0,
+        instructions: '',
+      };
+      v.preparationChecklist = [];
+    }
+    for (const ev of db.visitEvents) {
+      if (ev.actorId === u.id || bookingIds.has(ev.bookingId)) {
+        ev.actorId = '';
+        ev.note = '';
+      }
+    }
+    for (const r of db.refundRequests) {
+      if (r.customerId === u.id || (pid !== null && r.providerId === pid)) {
+        r.reason = 'Account deleted';
+        delete r.note;
+      }
+    }
+    for (const s of db.services) {
+      if (pid === null || s.providerId !== pid) continue;
+      s.active = false;
+      s.name = 'Archived service';
+      s.desc = '';
+      s.photo = '';
+    }
+    if (p) {
+      p.displayName = 'Deleted professional';
+      p.bio = '';
+      p.addr = '';
+      p.lat = 0;
+      p.lng = 0;
+      p.radiusKm = 10;
+      p.verification = 'suspended';
+      p.avg = 0;
+      p.reviewCount = 0;
+      p.categoryIds = [];
+      p.phone = '';
+      p.photo = '';
+      p.hasMassageChair = false;
+    }
+
+    db.users = db.users.filter((x) => x.id !== u.id);
+    db.session = null;
+    persist();
+    return null;
+  },
   async signIn(email, pass) {
     const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === pass);
     if (!u) return 'Invalid email or password.';
     db.session = u.id;
     persist();
     return null;
+  },
+  async requestPasswordReset(email) {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return 'Please enter a valid email.';
+    return 'Password reset is only available on the hosted backend.';
+  },
+  async preparePasswordReset() {
+    return 'Password reset is only available on the hosted backend.';
+  },
+  async updatePassword() {
+    return 'Password reset is only available on the hosted backend.';
   },
   async getAuthToken() {
     return null;

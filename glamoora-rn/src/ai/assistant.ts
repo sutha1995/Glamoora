@@ -358,10 +358,10 @@ function howToBookAnswer(ctx: AssistantContext): AssistantReply {
   return {
     kind: 'answer',
     intent: 'how_to_book',
-    text: `Booking on Glamoora takes six steps, and nothing is charged:\n\n1. Search or browse a category, and filter by price, distance, rating or "comes to you".\n2. Open a studio and read its reviews and portfolio.\n3. Pick a service — the price, duration and where it happens (studio or your place) are on the card.\n4. Choose a date. Only slots that are genuinely free are shown: closed days, breaks, blocked time and existing appointments are already removed.\n5. Confirm. The request goes to the studio as "pending".\n6. The studio accepts (the booking becomes \"confirmed\") or declines it. You get a notification either way, and the booking appears in your Bookings tab.\n\nAfter the appointment the studio marks it \"completed\" — only a completed booking can be reviewed, which is what keeps ratings honest.`,
+    text: `Booking on Glamoora takes six steps, and nothing is charged when you send the request:\n\n1. Search or browse a category, and filter by price, distance, rating or "comes to you".\n2. Open a studio and read its reviews and portfolio.\n3. Pick a service — the price, duration and where it happens (studio or your place) are on the card.\n4. Choose a date. Only slots that are genuinely free are shown: closed days, breaks, blocked time and existing appointments are already removed.\n5. Confirm. The request goes to the studio as "pending".\n6. The studio accepts (the booking becomes \"confirmed\") or declines it. You get a notification either way, and the booking appears in your Bookings tab.\n\nAfter the appointment the studio marks it \"completed\" — only a completed booking can be reviewed, which is what keeps ratings honest.`,
     rows: [
       { label: 'Distance from', value: ctx.center.label },
-      { label: 'Payment', value: 'Mock only — no real charge in this build' },
+      { label: 'Payment', value: 'Pay after the studio accepts, via HitPay' },
       { label: 'Double booking', value: 'Impossible: the slot is re-checked at the moment you confirm' },
     ],
     chips: ['How do I cancel?', 'What does verified mean?', 'Lash extensions near me'],
@@ -410,13 +410,11 @@ function paymentAnswer(): AssistantReply {
   return {
     kind: 'answer',
     intent: 'payment',
-    text: `Payments in this build are mocked — no card, no e-wallet, no money moves. That is deliberate: the PRD keeps payments behind an abstraction so a real provider (Stripe, or a Malaysian gateway such as Stripe MY / iPay88 / DuitNow) can be dropped in later without touching the booking flow.\n\nWhat you will see: a booking starts as "Pay after service" (unpaid), moves to "Paid (mock)" when the studio marks it paid, and can then be "Refunded (mock)".
-
-The legal transitions are exactly: unpaid → mock_paid → refunded. A refund cannot happen before a payment, a booking cannot be paid twice, and a refund is final.`,
+    text: `Glamoora collects payment through HitPay, our licensed payment processor. After the studio accepts your booking, open Bookings and tap Pay now to choose an available method such as DuitNow QR or Touch 'n Go eWallet. The booking updates to paid automatically once HitPay confirms the payment.\n\nNever send card details by email or chat. Refunds are handled under Glamoora's Refund Policy, and a late cancellation may retain the RM50 fee.`,
     rows: [
-      { label: 'Gateway', value: 'None — mock state machine' },
-      { label: 'Transitions', value: 'unpaid → mock_paid → refunded' },
-      { label: 'Real money', value: 'Never charged in this build' },
+      { label: 'Payment provider', value: 'HitPay' },
+      { label: 'When to pay', value: 'After the studio accepts your booking' },
+      { label: 'Refunds', value: "See Glamoora's Refund Policy" },
     ],
     chips: ['How does booking work?', 'How do I cancel?', 'What does verified mean?'],
   };

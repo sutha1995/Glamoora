@@ -1,18 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ImageStyle, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
 import { C, GLASS, GRADS, R, SERIF } from '../theme';
 
+type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
+
 export default function AuthScreen() {
   const app = useApp();
-  const [tab, setTab] = useState<'login' | 'signup'>('login');
+  const { ready, preparePasswordReset, requestPasswordReset, updatePassword } = app;
+  const params = useLocalSearchParams() as { reset?: string; code?: string; type?: string };
+  const recoveryRequested = params.reset === '1' || params.type === 'recovery' || typeof params.code === 'string';
+  const recoveryCode = typeof params.code === 'string' ? params.code : undefined;
+
+  const [tab, setTab] = useState<AuthMode>(() => (recoveryRequested ? 'reset' : 'login'));
   const [regRole, setRegRole] = useState<'customer' | 'provider'>('customer');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [biz, setBiz] = useState('');
@@ -21,6 +29,28 @@ export default function AuthScreen() {
   const [info, setInfo] = useState<string | null>(null);
   const [cats, setCats] = useState<Record<string, boolean>>({ c1: true });
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [resetChecking, setResetChecking] = useState(recoveryRequested);
+  const [resetReady, setResetReady] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const showGoogle = Platform.OS !== 'ios';
+
+  useEffect(() => {
+    if (!recoveryRequested || !ready) return;
+    let active = true;
+    (async () => {
+      const e = await preparePasswordReset(recoveryCode);
+      if (!active) return;
+      setResetChecking(false);
+      if (e) setErr(e);
+      else setResetReady(true);
+    })();
+    return () => { active = false; };
+  }, [ready, recoveryRequested, recoveryCode, preparePasswordReset]);
 
   const doLogin = async (em: string, pw: string) => {
     const e = await app.login(em, pw);
@@ -56,6 +86,38 @@ export default function AuthScreen() {
       }
     } else router.replace('/');
   };
+  const doForgot = async () => {
+    setErr(null);
+    setInfo(null);
+    setForgotBusy(true);
+    const e = await requestPasswordReset(email);
+    setForgotBusy(false);
+    if (e) {
+      setErr(e);
+      return;
+    }
+    setTab('login');
+    setPass('');
+    setInfo("If an account exists for that email, we've sent a password reset link. Check your inbox and spam folder.");
+  };
+  const doReset = async () => {
+    setErr(null);
+    setInfo(null);
+    if (pass !== confirmPass) {
+      setErr('Passwords do not match.');
+      return;
+    }
+    setResetBusy(true);
+    const e = await updatePassword(pass);
+    setResetBusy(false);
+    if (e) {
+      setErr(e);
+      return;
+    }
+    setPass('');
+    setConfirmPass('');
+    setResetDone(true);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -85,13 +147,15 @@ export default function AuthScreen() {
           </View>
 
           <View style={sheet}>
-            <View style={tabBar}>
-              {(['login', 'signup'] as const).map((t) => (
-                <Pressable key={t} onPress={() => { setTab(t); setErr(null); setInfo(null); }} style={[tabButton, tab === t && tabButtonActive]}>
-                  <Text style={{ color: tab === t ? C.brand : C.ink2, fontWeight: '600', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
-                </Pressable>
-              ))}
-            </View>
+            {tab === 'login' || tab === 'signup' ? (
+              <View style={tabBar}>
+                {(['login', 'signup'] as const).map((t) => (
+                  <Pressable key={t} onPress={() => { setTab(t); setErr(null); setInfo(null); }} style={[tabButton, tab === t && tabButtonActive]}>
+                    <Text style={{ color: tab === t ? C.brand : C.ink2, fontWeight: '600', fontSize: 13 }}>{t === 'login' ? 'Log in' : 'Sign up'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
 
             {err ? <View style={{ backgroundColor: C.redBg, borderRadius: R.md, padding: 11, marginBottom: 12 }}><Text style={{ color: C.red, fontSize: 13 }}>{err}</Text></View> : null}
             {info ? <View style={{ backgroundColor: C.blushSoft, borderRadius: R.md, padding: 11, marginBottom: 12, borderWidth: 1, borderColor: C.brand100 }}><Text style={{ color: C.brand700, fontSize: 13 }}>{info}</Text></View> : null}
@@ -101,13 +165,28 @@ export default function AuthScreen() {
                 <Text style={lbl}>Email</Text>
                 <AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
                 <Text style={lbl}>Password</Text>
-                <AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="Enter your password" secureTextEntry />
+                <AuthInput
+                  icon="lock-closed-outline"
+                  value={pass}
+                  onChangeText={setPass}
+                  placeholder="Enter your password"
+                  secureTextEntry={!showPass}
+                  right={<EyeToggle visible={showPass} onToggle={() => setShowPass((v) => !v)} label={showPass ? 'Hide password' : 'Show password'} />}
+                />
+                <Pressable
+                  onPress={() => { setTab('forgot'); setErr(null); setInfo(null); }}
+                  style={forgotLink}
+                  accessibilityRole="button"
+                  accessibilityLabel="Forgot password?"
+                >
+                  <Text style={forgotLinkText}>Forgot password?</Text>
+                </Pressable>
                 <Pressable style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]} onPress={() => doLogin(email, pass)}>
                   <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
                   <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
               </View>
-            ) : (
+            ) : tab === 'signup' ? (
               <View>
                 <View style={[tabBar, { marginBottom: 2 }]}>
                   {(['customer', 'provider'] as const).map((r) => (
@@ -119,7 +198,15 @@ export default function AuthScreen() {
                 <Text style={lbl}>Name</Text><AuthInput icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" />
                 <Text style={lbl}>Email</Text><AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
                 <Text style={lbl}>Phone</Text><AuthInput icon="call-outline" value={phone} onChangeText={setPhone} placeholder="+60 12-000 0000" keyboardType="phone-pad" />
-                <Text style={lbl}>Password</Text><AuthInput icon="lock-closed-outline" value={pass} onChangeText={setPass} placeholder="At least 8 characters, letters + numbers" secureTextEntry />
+                <Text style={lbl}>Password</Text>
+                <AuthInput
+                  icon="lock-closed-outline"
+                  value={pass}
+                  onChangeText={setPass}
+                  placeholder="At least 8 characters, letters + numbers"
+                  secureTextEntry={!showPass}
+                  right={<EyeToggle visible={showPass} onToggle={() => setShowPass((v) => !v)} label={showPass ? 'Hide password' : 'Show password'} />}
+                />
                 {regRole === 'provider' ? (
                   <View>
                     <Text style={lbl}>Full name, nickname or username</Text><AuthInput icon="person-outline" value={biz} onChangeText={setBiz} placeholder="e.g. Aina Faridah, Aina or @ainalash" />
@@ -140,19 +227,129 @@ export default function AuthScreen() {
                   <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
               </View>
+            ) : tab === 'forgot' ? (
+              <View>
+                <Pressable
+                  onPress={() => { setTab('login'); setErr(null); setInfo(null); }}
+                  style={backLink}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to log in"
+                >
+                  <Ionicons name="arrow-back" size={16} color={C.brand700} />
+                  <Text style={backLinkText}>Back to log in</Text>
+                </Pressable>
+                <Text style={sectionTitle}>Reset your password</Text>
+                <Text style={helperText}>{"Enter the email for your Glamoora account and we'll send you a secure link to choose a new password."}</Text>
+                <Text style={lbl}>Email</Text>
+                <AuthInput icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@email.com" autoCapitalize="none" keyboardType="email-address" />
+                <Pressable
+                  style={({ pressed }) => [primaryBtn, { opacity: pressed || forgotBusy ? 0.9 : 1, transform: [{ scale: pressed && !forgotBusy ? 0.99 : 1 }] }]}
+                  onPress={doForgot}
+                  disabled={forgotBusy}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send password reset link"
+                >
+                  <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <Text style={primaryText}>{forgotBusy ? 'Sending reset link...' : 'Send reset link'}</Text>
+                  {!forgotBusy ? <Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} /> : null}
+                </Pressable>
+              </View>
+            ) : (
+              <View>
+                {resetDone ? (
+                  <View>
+                    <Text style={sectionTitle}>Password updated</Text>
+                    <Text style={helperText}>{"You're signed in with your new password."}</Text>
+                    <Pressable
+                      style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}
+                      onPress={() => router.replace('/')}
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue to Glamoora"
+                    >
+                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                      <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
+                    </Pressable>
+                  </View>
+                ) : resetChecking ? (
+                  <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
+                    <ActivityIndicator color={C.brand} />
+                    <Text style={helperText}>Checking your reset link...</Text>
+                  </View>
+                ) : !resetReady ? (
+                  <View>
+                    <Text style={sectionTitle}>Reset link needed</Text>
+                    <Text style={helperText}>Request a fresh link and open it to choose a new password.</Text>
+                    <Pressable
+                      style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}
+                      onPress={() => { setTab('forgot'); setErr(null); setInfo(null); }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Request a new reset link"
+                    >
+                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                      <Text style={primaryText}>Request a new link</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View>
+                    <Text style={sectionTitle}>Choose a new password</Text>
+                    <Text style={helperText}>Use at least 8 characters with letters and numbers.</Text>
+                    <Text style={lbl}>New password</Text>
+                    <AuthInput
+                      icon="lock-closed-outline"
+                      value={pass}
+                      onChangeText={setPass}
+                      placeholder="At least 8 characters, letters + numbers"
+                      secureTextEntry={!showNewPass}
+                      right={<EyeToggle visible={showNewPass} onToggle={() => setShowNewPass((v) => !v)} label={showNewPass ? 'Hide new password' : 'Show new password'} />}
+                    />
+                    <Text style={lbl}>Confirm new password</Text>
+                    <AuthInput
+                      icon="lock-closed-outline"
+                      value={confirmPass}
+                      onChangeText={setConfirmPass}
+                      placeholder="Re-enter your new password"
+                      secureTextEntry={!showConfirmPass}
+                      right={<EyeToggle visible={showConfirmPass} onToggle={() => setShowConfirmPass((v) => !v)} label={showConfirmPass ? 'Hide password confirmation' : 'Show password confirmation'} />}
+                    />
+                    <Pressable
+                      style={({ pressed }) => [primaryBtn, { opacity: pressed || resetBusy ? 0.9 : 1, transform: [{ scale: pressed && !resetBusy ? 0.99 : 1 }] }]}
+                      onPress={doReset}
+                      disabled={resetBusy}
+                      accessibilityRole="button"
+                      accessibilityLabel="Set new password"
+                    >
+                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                      <Text style={primaryText}>{resetBusy ? 'Updating password...' : 'Set new password'}</Text>
+                      {!resetBusy ? <Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} /> : null}
+                    </Pressable>
+                    <Pressable
+                      onPress={() => { setTab('forgot'); setErr(null); setInfo(null); }}
+                      style={backLink}
+                      accessibilityRole="button"
+                      accessibilityLabel="Need a new reset link?"
+                    >
+                      <Text style={backLinkText}>Need a new reset link?</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
             )}
 
-            <View style={orRow}><View style={demoLine} /><Text style={demoLabel}>or continue with</Text><View style={demoLine} /></View>
-            <Pressable
-              style={({ pressed }) => [googleBtn, { opacity: googleBusy || pressed ? 0.75 : 1, transform: [{ scale: pressed && !googleBusy ? 0.99 : 1 }] }]}
-              onPress={doGoogle}
-              disabled={googleBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Continue with Google"
-            >
-              {googleBusy ? <ActivityIndicator size="small" color={C.ink2} /> : <Image source={require('../../assets/images/google-logo.png')} style={googleLogo} resizeMode="contain" />}
-              <Text style={googleText}>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}</Text>
-            </Pressable>
+            {showGoogle && (tab === 'login' || tab === 'signup') ? (
+              <>
+                <View style={orRow}><View style={demoLine} /><Text style={demoLabel}>or continue with</Text><View style={demoLine} /></View>
+                <Pressable
+                  style={({ pressed }) => [googleBtn, { opacity: googleBusy || pressed ? 0.75 : 1, transform: [{ scale: pressed && !googleBusy ? 0.99 : 1 }] }]}
+                  onPress={doGoogle}
+                  disabled={googleBusy}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue with Google"
+                >
+                  {googleBusy ? <ActivityIndicator size="small" color={C.ink2} /> : <Image source={require('../../assets/images/google-logo.png')} style={googleLogo} resizeMode="contain" />}
+                  <Text style={googleText}>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}</Text>
+                </Pressable>
+              </>
+            ) : null}
           </View>
 
           <TrustCard />
@@ -190,7 +387,7 @@ function TrustCard() {
   );
 }
 
-function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap }) {
+function AuthInput({ icon, style, right, ...props }: TextInputProps & { icon: keyof typeof Ionicons.glyphMap; right?: React.ReactNode }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[inputWrap, focused && inputWrapFocus]}>
@@ -202,7 +399,22 @@ function AuthInput({ icon, style, ...props }: TextInputProps & { icon: keyof typ
         placeholderTextColor={C.ink3}
         style={[input, style]}
       />
+      {right}
     </View>
+  );
+}
+
+function EyeToggle({ visible, onToggle, label }: { visible: boolean; onToggle: () => void; label: string }) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={18} color={C.ink3} />
+    </Pressable>
   );
 }
 
@@ -253,6 +465,12 @@ const primaryBtn: ViewStyle = {
   overflow: 'hidden',
   boxShadow: GLASS.ctaShadow,
 } as any;
+const sectionTitle: TextStyle = { fontFamily: SERIF, fontSize: 23, lineHeight: 28, color: C.ink, fontWeight: '600', letterSpacing: -0.2 };
+const helperText: TextStyle = { fontSize: 13, lineHeight: 20, color: C.ink2, marginTop: 6 };
+const forgotLink: ViewStyle = { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 };
+const forgotLinkText: TextStyle = { fontSize: 13, fontWeight: '600', color: C.brand700 };
+const backLink: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 };
+const backLinkText: TextStyle = { fontSize: 13, fontWeight: '600', color: C.brand700 };
 const primaryText: TextStyle = { color: C.white, fontWeight: '600', fontSize: 14, letterSpacing: 0.2 };
 const arrow: TextStyle = { position: 'absolute', right: 18 };
 const googleBtn: ViewStyle = {

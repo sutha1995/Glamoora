@@ -771,6 +771,15 @@ export const supabaseRepository: Repository = {
     // backend switches sessions through signIn/signUp.
     authUid = userId;
   },
+  async deleteAccount() {
+    if (!client) return 'Account deletion is unavailable right now.';
+    const { error } = await client.rpc('delete_my_account');
+    if (error) return error.message || 'Could not delete your account.';
+    authUid = null;
+    await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    await pull().catch(() => undefined);
+    return null;
+  },
   async getAuthToken() {
     if (!client) return null;
     const { data } = await client.auth.getSession();
@@ -786,6 +795,81 @@ export const supabaseRepository: Repository = {
     }
     const { data } = await client!.auth.getUser();
     authUid = data.user?.id ?? null;
+    await pull();
+    return null;
+  },
+  async requestPasswordReset(email) {
+    if (!client) return 'Password reset is still starting up. Please try again.';
+    const clean = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return 'Please enter a valid email.';
+    const isWeb = Platform.OS === 'web';
+    const redirectTo = isWeb
+      ? typeof window !== 'undefined'
+        ? `${window.location.origin}/auth?reset=1`
+        : undefined
+      : Linking.createURL('auth', { queryParams: { reset: '1' } });
+    const { error } = await client.auth.resetPasswordForEmail(
+      clean,
+      redirectTo ? { redirectTo } : undefined
+    );
+    if (error) {
+      const msg = error.message || '';
+      if (/rate limit|too many/i.test(msg)) {
+        return 'Too many reset emails requested. Please wait a few minutes and try again.';
+      }
+      if (/invalid.*email|validate email/i.test(msg)) return 'Please enter a valid email.';
+      return msg || 'Could not send the reset email. Please try again.';
+    }
+    return null;
+  },
+  async preparePasswordReset(code) {
+    if (!client) return 'Password reset is still starting up. Please try again.';
+    // On web supabase-js exchanges the PKCE code during client initialisation.
+    if (Platform.OS === 'web') {
+      const { data: existing } = await client.auth.getSession();
+      if (existing.session) {
+        authUid = existing.session.user?.id ?? null;
+        await pull();
+        return null;
+      }
+    }
+    if (!code) return 'Open the latest password reset link from your email to choose a new password.';
+    const { data, error } = await client.auth.exchangeCodeForSession(code);
+    if (error) {
+      const msg = error.message || '';
+      if (/expired|invalid|code|verifier/i.test(msg)) {
+        return 'This password reset link has expired or was already used. Request a new link.';
+      }
+      return msg || 'Could not verify the password reset link. Request a new link.';
+    }
+    authUid = data.session?.user?.id ?? data.user?.id ?? null;
+    await pull();
+    return authUid ? null : 'Could not verify the password reset link. Request a new link.';
+  },
+  async updatePassword(pass) {
+    if (!client) return 'Password reset is still starting up. Please try again.';
+    const pwProblem = passwordProblem(pass);
+    if (pwProblem) return pwProblem;
+    const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData.session) {
+      return 'Open the latest password reset link from your email, then try again.';
+    }
+    const { error } = await client.auth.updateUser({ password: pass });
+    if (error) {
+      const msg = error.message || '';
+      if (/different from the old|should be different/i.test(msg)) {
+        return 'Choose a password different from your current one.';
+      }
+      if (/session|not authenticated|jwt|expired/i.test(msg)) {
+        return 'Your reset link has expired. Request a new link.';
+      }
+      if (/password/i.test(msg)) {
+        return 'Password must be at least 8 characters and include letters and numbers.';
+      }
+      return msg || 'Could not update your password. Please try again.';
+    }
+    const { data } = await client.auth.getUser();
+    authUid = data.user?.id ?? sessionData.session.user?.id ?? null;
     await pull();
     return null;
   },
@@ -1059,9 +1143,9 @@ export const supabaseRepository: Repository = {
     if (status === 'refunded' && reason) b.refundReason = reason;
     b.payment =
       status === 'mock_paid'
-        ? `Paid via ${method || 'card'} (mock)`
+        ? `Paid via ${method || 'card'}`
         : status === 'refunded'
-        ? 'Refunded (mock)'
+        ? 'Refunded'
         : 'Pay after service';
     b.updatedAt = Date.now();
     fireRpc('set_payment_status', { p_booking_id: bookingId, p_status: status, p_method: method ?? null, p_real: false });

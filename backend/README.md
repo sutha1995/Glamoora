@@ -28,6 +28,11 @@ backend/
       00010_security_hardening.sql  profile RLS, public directory views, input caps, money/function guards
       00011_visit_tracking.sql  live approximate visit location, window/freshness RLS, provider share/stop RPCs
       00012_email_outbox.sql  transactional email queue, reminders, payout statements, delivery RPCs, cron dispatch
+      00013_fix_review_application.sql  review_application transition fix
+      00014_fix_notification_encoding.sql  notification copy encoding fixes
+      00015_payout_cutoff.sql  Friday 12:00 pm MYT payout cut-off
+      00016_certification_updates.sql  editable certifications with admin re-check
+      00017_account_deletion.sql  in-app account deletion, auth scrub, hidden deleted profiles
   verify_rules.sql         SQL checks: double-booking, ownership guards, payment machine
 ```
 
@@ -63,11 +68,14 @@ link from Inbucket at `http://127.0.0.1:54324`. Seeded demo logins are pre-confi
 
 Dashboard → Authentication → Settings:
 
-- **URL Configuration** — Site URL = production web origin; redirect URLs =
-  production origin + `/auth/callback`, `glamoora://**`, and localhost only if you
+- **URL Configuration** — Site URL = production web origin. Redirect URLs must include
+  the production origin, `https://glamoora.app/auth?reset=1` (or `https://glamoora.app/**`),
+  `glamoora://**` (mobile OAuth + password-reset deep links), and localhost only if you
   still test locally. Remove any stale/deployed preview URLs you do not control.
 - **Email** — Confirm email **on**; secure password change **on**; minimum password
-  length **8** with `letters_digits` (matches the app's `passwordProblem`).
+  length **8** with `letters_digits` (matches the app's `passwordProblem`). The default
+  **Reset Password** template must keep the `{{ .ConfirmationURL }}` link so the app's
+  `/auth?reset=1` redirect and `glamoora://auth?reset=1` deep link work.
 - **Bot protection** — enable Turnstile or hCaptcha and wire the site key into the
   app before exposing public sign-up (local `config.jsonc` leaves captcha unset so
   `supabase start` works without a provider secret).
@@ -105,6 +113,7 @@ secrets and deploying `send-emails`.
 | Input size caps, random hex booking refs, server-side travel area/radius/mobile checks | CHECK constraints + `create_booking` / `create_home_visit_booking` (00010) |
 | Real payment/refund flags, payout batches and internal trigger helpers are not callable by clients | `set_payment_status` / `run_weekly_payout_batch` guards + function privilege revokes (00010) |
 | Transactional email: one welcome per account, confirmed-booking reminders, one statement per provider per paid batch | `email_outbox` + signup/booking/payout triggers + `send-emails` (00012) |
+| In-app account deletion: blocks admins/active bookings/pending payouts or refunds; removes personal data, disables sign-in and keeps pseudonymous financial records | `delete_my_account()` + `profiles.deleted_at` (00017) |
 
 ## How clients call it
 
@@ -114,6 +123,16 @@ secrets and deploying `send-emails`.
   the signed-in user, admins, and booking counterparts.
 - **Rule writes** — `supabase.rpc('create_booking', { p_service_id, p_date, p_start, … })`.
   Postgres errors surface with the same message strings the demo UI shows.
+- **Account deletion** — `delete_my_account()` is callable by an authenticated
+  user only, blocks admin accounts and unresolved bookings/payouts/refunds, scrubs
+  private rows and the profile, disables the auth user, and hides deleted providers
+  from `provider_directory`/`review_authors`. `supabaseRepository.deleteAccount()`
+  calls the RPC, clears the local session, and refreshes the cache.
+- **Password reset** — `auth.resetPasswordForEmail()` sends the Supabase recovery link
+  with `redirectTo` set to `/auth?reset=1` on web and `glamoora://auth?reset=1` on native.
+  The auth screen exchanges the PKCE code, shows the new-password form, then calls
+  `auth.updateUser({ password })` while the recovery session is active. The local
+  backend returns a hosted-only message.
 - **Auth** — `auth.sign_up({ email, password, options: { data: { role, name, phone, area, lat, lng } } })`;
   the `on_auth_user_created` trigger creates the profile row automatically.
   Google OAuth: `auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })`

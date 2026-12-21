@@ -8,6 +8,8 @@ import { Btn, Card, Chip, Note, Row } from '../../../components/ui';
 import { activeServicesOf, createBooking, getTravelProfile, providerSlots, profileOf, serviceOf } from '../../../db/core';
 import { travelFeeFor } from '../../../domain/metrics';
 import { AREAS } from '../../../data/seed';
+import { hitpayConfigured } from '../../../payments/hitpay';
+import { methodsForCheckout } from '../../../payments/methods';
 import { useApp } from '../../../store';
 import { C, R, SERIF } from '../../../theme';
 import { addDays, addMin, dISO, fmtDate, fmtDateLong, fmtRM, haversine, parseISO } from '../../../utils';
@@ -244,7 +246,11 @@ export default function BookScreen() {
                 </View>
               </View>
             ) : null}
-            <Note>Pay after the service — card, Apple Pay, Google Pay, FPX, DuitNow QR, TNG, ShopeePay or GrabPay. Mock checkout, no card details collected.{atHome && travelFee ? ' Travel fee covers the professional\'s trip to you.' : ''}</Note>
+            <Note>
+              Pay after the service{hitpayConfigured() ? ' through secure HitPay checkout' : ''} — {methodsForCheckout(hitpayConfigured()).map((m) => m.label).join(', ')}.
+              {hitpayConfigured() ? ' You will be taken to HitPay to complete payment.' : ' Mock checkout, no card details collected.'}
+              {atHome && travelFee ? ' Travel fee covers the professional\'s trip to you.' : ''}
+            </Note>
             {err ? (
               <View style={{ backgroundColor: C.redBg, borderRadius: 10, padding: 10, marginTop: 10 }}>
                 <Text style={{ color: C.red, fontSize: 13 }}>{err}</Text>

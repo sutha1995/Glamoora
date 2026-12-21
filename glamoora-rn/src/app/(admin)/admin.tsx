@@ -132,7 +132,7 @@ export default function AdminScreen() {
             </Card>
             <Card style={{ marginTop: 12, backgroundColor: C.brand50, borderColor: C.brand100 }}>
               <Text style={{ fontSize: 11.5, color: C.ink3 }}>
-                Funnel (demo data): {d.bookings.length} bookings → {d.bookings.filter((b) => b.status !== 'pending').length} decided → {doneN} completed.
+                Funnel: {d.bookings.length} bookings → {d.bookings.filter((b) => b.status !== 'pending').length} decided → {doneN} completed.
               </Text>
             </Card>
           </View>

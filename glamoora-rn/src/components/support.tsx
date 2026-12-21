@@ -9,11 +9,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
+import { hitpayConfigured } from '../payments/hitpay';
 import { useApp } from '../store';
 import { C, R, SERIF } from '../theme';
 import { Avatar, Btn, Card, Note, Row } from './ui';
 
 export const SUPPORT_EMAIL = 'info@astramartechlab.com';
+
+export const LEGAL_URLS = {
+  privacy: 'https://glamoora.app/privacy.html',
+  terms: 'https://glamoora.app/terms.html',
+  refund: 'https://glamoora.app/refund.html',
+} as const;
+
+export function openLegal(kind: keyof typeof LEGAL_URLS): void {
+  Linking.openURL(LEGAL_URLS[kind]);
+}
 
 /** Open the user's mail app with the support address pre-filled. */
 export function openSupportEmail(subject = 'Glamoora support request'): void {
@@ -58,7 +69,11 @@ export function SupportPanel() {
         </Row>
       </Card>
 
-      <Note>Glamoora never asks for card details over email, and payments in this build are mocked.</Note>
+      <Note>
+        {hitpayConfigured()
+          ? 'Glamoora never asks for card details over email. Payments are processed securely by HitPay.'
+          : 'Glamoora never asks for card details over email, and payments in this build are mocked.'}
+      </Note>
     </View>
   );
 }

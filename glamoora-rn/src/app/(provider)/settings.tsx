@@ -3,9 +3,11 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { TopBar } from '../../components/topbar';
+import { DeleteAccountCard } from '../../components/deleteaccount';
 import { Btn, Card, LRow, Note, Pill } from '../../components/ui';
 import { PayoutAccountForm } from '../../components/payouts';
-import { payoutsFor, resetDB, setPayoutStatus } from '../../db/core';
+import { payoutsFor, isHostedBackend, resetDB, setPayoutStatus } from '../../db/core';
+import { openLegal } from '../../components/support';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtRM } from '../../utils';
@@ -73,17 +75,25 @@ export default function SettingsScreen() {
           <LRow icon="notifications-outline" title="Notifications" sub="In-app booking alerts" right={<Btn label="View" variant="o" size="sm" onPress={() => router.push('/notifications')} />} />
           <LRow icon="log-out-outline" title="Log out" sub="Switch account" style={{ borderBottomWidth: 0 }} right={<Btn label="Log out" variant="d" size="sm" onPress={app.logout} />} />
         </Card>
-        <Card style={{ marginTop: 14, borderColor: C.redBg }}>
-          <Text style={{ color: C.red, fontSize: 13.5, fontWeight: '700' }}>Danger zone</Text>
-          <Text style={{ color: C.ink3, fontSize: 12.5, marginVertical: 6 }}>
-            Reset all demo data (users, bookings, reviews) back to the seed state.
-          </Text>
-          <Btn label="Reset demo data" variant="d" size="sm" onPress={() => setConfirmReset(true)} />
+        <Card flush style={{ marginTop: 14 }}>
+          <LRow icon="shield-checkmark-outline" title="Privacy Policy" sub="How we collect and use your data" right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('privacy')} />} />
+          <LRow icon="document-text-outline" title="Terms of Service" sub="Rules for using Glamoora" right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('terms')} />} />
+          <LRow icon="cash-outline" title="Refund Policy" sub="Cancellations and refunds" style={{ borderBottomWidth: 0 }} right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('refund')} />} />
         </Card>
-        <Note>Glamoora · Beauty Services Marketplace · React Native (Expo) · hackathon MVP v1.0</Note>
+        <DeleteAccountCard />
+        {!isHostedBackend ? (
+          <Card style={{ marginTop: 14, borderColor: C.redBg }}>
+            <Text style={{ color: C.red, fontSize: 13.5, fontWeight: '700' }}>Danger zone</Text>
+            <Text style={{ color: C.ink3, fontSize: 12.5, marginVertical: 6 }}>
+              Reset all demo data (users, bookings, reviews) back to the seed state.
+            </Text>
+            <Btn label="Reset demo data" variant="d" size="sm" onPress={() => setConfirmReset(true)} />
+          </Card>
+        ) : null}
+        <Note>Glamoora · © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.</Note>
       </ScrollView>
 
-      {confirmReset ? (
+      {!isHostedBackend && confirmReset ? (
         <View style={{ ...overlay }}>
           <Pressable style={StyleSheet_abs} onPress={() => setConfirmReset(false)} />
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.line, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 18, paddingBottom: 30 }}>

@@ -5,6 +5,7 @@
  * without identity evidence.
  */
 import { localRepository as repo } from '../db/local';
+import { passwordProblem } from '../db/password';
 import { assert, assertEq, describe } from './harness';
 
 const idt = describe('Identity documents (PRD-03)');
@@ -128,6 +129,20 @@ export async function identityTests(): Promise<void> {
     assertEq(repo.snapshot().profiles.filter((x) => x.userId === CUSTOMER).length, 1, 'exactly one provider profile');
     const again = await repo.becomeProvider({ biz: 'Maya Studio 2', bio: '', phone: '', area: '', cats: ['c1'] });
     assert(!!again, 'second upgrade refused');
+  });
+
+  idt.it('password reset is hosted-only in the local backend', async () => {
+    repo.setSession(null);
+    assertEq(passwordProblem('short'), 'Password must be at least 8 characters.', 'short passwords refused');
+    assertEq(passwordProblem('abcdefgh'), 'Password must include letters and numbers.', 'letters-only passwords refused');
+    assertEq(passwordProblem('glam1234'), null, 'letters + digits accepted');
+    assertEq(await repo.requestPasswordReset('not-an-email'), 'Please enter a valid email.', 'invalid reset email refused');
+    const sent = await repo.requestPasswordReset('maya@glamoora.my');
+    assert(!!sent && /hosted backend/i.test(sent), 'local backend explains password reset is hosted-only');
+    const prepared = await repo.preparePasswordReset();
+    assert(!!prepared && /hosted backend/i.test(prepared), 'local recovery link is hosted-only');
+    const updated = await repo.updatePassword('glam1234');
+    assert(!!updated && /hosted backend/i.test(updated), 'local password update is hosted-only');
   });
 
   repo.setSession(null);

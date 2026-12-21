@@ -128,7 +128,7 @@ export default function BookingsScreen() {
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
                   {b.paymentStatus === 'unpaid' && ['confirmed', 'completed'].includes(b.status) && (
-                    <Btn label="Pay now (mock)" variant="p" size="sm" block onPress={() => setPayTarget(b.id)} />
+                    <Btn label={hitpayConfigured() ? 'Pay now' : 'Pay now (mock)'} variant="p" size="sm" block onPress={() => setPayTarget(b.id)} />
                   )}
                   {b.paymentStatus === 'mock_paid' && rr?.status !== 'requested' && (
                     <Btn label="Request refund" variant="d" size="sm" block onPress={() => { setRefundTarget(b.id); setRefundReason(null); setRefundOther(''); }} />

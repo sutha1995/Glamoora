@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { LocationSheet } from '../../components/locationsheet';
+import { DeleteAccountCard } from '../../components/deleteaccount';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, LRow, Note, StatBox } from '../../components/ui';
-import { openSupportEmail } from '../../components/support';
-import { resetDB } from '../../db/core';
+import { openLegal, openSupportEmail } from '../../components/support';
+import { isHostedBackend, resetDB } from '../../db/core';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
 import { fmtRM } from '../../utils';
@@ -20,8 +21,7 @@ export default function ProfileScreen() {
   const mine = app.db.bookings.filter((b) => b.customerId === u.id);
   const done = mine.filter((b) => b.status === 'completed');
   const favN = app.db.favourites.filter((f) => f.customerId === u.id).length;
-  /** Real spend: what this customer actually completed. Payments are mocked, so
-      this is the value of finished appointments, never a charged amount. */
+  /** Total price of completed appointments. */
   const spent = done.reduce((sum, b) => sum + b.price, 0);
 
   return (
@@ -80,20 +80,46 @@ export default function ProfileScreen() {
           />
         </Card>
 
-        <Card style={{ marginTop: 14, borderColor: C.redBg }}>
-          <Text style={{ color: C.red, fontSize: 13.5, fontWeight: '700' }}>Demo data</Text>
-          <Text style={{ color: C.ink3, fontSize: 12.5, marginVertical: 6 }}>
-            Restore every account, booking and review to the original seed. Useful before a demo run.
-          </Text>
-          <Btn label="Reset demo data" variant="d" size="sm" onPress={() => setConfirmReset(true)} />
+        <Card flush style={{ marginTop: 14 }}>
+          <LRow
+            icon="shield-checkmark-outline"
+            title="Privacy Policy"
+            sub="How we collect and use your data"
+            right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('privacy')} />}
+          />
+          <LRow
+            icon="document-text-outline"
+            title="Terms of Service"
+            sub="Rules for using Glamoora"
+            right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('terms')} />}
+          />
+          <LRow
+            icon="cash-outline"
+            title="Refund Policy"
+            sub="Cancellations and refunds"
+            style={{ borderBottomWidth: 0 }}
+            right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('refund')} />}
+          />
         </Card>
 
-        <Note>Glamoora hackathon MVP · mock payments · demo data only — no real personal data is stored. © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.</Note>
+        <DeleteAccountCard />
+
+        {!isHostedBackend ? (
+          <Card style={{ marginTop: 14, borderColor: C.redBg }}>
+            <Text style={{ color: C.red, fontSize: 13.5, fontWeight: '700' }}>Demo data</Text>
+            <Text style={{ color: C.ink3, fontSize: 12.5, marginVertical: 6 }}>
+              Restore every account, booking and review to the original seed. Useful before a demo run.
+            </Text>
+            <Btn label="Reset demo data" variant="d" size="sm" onPress={() => setConfirmReset(true)} />
+          </Card>
+        ) : null}
+
+        <Note>Glamoora · © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.</Note>
       </ScrollView>
 
       {locOpen ? <LocationSheet onClose={() => setLocOpen(false)} /> : null}
 
-      {confirmReset ? (
+      {!isHostedBackend && confirmReset ? (
         <View style={overlay}>
           <Pressable style={abs} onPress={() => setConfirmReset(false)} />
           <View style={sheet}>
