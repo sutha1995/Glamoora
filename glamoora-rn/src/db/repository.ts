@@ -251,6 +251,10 @@ export interface Repository {
   portfolioOf(providerId: string): PortfolioItem[];
   isFav(customerId: string, providerId: string): boolean;
   unreadCount(userId: string): number;
+  /** Mark one notification read (owner only). */
+  markNotifRead(notifId: string): Promise<{ err?: string }>;
+  /** Mark every notification belonging to this user read. */
+  markAllNotifsRead(userId: string): Promise<{ err?: string }>;
   customerName(id: string): string;
   minPrice(providerId: string): number;
 

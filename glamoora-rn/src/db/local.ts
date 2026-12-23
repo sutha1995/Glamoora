@@ -613,6 +613,26 @@ export const localRepository: Repository = {
   isFav: (customerId, providerId) =>
     db.favourites.some((f) => f.customerId === customerId && f.providerId === providerId),
   unreadCount: (userId) => db.notifs.filter((n) => n.userId === userId && !n.read).length,
+  async markNotifRead(notifId) {
+    const n = db.notifs.find((x) => x.id === notifId);
+    if (!n) return { err: 'Notification not found' };
+    if (!n.read) {
+      n.read = true;
+      await saveRaw(JSON.stringify(db));
+    }
+    return {};
+  },
+  async markAllNotifsRead(userId) {
+    let changed = false;
+    db.notifs.forEach((n) => {
+      if (n.userId === userId && !n.read) {
+        n.read = true;
+        changed = true;
+      }
+    });
+    if (changed) await saveRaw(JSON.stringify(db));
+    return {};
+  },
   customerName(id) {
     const u = db.users.find((x) => x.id === id);
     return u ? u.name.split(' ')[0] : 'Guest';

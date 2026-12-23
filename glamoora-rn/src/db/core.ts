@@ -42,6 +42,8 @@ export const reviewsOf = (providerId: string) => repo.reviewsOf(providerId);
 export const portfolioOf = (providerId: string) => repo.portfolioOf(providerId);
 export const isFav = (customerId: string, providerId: string) => repo.isFav(customerId, providerId);
 export const unreadCount = (userId: string) => repo.unreadCount(userId);
+export const markNotifRead = (notifId: string) => repo.markNotifRead(notifId);
+export const markAllNotifsRead = (userId: string) => repo.markAllNotifsRead(userId);
 export const customerName = (id: string) => repo.customerName(id);
 export const minPrice = (providerId: string) => repo.minPrice(providerId);
 

@@ -1030,6 +1030,27 @@ export const supabaseRepository: Repository = {
   isFav: (customerId, providerId) =>
     cache.favourites.some((f) => f.customerId === customerId && f.providerId === providerId),
   unreadCount: (userId) => cache.notifs.filter((n) => n.userId === userId && !n.read).length,
+  async markNotifRead(notifId) {
+    if (!authUid) return { err: 'Sign in to update notifications.' };
+    const n = cache.notifs.find((x) => x.id === notifId && x.userId === authUid);
+    if (!n) return { err: 'Notification not found' };
+    if (n.read) return {};
+    const { error } = await client!.from('notifs').update({ read: true }).eq('id', notifId).eq('user_id', authUid);
+    if (error) return { err: error.message };
+    n.read = true;
+    return {};
+  },
+  async markAllNotifsRead(userId) {
+    if (!authUid || userId !== authUid) return { err: 'Sign in to update notifications.' };
+    const unread = cache.notifs.filter((n) => n.userId === authUid && !n.read);
+    if (!unread.length) return {};
+    const { error } = await client!.from('notifs').update({ read: true }).eq('user_id', authUid).eq('read', false);
+    if (error) return { err: error.message };
+    unread.forEach((n) => {
+      n.read = true;
+    });
+    return {};
+  },
   customerName(id) {
     const u = cache.users.find((x) => x.id === id);
     return u ? u.name.split(' ')[0] : 'Guest';
