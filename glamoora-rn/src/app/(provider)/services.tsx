@@ -100,7 +100,6 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
   const [cat, setCat] = useState(existing?.categoryId || catOpts[0] || 'c1');
   const [price, setPrice] = useState(existing ? String(existing.price) : '');
   const [dur, setDur] = useState(existing?.duration || 60);
-  const [loc, setLoc] = useState<Service['locationType']>(existing?.locationType || 'provider');
   const [desc, setDesc] = useState(existing?.desc || '');
   const [photo, setPhoto] = useState(existing?.photo || '');
   const [err, setErr] = useState<string | null>(null);
@@ -127,7 +126,7 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
       setErr('Upload a photo of this service.');
       return;
     }
-    upsertService({ id: existing?.id, providerId: p.id, name: name.trim(), categoryId: cat, price: pr, duration: dur, locationType: loc, desc: desc.trim(), photo });
+    upsertService({ id: existing?.id, providerId: p.id, name: name.trim(), categoryId: cat, price: pr, duration: dur, locationType: 'customer', desc: desc.trim(), photo });
     app.bump();
     app.showToast(existing ? 'Service updated' : 'Service added — customers can now book it');
     onDone();
@@ -150,15 +149,10 @@ function ServiceForm({ existing, catOpts, onDone }: { existing: Service | null; 
         </View>
       </View>
       <FieldL>Where is this done?</FieldL>
-      <PickRow
-        value={loc}
-        options={[
-          { v: 'provider', label: 'At my studio' },
-          { v: 'customer', label: 'At the customer location' },
-          { v: 'both', label: 'Either' },
-        ]}
-        onChange={(v) => setLoc(v as Service['locationType'])}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 11, paddingHorizontal: 13 }}>
+        <Ionicons name="home-outline" size={15} color={C.ink2} />
+        <Text style={{ fontSize: 14, color: C.ink }}>At the customer location</Text>
+      </View>
       <FieldL>Description</FieldL>
       <TextInput style={[inp, { minHeight: 64, textAlignVertical: 'top' }]} value={desc} onChangeText={setDesc} placeholder="What is included, results, aftercare…" placeholderTextColor={C.ink3} multiline />
       <FieldL required>Service photo</FieldL>
