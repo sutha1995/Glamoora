@@ -1,17 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View, type TextStyle } from 'react-native';
+import { AddressConfirmModal, type ConfirmedAddress } from '../../../components/addressconfirm';
 import { LocBadge } from '../../../components/cards';
+import { PayLogos } from '../../../components/paylogo';
 import { TopBar } from '../../../components/topbar';
 import { Btn, Card, Chip, Note, Row } from '../../../components/ui';
 import { activeServicesOf, createBooking, getTravelProfile, providerSlots, profileOf, serviceOf } from '../../../db/core';
 import { travelFeeFor } from '../../../domain/metrics';
-import { AREAS } from '../../../data/seed';
-import { hitpayConfigured } from '../../../payments/hitpay';
+import { hitpayConfigured, startCheckout } from '../../../payments/hitpay';
 import { methodsForCheckout } from '../../../payments/methods';
 import { useApp } from '../../../store';
 import { C, R, SERIF } from '../../../theme';
+import { publicProviderLocation } from '../../../provideraddress';
 import { addDays, addMin, dISO, fmtDate, fmtDateLong, fmtRM, haversine, parseISO } from '../../../utils';
 
 export default function BookScreen() {
@@ -26,8 +28,12 @@ export default function BookScreen() {
   const [notes, setNotes] = useState('');
   const [parking, setParking] = useState('');
   const [loc, setLoc] = useState<'studio' | 'home'>('studio');
-  const [locArea, setLocArea] = useState<string>(app.user?.area || AREAS[0].name);
+  const [homeAddress, setHomeAddress] = useState<ConfirmedAddress | null>(null);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [payMethod, setPayMethod] = useState<string>(() => methodsForCheckout(hitpayConfigured())[0]?.key || '');
+  const [confirming, setConfirming] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const payMethods = methodsForCheckout(hitpayConfigured());
   const u = app.user;
 
   const svc = serviceOf(serviceId);
@@ -59,18 +65,27 @@ export default function BookScreen() {
   const tp = p ? getTravelProfile(p.id) : undefined;
   const mobileOk = !!tp?.mobileEnabled;
   const atHome = !!svc && (svc.locationType === 'customer' || (svc.locationType === 'both' && loc === 'home' && mobileOk));
-  const visitArea = AREAS.find((a) => a.name === locArea);
-  const visitDist = atHome && visitArea ? haversine(visitArea.lat, visitArea.lng, p.lat, p.lng) : 0;
-  const travelFee = atHome && visitArea ? travelFeeFor(visitDist, getTravelProfile(p.id)?.surchargePolicy ?? null) : 0;
+  const visitDist = atHome && homeAddress ? haversine(homeAddress.lat, homeAddress.lng, p.lat, p.lng) : 0;
+  const travelFee = atHome && homeAddress ? travelFeeFor(visitDist, tp?.surchargePolicy ?? null) : 0;
   const total = svc ? svc.price + travelFee : 0;
 
   const confirm = async () => {
-    if (!date || !start || !svc) return;
+    if (!date || !start || !svc || confirming) return;
+    if (atHome && !homeAddress) {
+      setErr('Confirm your service address so we can calculate the distance accurately.');
+      return;
+    }
     if (atHome && parking.trim().length < 3) {
       setErr('Please add parking instructions for your at-home appointment.');
       return;
     }
-    const location = atHome ? locArea : p.addr;
+    if (!payMethod) {
+      setErr('Choose a payment method to continue.');
+      return;
+    }
+    setErr(null);
+    setConfirming(true);
+    const location = atHome && homeAddress ? `${homeAddress.label} (at-home visit)` : publicProviderLocation(p.addr);
     const res = await createBooking(
       u.id,
       svc.id,
@@ -78,16 +93,28 @@ export default function BookScreen() {
       start,
       location,
       notes,
-      atHome ? visitArea?.lat : undefined,
-      atHome ? visitArea?.lng : undefined,
+      atHome && homeAddress ? homeAddress.lat : undefined,
+      atHome && homeAddress ? homeAddress.lng : undefined,
       atHome ? parking.trim() : undefined
     );
     if (res.err) {
+      setConfirming(false);
       setErr(res.err);
       return;
     }
     app.bump();
-    router.replace({ pathname: '/book-success/[id]', params: { id: res.booking!.id } });
+    const booking = res.booking!;
+    const pay = await startCheckout(booking, payMethod);
+    setConfirming(false);
+    app.bump();
+    if (pay.ok) {
+      app.showToast(pay.pending
+        ? 'Opening secure HitPay checkout — payment is confirmed automatically when it completes.'
+        : `Booking confirmed · ${payMethod} (mock payment)`);
+    } else {
+      app.showToast(pay.error || 'Booking created, but payment could not start. Pay later from My bookings.');
+    }
+    router.replace({ pathname: '/book-success/[id]', params: { id: booking.id } });
   };
 
   return (
@@ -178,11 +205,11 @@ export default function BookScreen() {
             <SumRow k="Date" v={fmtDate(date)} />
             <SumRow k="Time" v={start + ' – ' + addMin(start, svc.duration)} />
             {svc.locationType === 'provider' ? (
-              <SumRow k="Location" v={p.addr} />
+              <SumRow k="Location" v={publicProviderLocation(p.addr)} />
             ) : svc.locationType === 'customer' ? (
               <View style={{ marginTop: 8 }}>
                 <Text style={flbl}>Your location</Text>
-                <AreaPicker value={locArea} onChange={setLocArea} />
+                <AddressField address={homeAddress} onPress={() => { setAddressOpen(true); setErr(null); }} />
               </View>
             ) : (
               <View style={{ marginTop: 8 }}>
@@ -194,7 +221,9 @@ export default function BookScreen() {
                     </Pressable>
                   ))}
                 </View>
-                {loc === 'home' && mobileOk ? <AreaPicker value={locArea} onChange={setLocArea} /> : null}
+                {loc === 'home' && mobileOk ? (
+                  <AddressField address={homeAddress} onPress={() => { setAddressOpen(true); setErr(null); }} />
+                ) : null}
                 {!mobileOk ? <Text style={{ fontSize: 11.5, color: C.ink3, lineHeight: 16 }}>This studio only takes bookings at their studio.</Text> : null}
               </View>
             )}
@@ -227,6 +256,39 @@ export default function BookScreen() {
                 onChangeText={setNotes}
               />
             </View>
+            <View style={{ marginTop: 12 }}>
+              <Text style={flbl}>Payment method</Text>
+              <View style={{ gap: 8 }}>
+                {payMethods.map((m) => {
+                  const on = payMethod === m.key;
+                  return (
+                    <Pressable
+                      key={m.key}
+                      onPress={() => { setPayMethod(m.key); setErr(null); }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`Pay with ${m.label}`}
+                      style={{
+                        flexDirection: 'row', alignItems: 'center', gap: 10,
+                        paddingVertical: 10, paddingHorizontal: 12,
+                        borderRadius: R.md, borderWidth: 1,
+                        borderColor: on ? C.brand : C.line2,
+                        backgroundColor: on ? C.brand50 : C.white,
+                      }}
+                    >
+                      <View style={{ width: 46, alignItems: 'center', justifyContent: 'center' }}>
+                        <PayLogos method={m.key} height={16} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: C.ink }}>{m.label}</Text>
+                        <Text style={{ fontSize: 11, color: C.ink3 }}>{m.sub}</Text>
+                      </View>
+                      <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? C.brand : C.line2} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: C.line2, marginTop: 12, paddingTop: 12 }}>
               <Row style={{ gap: 6 }}>
                 <Ionicons name="wallet-outline" size={15} color={C.ink3} />
@@ -240,15 +302,22 @@ export default function BookScreen() {
                   <Text style={{ color: C.ink3, fontSize: 12 }}>Service</Text>
                   <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{fmtRM(svc.price)}</Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: C.ink3, fontSize: 12 }}>Travel fee ({visitDist.toFixed(1)} km)</Text>
-                  <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{travelFee ? fmtRM(travelFee) : 'Free'}</Text>
-                </View>
+                {homeAddress ? (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ color: C.ink3, fontSize: 12 }}>Travel fee ({visitDist.toFixed(1)} km)</Text>
+                    <Text style={{ color: C.ink2, fontSize: 12, fontWeight: '600' }}>{travelFee ? fmtRM(travelFee) : 'Free'}</Text>
+                  </View>
+                ) : (
+                  <Text style={{ color: C.ink3, fontSize: 12, lineHeight: 17 }}>
+                    Confirm your address above to calculate the distance and travel fee.
+                  </Text>
+                )}
               </View>
             ) : null}
             <Note>
-              Pay after the service{hitpayConfigured() ? ' through secure HitPay checkout' : ''} — {methodsForCheckout(hitpayConfigured()).map((m) => m.label).join(', ')}.
-              {hitpayConfigured() ? ' You will be taken to HitPay to complete payment.' : ' Mock checkout, no card details collected.'}
+              {hitpayConfigured()
+                ? 'After you confirm, we will open secure HitPay checkout for your chosen method. Payment is confirmed automatically when checkout completes.'
+                : `Mock checkout — no card details collected. Your booking is marked paid (mock) with ${payMethod || 'your chosen method'}.`}
               {atHome && travelFee ? ' Travel fee covers the professional\'s trip to you.' : ''}
             </Note>
             {err ? (
@@ -256,13 +325,51 @@ export default function BookScreen() {
                 <Text style={{ color: C.red, fontSize: 13 }}>{err}</Text>
               </View>
             ) : null}
-            <Btn label={'Confirm booking · ' + fmtRM(total)} variant="p" block onPress={confirm} style={{ marginTop: 12 }} />
+            <Btn label={confirming ? 'Preparing checkout…' : 'Confirm booking · ' + fmtRM(total)} variant="p" block disabled={confirming} onPress={confirm} style={{ marginTop: 12 }} />
           </Card>
         ) : (
           <Text style={{ textAlign: 'center', color: C.ink3, fontSize: 13 }}>Select a date, then a time slot to continue.</Text>
         )}
       </ScrollView>
+      {addressOpen ? (
+        <AddressConfirmModal
+          onClose={() => setAddressOpen(false)}
+          onConfirm={(a) => {
+            setHomeAddress(a);
+            setAddressOpen(false);
+            setErr(null);
+          }}
+        />
+      ) : null}
     </View>
+  );
+}
+
+function AddressField({ address, onPress }: { address: ConfirmedAddress | null; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={address ? `Change service address, currently ${address.addressLine}` : 'Confirm your service address'}
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: 10,
+        borderWidth: 1, borderColor: address ? C.brand : C.line2, borderRadius: R.md,
+        backgroundColor: address ? C.brand50 : C.bg, padding: 12, paddingHorizontal: 14,
+      }}
+    >
+      <View style={{ width: 34, height: 34, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: address ? C.white : C.brand100 }}>
+        <Ionicons name={address ? 'location' : 'location-outline'} size={17} color={C.brand} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>
+          {address ? address.label : 'Confirm your address'}
+        </Text>
+        <Text style={{ fontSize: 12, color: C.ink2, lineHeight: 17, marginTop: 2 }}>
+          {address ? address.addressLine : 'Saved address, current location, or enter it manually'}
+        </Text>
+      </View>
+      <Text style={{ fontSize: 12.5, color: C.brand, fontWeight: '700' }}>{address ? 'Change' : 'Select'}</Text>
+    </Pressable>
   );
 }
 
@@ -271,40 +378,6 @@ function SumRow({ k, v }: { k: string; v: string }) {
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, gap: 12 }}>
       <Text style={{ fontSize: 13.5, color: C.ink3 }}>{k}</Text>
       <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{v}</Text>
-    </View>
-  );
-}
-function AreaPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState({ x: 0, y: 0, w: 0, h: 0 });
-  const trigger = useRef<View>(null);
-  const openList = () => {
-    trigger.current?.measureInWindow((x, y, w, h) => {
-      setAnchor({ x, y, w, h });
-      setOpen(true);
-    });
-  };
-  return (
-    <View>
-      <View ref={trigger} collapsable={false}>
-        <Pressable onPress={openList} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: C.line2, borderRadius: R.md, backgroundColor: C.bg, padding: 12, paddingHorizontal: 14 }}>
-          <Text style={{ fontSize: 14, color: C.ink }}>{value}</Text>
-          <Ionicons name="chevron-down" size={16} color={C.ink3} />
-        </Pressable>
-      </View>
-      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(28,24,21,0.35)' }} onPress={() => setOpen(false)}>
-          <View style={{ position: 'absolute', top: anchor.y + anchor.h + 6, left: anchor.x, width: anchor.w, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line, maxHeight: 220, boxShadow: '0 10px 24px -12px rgba(28,24,21,0.28)' }}>
-            <ScrollView>
-              {AREAS.map((a) => (
-                <Pressable key={a.name} onPress={() => { onChange(a.name); setOpen(false); }} style={{ paddingHorizontal: 13, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line }}>
-                  <Text style={{ fontSize: 13.5, color: C.ink }}>{a.name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 }

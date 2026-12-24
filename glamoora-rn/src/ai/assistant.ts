@@ -27,6 +27,7 @@ import {
   type SearchCenter,
   type SearchFilters,
 } from '../domain/search';
+import { publicProviderLocation } from '../provideraddress';
 import { fmtRM, haversine, todayISO } from '../utils';
 import { medicalGuard, parseRequest, type NlContext } from './nlsearch';
 
@@ -336,7 +337,7 @@ function compareStudios(db: DB, list: ProviderProfile[], ctx: AssistantContext):
     const cats = categoriesOf(db, p).map((c) => c.name).join(', ');
     return {
       label: p.displayName,
-      value: `★ ${p.avg} (${p.reviewCount}) · ${prices.length ? `${fmtRM(Math.min(...prices))}–${fmtRM(Math.max(...prices))}` : 'no services'} · ${cats || 'no category'} · ${p.addr}${p.verification === 'verified' ? ' · verified ✓' : ''}`,
+      value: `★ ${p.avg} (${p.reviewCount}) · ${prices.length ? `${fmtRM(Math.min(...prices))}–${fmtRM(Math.max(...prices))}` : 'no services'} · ${cats || 'no category'} · ${publicProviderLocation(p.addr)}${p.verification === 'verified' ? ' · verified ✓' : ''}`,
     };
   });
   const best = [...list].sort((x, y) => y.avg * (y.reviewCount ? 1 : 0.5) - x.avg * (x.reviewCount ? 1 : 0.5))[0];
@@ -699,7 +700,7 @@ function toRows(hits: ReturnType<typeof searchProviders>): AssistantResultRow[] 
   return hits.slice(0, 6).map((h) => ({
     id: h.p.id,
     name: h.p.displayName,
-    sub: [h.p.addr, h.minPrice ? `from ${fmtRM(h.minPrice)}` : 'no price listed', h.openSlots ? `${h.openSlots} slots free` : '']
+    sub: [publicProviderLocation(h.p.addr), h.minPrice ? `from ${fmtRM(h.minPrice)}` : 'no price listed', h.openSlots ? `${h.openSlots} slots free` : '']
       .filter(Boolean)
       .join(' · '),
     dist: h.dist,
@@ -960,7 +961,7 @@ export function portfolioTags(db: DB, providerId: string): string[] {
   const p = db.profiles.find((x) => x.id === providerId);
   if (!p) return [];
   const cats = p.categoryIds.map((id) => db.categories.find((c) => c.id === id)).filter(Boolean) as Category[];
-  const area = p.addr.split(',')[0].toLowerCase().replace(/\s+/g, '');
+  const area = publicProviderLocation(p.addr).split(',')[0].toLowerCase().replace(/\s+/g, '');
   return [...new Set([...cats.map((c) => c.name.toLowerCase()), ...cats.flatMap((c) => c.name.toLowerCase().split(' ')), area, 'klbeauty', 'glamoora', 'handmade'])].slice(0, 8);
 }
 

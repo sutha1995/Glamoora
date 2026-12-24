@@ -498,8 +498,13 @@ async function pull(): Promise<void> {
   // private columns (phone).
   const profileMap = new Map<string, ProviderProfile>();
   for (const r of dirRows) profileMap.set(toStr(r.id), mapProfile(r));
+  const isAdmin = profRows.some((r) => toStr(r.id) === authUid && toStr(r.role) === 'admin');
   for (const r of profRows) {
-    if (toStr(r.role) === 'provider') profileMap.set(toStr(r.id), mapProfile(r));
+    if (toStr(r.role) !== 'provider') continue;
+    // provider_directory carries the public (district/Taman + state) address.
+    // Only the provider's own row or an admin may restore the full base address.
+    if (toStr(r.id) !== authUid && !isAdmin) continue;
+    profileMap.set(toStr(r.id), mapProfile(r));
   }
   const profiles = Array.from(profileMap.values());
 
@@ -758,6 +763,17 @@ export const supabaseRepository: Repository = {
   me() {
     return cache.users.find((u) => u.id === authUid) || null;
   },
+  updateUserLocation(userId, area, lat, lng) {
+    if (userId !== authUid) return;
+    const u = cache.users.find((x) => x.id === userId);
+    if (!u) return;
+    u.area = area;
+    u.lat = lat;
+    u.lng = lng;
+    fireTable('profiles', () =>
+      client!.from('profiles').update({ area, lat, lng }).eq('id', userId)
+    );
+  },
   setSession(userId) {
     if (userId === null) {
       authUid = null;
@@ -805,9 +821,9 @@ export const supabaseRepository: Repository = {
     const isWeb = Platform.OS === 'web';
     const redirectTo = isWeb
       ? typeof window !== 'undefined'
-        ? `${window.location.origin}/auth?reset=1`
+        ? `${window.location.origin}/reset-password`
         : undefined
-      : Linking.createURL('auth', { queryParams: { reset: '1' } });
+      : Linking.createURL('reset-password');
     const { error } = await client.auth.resetPasswordForEmail(
       clean,
       redirectTo ? { redirectTo } : undefined

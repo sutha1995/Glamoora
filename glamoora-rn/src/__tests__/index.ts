@@ -21,6 +21,7 @@ import { applicationTests } from './applications.test';
 import { emailTests } from './emails.test';
 import { trackingTests } from './tracking.test';
 import { accountTests } from './account.test';
+import { providerAddressTests } from './provideraddress.test';
 
 async function main(): Promise<void> {
   console.log('Glamoora — marketplace rules & offline AI verification');
@@ -41,6 +42,7 @@ async function main(): Promise<void> {
   await runSuite(emailTests);
   await runSuite(trackingTests);
   await runSuite(accountTests);
+  await runSuite(providerAddressTests);
 
   process.exit(await summary());
 }

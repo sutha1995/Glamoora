@@ -29,6 +29,7 @@ import {
 } from '../../db/core';
 import { MALAYSIAN_STATES } from '../../data/geo';
 import { AREAS } from '../../data/seed';
+import { geocodeAddress, reverseGeocode } from '../../geo';
 import { draftCaption } from '../../ai/assistant';
 import { useApp } from '../../store';
 import { C, R, SERIF } from '../../theme';
@@ -734,7 +735,7 @@ function ProviderCoverage() {
   const chip = (on: boolean) => ({ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, backgroundColor: on ? C.brand : C.white, borderColor: on ? C.brand : C.line2 }) as const;
   const chipText = (on: boolean) => ({ fontSize: 11.5, fontWeight: '600' as const, color: on ? C.white : C.ink2 });
 
-  const saveBase = () => {
+  const saveBase = async () => {
     setErr(null);
     if (!street.trim()) {
       setErr('Type your base address, or use your live location.');
@@ -744,18 +745,25 @@ function ProviderCoverage() {
       setErr('Postcode must be 5 digits, e.g. 56000.');
       return;
     }
-    const cap = MALAYSIAN_STATES.find((s) => s.name === stateSel);
-    const area = city ? AREAS.find((a) => a.name.split(',')[0].toLowerCase() === city.toLowerCase()) : undefined;
+    if (!city.trim() && !postcode.trim()) {
+      setErr('Add a postcode or pick your city so we can verify the address.');
+      return;
+    }
     const cityLine = [postcode.trim(), city.trim()].filter(Boolean).join(' ');
-    updateProfile(p.id, {
-      addr: [street.trim(), cityLine, stateSel].filter(Boolean).join(', '),
-      ...(area ? { lat: area.lat, lng: area.lng } : cap ? { lat: cap.lat, lng: cap.lng } : {}),
-    });
+    const addr = [street.trim(), cityLine, stateSel].filter(Boolean).join(', ');
+    setBusy(true);
+    const geo = await geocodeAddress(addr);
+    setBusy(false);
+    if (!geo) {
+      setErr('We could not verify that base address. Check the street, postcode and city, then try again.');
+      return;
+    }
+    updateProfile(p.id, { addr, lat: geo.lat, lng: geo.lng });
     setStreet('');
     setCity('');
     setPostcode('');
     app.bump();
-    app.showToast('Base location updated');
+    app.showToast('Base location updated with verified coordinates');
   };
 
   const runLive = async () => {
@@ -770,21 +778,7 @@ function ProviderCoverage() {
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = pos.coords;
-      let addr = '';
-      try {
-        const places = await Location.reverseGeocodeAsync({ latitude, longitude });
-        const g = places[0];
-        if (g) {
-          const streetLine = [g.streetNumber, g.street].filter(Boolean).join(' ') || g.name || '';
-          const place = [g.district, g.city || g.subregion || g.region]
-            .filter((x, i, arr): x is string => !!x && arr.indexOf(x) === i)
-            .join(', ');
-          const cityLine = [g.postalCode, place].filter(Boolean).join(' ');
-          addr = [streetLine, cityLine].filter(Boolean).join(', ');
-        }
-      } catch {
-        // Reverse geocoding is unavailable on web; fall back to the nearest known area.
-      }
+      let addr = (await reverseGeocode(latitude, longitude)) || '';
       if (!addr) {
         const nearest = AREAS.reduce((best, a) => {
           const d = haversine(latitude, longitude, a.lat, a.lng);
@@ -900,7 +894,7 @@ function ProviderCoverage() {
         </CoverDrop>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
           <Btn label={busy ? 'Locating…' : 'Use live location'} variant="o" size="sm" icon="navigate-outline" onPress={() => void runLive()} />
-          <Btn label="Save base location" variant="b" size="sm" onPress={saveBase} />
+          <Btn label={busy ? 'Checking...' : 'Save base location'} variant="b" size="sm" disabled={busy} onPress={() => void saveBase()} />
         </View>
 
         <View style={{ borderTopWidth: 1, borderTopColor: C.line, marginTop: 14, paddingTop: 12 }}>

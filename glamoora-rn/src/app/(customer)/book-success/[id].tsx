@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { TopBar } from '../../../components/topbar';
 import { Btn, Card, Note, Pill } from '../../../components/ui';
 import { profileOf, serviceOf } from '../../../db/core';
+import { hitpayConfigured } from '../../../payments/hitpay';
 import { useApp } from '../../../store';
 import { C, SERIF } from '../../../theme';
 import { fmtDateLong, fmtRM } from '../../../utils';
@@ -42,9 +43,11 @@ export default function BookSuccessScreen() {
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Status</Text>
             <Pill status={b.status} />
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, gap: 12 }}>
             <Text style={{ color: C.ink3, fontSize: 13.5 }}>Payment</Text>
-            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13.5 }}>{fmtRM(b.price)} · after service</Text>
+            <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13.5, flexShrink: 1, textAlign: 'right' }}>
+              {fmtRM(b.price)} · {b.paymentStatus === 'refunded' ? 'Refunded' : b.paymentStatus === 'mock_paid' ? b.payment : hitpayConfigured() ? 'awaiting payment' : 'after service'}
+            </Text>
           </View>
           {b.travelFee ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
@@ -65,7 +68,12 @@ export default function BookSuccessScreen() {
             <Text style={{ color: C.ink2, fontSize: 12.5 }}>Free, anytime before</Text>
           </View>
         </Card>
-        <Note>{p?.displayName} will confirm shortly. Track everything in My bookings.</Note>
+        <Note>
+          {p?.displayName} will confirm shortly. Track everything in My bookings.
+          {b.paymentStatus === 'unpaid' && hitpayConfigured()
+            ? ' Payment is still pending — complete the HitPay checkout window, or pay later from My bookings.'
+            : ''}
+        </Note>
         <View style={{ flexDirection: 'row', gap: 9, width: '100%', maxWidth: 300, marginTop: 16 }}>
           <Btn label="My bookings" variant="p" size="sm" block onPress={() => router.replace('/bookings')} />
           <Btn label="View studio" variant="o" size="sm" block onPress={() => router.push({ pathname: '/provider/[id]', params: { id: b.providerId } })} />

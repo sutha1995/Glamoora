@@ -59,7 +59,7 @@ export const HITPAY_METHOD_LABEL: Record<string, string> = {
  * customers to a dead end. Overridable without a rebuild via
  * `EXPO_PUBLIC_HITPAY_METHODS` (comma-separated method keys).
  */
-const DEFAULT_LIVE_METHODS = ['DuitNow QR', 'TNG eWallet'];
+const DEFAULT_LIVE_METHODS = ['Card', 'FPX', 'DuitNow QR', 'TNG eWallet'];
 
 const envLive = (process.env.EXPO_PUBLIC_HITPAY_METHODS || '')
   .split(',')

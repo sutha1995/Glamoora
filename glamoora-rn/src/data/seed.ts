@@ -89,13 +89,14 @@ export function seed(): DB {
     verification: 'unverified' | 'pending' | 'verified' | 'suspended',
     avg: number,
     reviewCount: number,
-    categoryIds: string[]
+    categoryIds: string[],
+    base?: { addr: string; lat: number; lng: number }
   ) => {
     const a = AREAS.find((x) => x.name === area) || AREAS[0];
     db.profiles.push({
       id, userId, displayName, bio,
-      addr: a.name + ' area, Kuala Lumpur',
-      lat: a.lat, lng: a.lng, radiusKm, verification, avg, reviewCount, categoryIds,
+      addr: base?.addr ?? a.name + ' area, Kuala Lumpur',
+      lat: base?.lat ?? a.lat, lng: base?.lng ?? a.lng, radiusKm, verification, avg, reviewCount, categoryIds,
       phone: '+60 12-000 0000',
       photo: '',
       hasMassageChair: categoryIds.includes('c3'),
@@ -118,11 +119,11 @@ export function seed(): DB {
 
   mkProfile('p1', 'uaina', 'Aina Faridah', 'Senior lash & brow artist with 8+ years of experience. Soft, expressive, made-for-you designs — never cookie-cutter. Certified in Russian volume and ombré powder brows.', 'Bukit Bintang, KL', 15, 'verified', 4.9, 128, ['c1', 'c2']);
   mkProfile('p2', 'umelissa', 'Melissa Tan', 'Hygiene-obsessed nail studio in Bangsar. Gel, acrylic, spa pedicure and massage. Walk-ins welcome, bookings prioritised.', 'Bangsar, KL', 10, 'verified', 4.8, 96, ['c4', 'c3']);
-  mkProfile('p3', 'upriya', 'Priya Nair', 'Second-generation drape artist. I bring the drape, the pins and the patience — weddings, engagement days, office styling and everything in between.', 'Damansara, KL', 30, 'verified', 5.0, 61, ['c5', 'c7']);
+  mkProfile('p3', 'upriya', 'Priya Nair', 'Second-generation drape artist. I bring the drape, the pins and the patience — weddings, engagement days, office styling and everything in between.', 'Damansara, KL', 30, 'verified', 5.0, 61, ['c5', 'c7'], { addr: '23 Jalan SS 22/11, Damansara Jaya, 47400 Petaling Jaya, Selangor', lat: 3.1266929, lng: 101.6163607 });
   mkProfile('p4', 'usarah', 'Sarah Lim', 'Gentle, precise hair removal with premium hard wax. Skin-first approach: prep, wax, soothe. Private studio, one client at a time.', 'KLCC, KL', 8, 'pending', 4.7, 43, ['c6', 'c2']);
   mkProfile('p5', 'unurul', 'Nurul Huda', 'Ladies salon specialising in low-porosity hair, balayage and blowouts that survive KL humidity. Walk in messy, leave polished.', 'Cheras, KL', 12, 'verified', 4.6, 88, ['c7', 'c3']);
-  mkProfile('p6', 'umei', 'Mei Chen', 'Mobile nail artist — I come to you. Hand-painted art, clean cuts, no chips. Serving PJ, Damansara & surrounding areas.', 'Petaling Jaya, SY', 25, 'unverified', 4.9, 21, ['c4']);
-  mkProfile('p7', 'ufarah', 'Farah Aziz', 'Registered massage therapist. Aromatherapy, deep tissue and reflexology in a quiet one-room studio.', 'Mont Kiara, KL', 20, 'verified', 4.8, 112, ['c3']);
+  mkProfile('p6', 'umei', 'Mei Chen', 'Mobile nail artist — I come to you. Hand-painted art, clean cuts, no chips. Serving PJ, Damansara & surrounding areas.', 'Petaling Jaya, SY', 25, 'unverified', 4.9, 21, ['c4'], { addr: '12 Jalan 21/1, Sea Park, 46300 Petaling Jaya, Selangor', lat: 3.108503, lng: 101.6231129 });
+  mkProfile('p7', 'ufarah', 'Farah Aziz', 'Registered massage therapist. Aromatherapy, deep tissue and reflexology in a quiet one-room studio.', 'Mont Kiara, KL', 20, 'verified', 4.8, 112, ['c3'], { addr: '1 Jalan Kiara 3, Mont Kiara, 50480 Kuala Lumpur', lat: 3.1750149, lng: 101.6512037 });
   mkProfile('p8', 'uzul', 'Zulaikha Omar', 'Brow specialist focused on symmetry and soft, feathered results. Also doing classic lashes for a complete look.', 'Subang Jaya, SY', 10, 'unverified', 4.5, 30, ['c2', 'c1']);
 
   // p4 is in the verification queue: give its admin view an identity document.
@@ -357,18 +358,19 @@ export function seed(): DB {
   TP('p7', true, 20, 45, ['Mont Kiara', 'KLCC', 'Bukit Tunku'], 6, 2.5);
   TP('p8', false, 10, 30, []);
 
-  const ADDR = (customerId: string, label: string, areaName: string, line: string, isDefault: boolean) => {
+  const ADDR = (customerId: string, label: string, areaName: string, line: string, isDefault: boolean, coords?: { lat: number; lng: number }) => {
     const a = AREAS.find((x) => x.name === areaName) || AREAS[0];
     db.customerAddresses.push({
       id: uid('addr'), customerId, label, addressLine: line,
-      lat: a.lat + (Math.random() - 0.5) * 0.004, lng: a.lng + (Math.random() - 0.5) * 0.004,
+      lat: coords?.lat ?? a.lat + (Math.random() - 0.5) * 0.004,
+      lng: coords?.lng ?? a.lng + (Math.random() - 0.5) * 0.004,
       instructions: isDefault ? 'Gate code 4412. Visitor parking at Block B.' : '',
       isDefault, createdAt: Date.now() - 30 * 864e5,
     });
   };
-  ADDR('umaya', 'Home', 'Bukit Bintang, KL', 'Jalan Berangan 12, Bukit Bintang, 50200 Kuala Lumpur', true);
-  ADDR('umaya', 'Office', 'KLCC, KL', 'Level 21, Menara 3, Jalan Ampang, KLCC', false);
-  ADDR('ulina', 'Home', 'KLCC, KL', 'Jalan Kia Peng 3, KLCC, 50450 Kuala Lumpur', true);
+  ADDR('umaya', 'Home', 'Bukit Bintang, KL', 'Jalan Berangan 12, Bukit Bintang, 50200 Kuala Lumpur', true, { lat: 3.1472985, lng: 101.7105009 });
+  ADDR('umaya', 'Office', 'KLCC, KL', 'Level 21, Menara 3, Jalan Ampang, KLCC', false, { lat: 3.1566921, lng: 101.7113321 });
+  ADDR('ulina', 'Home', 'KLCC, KL', 'Jalan Kia Peng 3, KLCC, 50450 Kuala Lumpur', true, { lat: 3.1520107, lng: 101.7130582 });
 
   // One live at-home visit for the demo: Mei (mobile nails) tomorrow.
   {

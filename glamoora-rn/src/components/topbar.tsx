@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { GlassView } from 'expo-glass-effect';
 import { router, usePathname } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { repo } from '../db';
 import { useApp } from '../store';
 import { C, GLASS, R, SERIF } from '../theme';
+import { ConfirmSheet } from './confirm';
 
 function IconButton({
   icon, onPress, a11y, tone = 'plain', badge,
@@ -55,6 +56,7 @@ export function TopBar({
 }) {
   const path = usePathname();
   const app = useApp();
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const u = repo.me();
   const support = () =>
     u && path !== '/support' ? (
@@ -88,7 +90,7 @@ export function TopBar({
         icon="log-out-outline"
         a11y="Sign out"
         tone="danger"
-        onPress={() => { app.logout(); router.replace('/auth'); }}
+        onPress={() => setLogoutOpen(true)}
       />
     ) : null;
 
@@ -114,6 +116,18 @@ export function TopBar({
       {support()}
       {u && path !== '/notifications' && bell()}
       {signOut()}
+      <ConfirmSheet
+        visible={logoutOpen}
+        title="Log out of Glamoora?"
+        body="You will need to log in again to see your bookings, messages and favourites."
+        confirmLabel="Log out"
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={() => {
+          setLogoutOpen(false);
+          app.logout();
+          router.replace('/auth');
+        }}
+      />
     </View>
   );
 

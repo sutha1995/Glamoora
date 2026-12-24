@@ -347,6 +347,15 @@ export const localRepository: Repository = {
   me() {
     return db.users.find((u) => u.id === db.session) || null;
   },
+  updateUserLocation(userId, area, lat, lng) {
+    if (db.session !== userId) return;
+    const u = db.users.find((x) => x.id === userId);
+    if (!u) return;
+    u.area = area;
+    u.lat = lat;
+    u.lng = lng;
+    persist();
+  },
   setSession(userId) {
     db.session = userId;
     persist();

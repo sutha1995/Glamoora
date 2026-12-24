@@ -23,6 +23,8 @@ export const getDB = () => repo.snapshot();
 
 /* ---------------- session ---------------- */
 export const me = () => repo.me();
+export const updateUserLocation = (userId: string, area: string, lat: number, lng: number) =>
+  repo.updateUserLocation(userId, area, lat, lng);
 export const setSession = (userId: string | null) => repo.setSession(userId);
 export const deleteAccount = () => repo.deleteAccount();
 export const requestPasswordReset = (email: string) => repo.requestPasswordReset(email);

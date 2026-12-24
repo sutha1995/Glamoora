@@ -11,6 +11,7 @@ import type { ReportAction } from '../db/repository';
 import type { Report } from '../types';
 import { useApp } from '../store';
 import { C, R, SERIF } from '../theme';
+import { publicProviderLocation } from '../provideraddress';
 import { fmtDate, timeAgo } from '../utils';
 import { Avatar, Btn, Card, Chip, Empty, Note, Pill, Row, SectionTitle, Stars } from './ui';
 import { DocTile, IdDocEvidence } from './iddoc';
@@ -37,7 +38,7 @@ export function ReportsPanel() {
   const describe = (r: Report) => {
     const provider = d.profiles.find((p) => p.id === r.providerId);
     if (r.targetType === 'provider') {
-      return { title: provider?.displayName || 'Unknown studio', sub: provider?.addr || '', extra: provider ? `★ ${provider.avg.toFixed(1)} (${provider.reviewCount})` : '' };
+      return { title: provider?.displayName || 'Unknown studio', sub: publicProviderLocation(provider?.addr || ''), extra: provider ? `★ ${provider.avg.toFixed(1)} (${provider.reviewCount})` : '' };
     }
     if (r.targetType === 'portfolio') {
       const item = d.portfolio.find((x) => x.id === r.targetId);

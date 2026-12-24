@@ -5,6 +5,7 @@ import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { activeServicesOf, catOf, isFav, me, minPrice, profileOf, serviceOf, toggleFavourite } from '../db/core';
 import { C, GRADS, R, SERIF } from '../theme';
+import { publicProviderLocation } from '../provideraddress';
 import { fmtRM, haversine } from '../utils';
 import { useApp } from '../store';
 import { Avatar, Btn, Card, Chip, Row, Stars } from './ui';
@@ -84,7 +85,7 @@ export function ProviderCard({ pid }: { pid: string }) {
       <Row style={{ gap: 5, marginTop: 10 }}>
         <Ionicons name="location-outline" size={13} color={C.ink3} />
         <Text style={{ color: C.ink3, fontSize: 12 }}>
-          {dist.toFixed(1)} km · {p.addr.split(',')[0]}
+          {dist.toFixed(1)} km · {publicProviderLocation(p.addr)}
         </Text>
       </Row>
       <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap', marginTop: 8 }}>

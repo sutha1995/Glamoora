@@ -187,6 +187,8 @@ export interface Repository {
 
   /* ---------------- session ---------------- */
   me(): User | null;
+  /** Persist the signed-in user's search/current location so distances survive reloads. */
+  updateUserLocation(userId: string, area: string, lat: number, lng: number): void;
   setSession(userId: string | null): void;
   /**
    * Email+password sign-in. Returns an error string on failure, null on

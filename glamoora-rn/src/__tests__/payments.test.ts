@@ -183,14 +183,18 @@ export async function paymentsTests(): Promise<void> {
   });
 
   pay.it('the live-method gate offers only HitPay-approved methods in HitPay mode', async () => {
-    assertEq(LIVE_HITPAY_METHODS.length, 2, 'two approved methods today');
-    assert(isLiveMethod('DuitNow QR') && isLiveMethod('TNG eWallet'), 'DuitNow + TNG approved');
+    assertEq(LIVE_HITPAY_METHODS.length, 4, 'four approved methods today');
+    assert(
+      isLiveMethod('Card') && isLiveMethod('FPX') && isLiveMethod('DuitNow QR') && isLiveMethod('TNG eWallet'),
+      'Card + FPX + DuitNow + TNG approved',
+    );
     assert(!isLiveMethod('ShopeePay') && !isLiveMethod('GrabPay'), 'pending methods are not live');
+    assert(!isLiveMethod('Apple Pay') && !isLiveMethod('Google Pay'), 'wallets stay hidden until approved');
     for (const key of LIVE_HITPAY_METHODS) {
       assert(!!HITPAY_METHOD_ENUM[key], `every live method maps to an enum (${key})`);
     }
     assertEq(methodsForCheckout(false).length, PAY_METHODS.length, 'mock mode shows the full catalogue');
-    assertEq(methodsForCheckout(true).length, 2, 'HitPay mode shows only approved methods');
+    assertEq(methodsForCheckout(true).length, 4, 'HitPay mode shows only approved methods');
     assert(methodsForCheckout(true).every((m) => isLiveMethod(m.key)), 'no dead ends at checkout');
   });
 

@@ -105,7 +105,7 @@ Setup for the hosted project (`pyxnxfahmeajwvpcsahb`):
    `00012_email_outbox.sql`, and complete the hosted Auth checklist in
    `backend/README.md` (URLs, confirmations, password policy, captcha). For Google on
    Android + web + password reset, Redirect URLs must include `glamoora://**` and
-   `https://glamoora.app/auth?reset=1` (or `https://glamoora.app/**`). The app uses
+   `https://glamoora.app/reset-password` (or `https://glamoora.app/**`). The app uses
    Supabase's hosted OAuth flow, so only one **Web application** OAuth client in Google
    Cloud Console is needed for both stores — do not create separate Android/iOS clients
    unless you later replace Supabase OAuth with the native Google Sign-In SDK.

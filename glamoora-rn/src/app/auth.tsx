@@ -7,20 +7,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../store';
 import { C, GLASS, GRADS, R, SERIF } from '../theme';
 
-type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
+type AuthMode = 'login' | 'signup' | 'forgot';
 
 export default function AuthScreen() {
   const app = useApp();
-  const { ready, preparePasswordReset, requestPasswordReset, updatePassword } = app;
-  const params = useLocalSearchParams() as { reset?: string; code?: string; type?: string };
+  const { ready, requestPasswordReset } = app;
+  const params = useLocalSearchParams() as { reset?: string; code?: string; type?: string; tab?: string };
   const recoveryRequested = params.reset === '1' || params.type === 'recovery' || typeof params.code === 'string';
   const recoveryCode = typeof params.code === 'string' ? params.code : undefined;
 
-  const [tab, setTab] = useState<AuthMode>(() => (recoveryRequested ? 'reset' : 'login'));
+  const [tab, setTab] = useState<AuthMode>(() => (params.tab === 'forgot' ? 'forgot' : 'login'));
   const [regRole, setRegRole] = useState<'customer' | 'provider'>('customer');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [biz, setBiz] = useState('');
@@ -30,27 +29,19 @@ export default function AuthScreen() {
   const [cats, setCats] = useState<Record<string, boolean>>({ c1: true });
   const [googleBusy, setGoogleBusy] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [showNewPass, setShowNewPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
-  const [resetChecking, setResetChecking] = useState(recoveryRequested);
-  const [resetReady, setResetReady] = useState(false);
-  const [resetBusy, setResetBusy] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
   const showGoogle = Platform.OS !== 'ios';
 
   useEffect(() => {
     if (!recoveryRequested || !ready) return;
-    let active = true;
-    (async () => {
-      const e = await preparePasswordReset(recoveryCode);
-      if (!active) return;
-      setResetChecking(false);
-      if (e) setErr(e);
-      else setResetReady(true);
-    })();
-    return () => { active = false; };
-  }, [ready, recoveryRequested, recoveryCode, preparePasswordReset]);
+    router.replace({
+      pathname: '/reset-password',
+      params: {
+        ...(recoveryCode ? { code: recoveryCode } : {}),
+        ...(params.type ? { type: String(params.type) } : {}),
+      },
+    });
+  }, [ready, recoveryRequested, recoveryCode, params.type]);
 
   const doLogin = async (em: string, pw: string) => {
     const e = await app.login(em, pw);
@@ -98,26 +89,17 @@ export default function AuthScreen() {
     }
     setTab('login');
     setPass('');
-    setInfo("If an account exists for that email, we've sent a password reset link. Check your inbox and spam folder.");
+    setInfo("If an account exists for that email, we've sent a password reset link from Glamoora. Check your inbox and spam folder.");
   };
-  const doReset = async () => {
-    setErr(null);
-    setInfo(null);
-    if (pass !== confirmPass) {
-      setErr('Passwords do not match.');
-      return;
-    }
-    setResetBusy(true);
-    const e = await updatePassword(pass);
-    setResetBusy(false);
-    if (e) {
-      setErr(e);
-      return;
-    }
-    setPass('');
-    setConfirmPass('');
-    setResetDone(true);
-  };
+
+  if (recoveryRequested) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <ActivityIndicator color={C.brand} />
+        <Text style={{ color: C.ink3, fontSize: 13 }}>Opening password reset...</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
@@ -227,7 +209,7 @@ export default function AuthScreen() {
                   <Text style={primaryText}>{regRole === 'provider' ? 'Create professional account' : 'Create account'}</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
                 </Pressable>
               </View>
-            ) : tab === 'forgot' ? (
+            ) : (
               <View>
                 <Pressable
                   onPress={() => { setTab('login'); setErr(null); setInfo(null); }}
@@ -253,85 +235,6 @@ export default function AuthScreen() {
                   <Text style={primaryText}>{forgotBusy ? 'Sending reset link...' : 'Send reset link'}</Text>
                   {!forgotBusy ? <Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} /> : null}
                 </Pressable>
-              </View>
-            ) : (
-              <View>
-                {resetDone ? (
-                  <View>
-                    <Text style={sectionTitle}>Password updated</Text>
-                    <Text style={helperText}>{"You're signed in with your new password."}</Text>
-                    <Pressable
-                      style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}
-                      onPress={() => router.replace('/')}
-                      accessibilityRole="button"
-                      accessibilityLabel="Continue to Glamoora"
-                    >
-                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                      <Text style={primaryText}>Continue to Glamoora</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
-                    </Pressable>
-                  </View>
-                ) : resetChecking ? (
-                  <View style={{ alignItems: 'center', paddingVertical: 28, gap: 10 }}>
-                    <ActivityIndicator color={C.brand} />
-                    <Text style={helperText}>Checking your reset link...</Text>
-                  </View>
-                ) : !resetReady ? (
-                  <View>
-                    <Text style={sectionTitle}>Reset link needed</Text>
-                    <Text style={helperText}>Request a fresh link and open it to choose a new password.</Text>
-                    <Pressable
-                      style={({ pressed }) => [primaryBtn, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] }]}
-                      onPress={() => { setTab('forgot'); setErr(null); setInfo(null); }}
-                      accessibilityRole="button"
-                      accessibilityLabel="Request a new reset link"
-                    >
-                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                      <Text style={primaryText}>Request a new link</Text><Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View>
-                    <Text style={sectionTitle}>Choose a new password</Text>
-                    <Text style={helperText}>Use at least 8 characters with letters and numbers.</Text>
-                    <Text style={lbl}>New password</Text>
-                    <AuthInput
-                      icon="lock-closed-outline"
-                      value={pass}
-                      onChangeText={setPass}
-                      placeholder="At least 8 characters, letters + numbers"
-                      secureTextEntry={!showNewPass}
-                      right={<EyeToggle visible={showNewPass} onToggle={() => setShowNewPass((v) => !v)} label={showNewPass ? 'Hide new password' : 'Show new password'} />}
-                    />
-                    <Text style={lbl}>Confirm new password</Text>
-                    <AuthInput
-                      icon="lock-closed-outline"
-                      value={confirmPass}
-                      onChangeText={setConfirmPass}
-                      placeholder="Re-enter your new password"
-                      secureTextEntry={!showConfirmPass}
-                      right={<EyeToggle visible={showConfirmPass} onToggle={() => setShowConfirmPass((v) => !v)} label={showConfirmPass ? 'Hide password confirmation' : 'Show password confirmation'} />}
-                    />
-                    <Pressable
-                      style={({ pressed }) => [primaryBtn, { opacity: pressed || resetBusy ? 0.9 : 1, transform: [{ scale: pressed && !resetBusy ? 0.99 : 1 }] }]}
-                      onPress={doReset}
-                      disabled={resetBusy}
-                      accessibilityRole="button"
-                      accessibilityLabel="Set new password"
-                    >
-                      <LinearGradient colors={GRADS.gRose} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                      <Text style={primaryText}>{resetBusy ? 'Updating password...' : 'Set new password'}</Text>
-                      {!resetBusy ? <Ionicons name="arrow-forward" size={17} color={C.white} style={arrow} /> : null}
-                    </Pressable>
-                    <Pressable
-                      onPress={() => { setTab('forgot'); setErr(null); setInfo(null); }}
-                      style={backLink}
-                      accessibilityRole="button"
-                      accessibilityLabel="Need a new reset link?"
-                    >
-                      <Text style={backLinkText}>Need a new reset link?</Text>
-                    </Pressable>
-                  </View>
-                )}
               </View>
             )}
 

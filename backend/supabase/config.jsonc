@@ -271,24 +271,26 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
+      // Use a production-ready SMTP server. Hosted setup: Resend with
+      // sender name "Glamoora" so auth emails come from the app, not Supabase.
       // "smtp": {
       //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
+      //   "host": "smtp.resend.com",
+      //   "port": 465,
+      //   "user": "resend",
+      //   "pass": "env(RESEND_API_KEY)",
+      //   "admin_email": "no-reply@glamoora.app",
+      //   "sender_name": "Glamoora"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Custom email templates — branded as Glamoora instead of the default
+      // Supabase copy. Keep {{ .ConfirmationURL }} so the app's reset route works.
+      "template": {
+        "recovery": {
+          "subject": "Reset your Glamoora password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

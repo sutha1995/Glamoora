@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { TopBar } from '../../components/topbar';
 import { DeleteAccountCard } from '../../components/deleteaccount';
+import { ConfirmSheet } from '../../components/confirm';
 import { Btn, Card, LRow, Note, Pill } from '../../components/ui';
 import { PayoutAccountForm } from '../../components/payouts';
 import { payoutsFor, isHostedBackend, resetDB, setPayoutStatus } from '../../db/core';
@@ -15,6 +16,7 @@ import { fmtRM } from '../../utils';
 export default function SettingsScreen() {
   const app = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const u = app.user;
   const p = app.db.profiles.find((x) => x.userId === u?.id);
   const isAdmin = u?.role === 'admin';
@@ -73,7 +75,7 @@ export default function SettingsScreen() {
 
         <Card flush style={{ marginTop: 14 }}>
           <LRow icon="notifications-outline" title="Notifications" sub="In-app booking alerts" right={<Btn label="View" variant="o" size="sm" onPress={() => router.push('/notifications')} />} />
-          <LRow icon="log-out-outline" title="Log out" sub="Switch account" style={{ borderBottomWidth: 0 }} right={<Btn label="Log out" variant="d" size="sm" onPress={app.logout} />} />
+          <LRow icon="log-out-outline" title="Log out" sub="Switch account" style={{ borderBottomWidth: 0 }} right={<Btn label="Log out" variant="d" size="sm" onPress={() => setLogoutOpen(true)} />} />
         </Card>
         <Card flush style={{ marginTop: 14 }}>
           <LRow icon="shield-checkmark-outline" title="Privacy Policy" sub="How we collect and use your data" right={<Btn label="Open" variant="o" size="sm" onPress={() => openLegal('privacy')} />} />
@@ -92,6 +94,19 @@ export default function SettingsScreen() {
         ) : null}
         <Note>Glamoora · © {new Date().getFullYear()} Astra Martech Lab (TR0336467-X). All rights reserved.</Note>
       </ScrollView>
+
+      <ConfirmSheet
+        visible={logoutOpen}
+        title="Log out of Glamoora?"
+        body="You will need to log in again to manage your studio, bookings and payouts."
+        confirmLabel="Log out"
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={() => {
+          setLogoutOpen(false);
+          app.logout();
+          router.replace('/auth');
+        }}
+      />
 
       {!isHostedBackend && confirmReset ? (
         <View style={{ ...overlay }}>

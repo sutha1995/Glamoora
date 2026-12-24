@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { LocationSheet } from '../../components/locationsheet';
 import { DeleteAccountCard } from '../../components/deleteaccount';
+import { ConfirmSheet } from '../../components/confirm';
 import { TopBar } from '../../components/topbar';
 import { Avatar, Btn, Card, LRow, Note, StatBox } from '../../components/ui';
 import { openLegal, openSupportEmail } from '../../components/support';
@@ -15,6 +16,7 @@ export default function ProfileScreen() {
   const app = useApp();
   const u = app.user;
   const [confirmReset, setConfirmReset] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [locOpen, setLocOpen] = useState(false);
   if (!u) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 
@@ -76,7 +78,7 @@ export default function ProfileScreen() {
             title="Log out"
             sub="Switch account"
             style={{ borderBottomWidth: 0 }}
-            right={<Btn label="Log out" variant="d" size="sm" onPress={app.logout} />}
+            right={<Btn label="Log out" variant="d" size="sm" onPress={() => setLogoutOpen(true)} />}
           />
         </Card>
 
@@ -118,6 +120,18 @@ export default function ProfileScreen() {
       </ScrollView>
 
       {locOpen ? <LocationSheet onClose={() => setLocOpen(false)} /> : null}
+      <ConfirmSheet
+        visible={logoutOpen}
+        title="Log out of Glamoora?"
+        body="You will need to log in again to see your bookings, messages and favourites."
+        confirmLabel="Log out"
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={() => {
+          setLogoutOpen(false);
+          app.logout();
+          router.replace('/auth');
+        }}
+      />
 
       {!isHostedBackend && confirmReset ? (
         <View style={overlay}>

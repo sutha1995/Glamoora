@@ -6,7 +6,7 @@ import { PAY_LOGOS } from '../payments/logos';
 export function PayLogos({ method, height = 18 }: { method: string; height?: number }) {
   const logos = PAY_LOGOS[method];
   if (!logos) return null;
-  const h = method === 'Card' ? 10 : height;
+  const h = method === 'Card' ? 10 : method === 'FPX' ? height - 2 : height;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {logos.map((l) => (

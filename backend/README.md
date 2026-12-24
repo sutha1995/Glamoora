@@ -69,13 +69,19 @@ link from Inbucket at `http://127.0.0.1:54324`. Seeded demo logins are pre-confi
 Dashboard → Authentication → Settings:
 
 - **URL Configuration** — Site URL = production web origin. Redirect URLs must include
-  the production origin, `https://glamoora.app/auth?reset=1` (or `https://glamoora.app/**`),
+  the production origin, `https://glamoora.app/reset-password` (or `https://glamoora.app/**`),
   `glamoora://**` (mobile OAuth + password-reset deep links), and localhost only if you
   still test locally. Remove any stale/deployed preview URLs you do not control.
+- **Email branding** — Default Supabase auth emails show "Supabase" as the sender. Under
+  Authentication → Emails → SMTP Settings, enable custom SMTP (Resend: host
+  `smtp.resend.com`, port `465`, user `resend`, password = `RESEND_API_KEY`, sender email
+  = your verified `EMAIL_FROM`, sender name **Glamoora**). Apply the branded reset template
+  in `config.jsonc` / `supabase/templates/recovery.html` with `npx supabase config push`
+  (or paste it into Authentication → Emails → Templates → Reset Password). Keep
+  `{{ .ConfirmationURL }}` so the app's `/reset-password` redirect and
+  `glamoora://reset-password` deep link work.
 - **Email** — Confirm email **on**; secure password change **on**; minimum password
-  length **8** with `letters_digits` (matches the app's `passwordProblem`). The default
-  **Reset Password** template must keep the `{{ .ConfirmationURL }}` link so the app's
-  `/auth?reset=1` redirect and `glamoora://auth?reset=1` deep link work.
+  length **8** with `letters_digits` (matches the app's `passwordProblem`).
 - **Bot protection** — enable Turnstile or hCaptcha and wire the site key into the
   app before exposing public sign-up (local `config.jsonc` leaves captcha unset so
   `supabase start` works without a provider secret).
@@ -128,11 +134,12 @@ secrets and deploying `send-emails`.
   private rows and the profile, disables the auth user, and hides deleted providers
   from `provider_directory`/`review_authors`. `supabaseRepository.deleteAccount()`
   calls the RPC, clears the local session, and refreshes the cache.
-- **Password reset** — `auth.resetPasswordForEmail()` sends the Supabase recovery link
-  with `redirectTo` set to `/auth?reset=1` on web and `glamoora://auth?reset=1` on native.
-  The auth screen exchanges the PKCE code, shows the new-password form, then calls
-  `auth.updateUser({ password })` while the recovery session is active. The local
-  backend returns a hosted-only message.
+- **Password reset** — `auth.resetPasswordForEmail()` sends the Glamoora-branded recovery
+  email with `redirectTo` set to `/reset-password` on web and `glamoora://reset-password`
+  on native. The dedicated reset page exchanges the PKCE code, shows the new-password
+  form, then calls `auth.updateUser({ password })` while the recovery session is active.
+  On success it signs the recovery session out and tells the user to refresh and log in
+  again. The local backend returns a hosted-only message.
 - **Auth** — `auth.sign_up({ email, password, options: { data: { role, name, phone, area, lat, lng } } })`;
   the `on_auth_user_created` trigger creates the profile row automatically.
   Google OAuth: `auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })`

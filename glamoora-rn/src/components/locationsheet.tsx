@@ -1,5 +1,5 @@
 /**
- * Location picker for "nearby" searches (PRD §6).
+ * Location picker for "nearby" searches (PRD Â§6).
  *
  * Three ways to say where you are:
  *  1. live GPS location (most accurate, nothing stored),
@@ -7,15 +7,16 @@
  *  3. an address typed by hand, anchored to the nearest service area.
  *
  * Coordinates feed every "near me" ranking; the full address line is
- * restricted data — only the owner (and admins, for support) can read it.
+ * restricted data â€” only the owner (and admins, for support) can read it.
  */
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
-import { listCustomerAddresses, saveCustomerAddress, saveDB } from '../db/core';
+import { listCustomerAddresses, saveCustomerAddress, updateUserLocation } from '../db/core';
 import { MALAYSIAN_STATES } from '../data/geo';
 import { AREAS } from '../data/seed';
+import { geocodeAddress } from '../geo';
 import { useApp } from '../store';
 import { C, R, SERIF } from '../theme';
 import type { AnalyticsEventName, User } from '../types';
@@ -36,7 +37,7 @@ function nearestArea(lat: number, lng: number): string {
 
 /** Area code -> state name; seed areas are all KL/Selangor. */
 const AREA_STATE: Record<string, string> = { KL: 'Kuala Lumpur', SY: 'Selangor' };
-/** The seeded service areas only cover KL/Selangor — the fine-grained map
+/** The seeded service areas only cover KL/Selangor â€” the fine-grained map
     anchor is offered for those states; everywhere else anchors to the state
     capital's coordinates. */
 const AREA_STATES = ['Kuala Lumpur', 'Selangor'];
@@ -44,10 +45,7 @@ const AREA_STATES = ['Kuala Lumpur', 'Selangor'];
 /** The cached user object is a repo-managed snapshot; location updates are
     written here (module scope) and persisted, then the store re-renders. */
 function setUserLocation(u: User, areaName: string, lat: number, lng: number): void {
-  u.area = areaName;
-  u.lat = lat;
-  u.lng = lng;
-  void saveDB();
+  updateUserLocation(u.id, areaName, lat, lng);
 }
 
 async function runLive(
@@ -59,17 +57,17 @@ async function runLive(
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
-      onErr('Location permission is off — type your address below instead.');
+      onErr('Location permission is off â€” type your address below instead.');
       return;
     }
     const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
-    setUserLocation(u, nearestArea(lat, lng).split(',')[0] + ' · live', lat, lng);
+    setUserLocation(u, nearestArea(lat, lng).split(',')[0] + ' Â· live', lat, lng);
     track('search', { from: 'live_location' });
     onDone();
   } catch {
-    onErr('Could not read your location — type your address below instead.');
+    onErr('Could not read your location â€” type your address below instead.');
   }
 }
 
@@ -79,6 +77,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<'menu' | 'manual'>('menu');
   const [unit, setUnit] = useState('');
   const [street, setStreet] = useState('');
+  const [postcode, setPostcode] = useState('');
   const [city, setCity] = useState('');
   const [stateSel, setStateSel] = useState('Kuala Lumpur');
   const [area, setArea] = useState(u?.area || AREAS[0].name);
@@ -94,16 +93,26 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
       setErr('Fill in your street.');
       return;
     }
+    if (postcode.trim() && !/^\d{5}$/.test(postcode.trim())) {
+      setErr('Postcode must be 5 digits, e.g. 50200.');
+      return;
+    }
     if (!city.trim()) {
       setErr('Pick or type your city.');
       return;
     }
     const sel = area ? AREAS.find((x) => x.name === area) : undefined;
-    const cap = MALAYSIAN_STATES.find((s) => s.name === stateSel);
-    const lat = sel?.lat ?? cap?.lat ?? AREAS[0].lat;
-    const lng = sel?.lng ?? cap?.lng ?? AREAS[0].lng;
-    const label = sel?.name ?? `${city.trim()}, ${stateSel}`;
-    const addressLine = [unit.trim(), street.trim(), city.trim(), stateSel].filter(Boolean).join(', ');
+    const addressLine = [unit.trim(), street.trim(), [postcode.trim(), city.trim()].filter(Boolean).join(' '), stateSel].filter(Boolean).join(', ');
+    setBusy(true);
+    const geo = await geocodeAddress(addressLine);
+    setBusy(false);
+    if (!geo) {
+      setErr('We could not verify that address. Check the street, city and state, then try again.');
+      return;
+    }
+    const lat = geo.lat;
+    const lng = geo.lng;
+    const label = sel?.name ?? nearestArea(lat, lng);
     const r = await saveCustomerAddress(u.id, {
       label: 'Home',
       addressLine,
@@ -117,6 +126,18 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
     }
     app.track('address_saved', { label: 'Home', area: label });
     setUserLocation(u, label, lat, lng);
+    app.bump();
+    onClose();
+  };
+
+  const pickSaved = async (a: ReturnType<typeof listCustomerAddresses>[number]) => {
+    setErr(null);
+    setBusy(true);
+    const geo = await geocodeAddress(a.addressLine);
+    setBusy(false);
+    const lat = geo?.lat ?? a.lat;
+    const lng = geo?.lng ?? a.lng;
+    setUserLocation(u, nearestArea(lat, lng), lat, lng);
     app.bump();
     onClose();
   };
@@ -137,7 +158,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
             <Pressable
               onPress={() => {
                 setBusy(true);
-                void runLive(u, app.track, () => { setBusy(false); onClose(); }, (m) => { setBusy(false); setErr(m); });
+                void runLive(u, app.track, () => { app.bump(); setBusy(false); onClose(); }, (m) => { setBusy(false); setErr(m); });
               }}
               disabled={busy}
               style={option}
@@ -147,7 +168,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '700' }}>Use my live location</Text>
-                <Text style={{ fontSize: 11.5, color: C.ink3 }}>GPS — most accurate. Not stored.</Text>
+                <Text style={{ fontSize: 11.5, color: C.ink3 }}>GPS â€” most accurate. Not stored.</Text>
               </View>
               <Ionicons name="chevron-forward" size={15} color={C.ink3} />
             </Pressable>
@@ -155,15 +176,16 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
             {saved.map((a) => (
               <Pressable
                 key={a.id}
-                onPress={() => { setUserLocation(u, nearestArea(a.lat, a.lng), a.lat, a.lng); app.bump(); onClose(); }}
+                disabled={busy}
+                onPress={() => void pickSaved(a)}
                 style={option}
               >
                 <View style={[optIcon, { backgroundColor: C.goldBg }]}>
                   <Ionicons name="home-outline" size={18} color={C.gold} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '700' }}>{a.label} · {a.addressLine}</Text>
-                  <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>{nearestArea(a.lat, a.lng)} · saved address</Text>
+                  <Text style={{ fontSize: 13.5, color: C.ink, fontWeight: '700' }}>{a.label} Â· {a.addressLine}</Text>
+                  <Text style={{ fontSize: 11.5, color: C.ink3 }} numberOfLines={1}>{nearestArea(a.lat, a.lng)} Â· saved address</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={15} color={C.ink3} />
               </Pressable>
@@ -197,6 +219,16 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
               onChangeText={setStreet}
               placeholder="e.g. Jalan Ampang"
               placeholderTextColor={C.ink3}
+            />
+            <Text style={lbl}>Postcode (for accurate map position)</Text>
+            <TextInput
+              style={inp}
+              value={postcode}
+              onChangeText={(v) => setPostcode(v.replace(/\D/g, '').slice(0, 5))}
+              placeholder="e.g. 50200"
+              placeholderTextColor={C.ink3}
+              keyboardType="number-pad"
+              maxLength={5}
             />
             <Text style={lbl}>City</Text>
             <TextInput
@@ -249,7 +281,7 @@ export function LocationSheet({ onClose }: { onClose: () => void }) {
               </>
             ) : null}
             <Text style={{ fontSize: 11, color: C.ink3, marginTop: 8, lineHeight: 15 }}>
-              Your full address is private — only you (and Glamoora support) can see it. Providers only
+              Your full address is private â€” only you (and Glamoora support) can see it. Providers only
               ever receive it with a confirmed at-home booking.
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>

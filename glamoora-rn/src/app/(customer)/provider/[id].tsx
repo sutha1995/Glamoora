@@ -10,6 +10,7 @@ import { Avatar, Card, Chip, Empty, Pill, Row, Sp, Stars } from '../../../compon
 import { activeServicesOf, availMap, catOf, isFav, me, providerSlots, profileOf, reviewsOf, serviceOf, toggleFavourite, userById } from '../../../db/core';
 import { useApp } from '../../../store';
 import { C, R, SERIF } from '../../../theme';
+import { publicProviderLocation } from '../../../provideraddress';
 import { addDays, dISO, haversine, parseISO, timeAgo, todayISO } from '../../../utils';
 
 export default function ProviderScreen() {
@@ -46,7 +47,7 @@ export default function ProviderScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <TopBar back title={p.displayName} sub={p.addr} />
+      <TopBar back title={p.displayName} sub={publicProviderLocation(p.addr)} />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 , width: '100%', maxWidth: 560, alignSelf: 'center' }} showsVerticalScrollIndicator={false}>
         {/* Phone-like column: on web the window is wide, so cap the width and centre it */}
         <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16 }}>

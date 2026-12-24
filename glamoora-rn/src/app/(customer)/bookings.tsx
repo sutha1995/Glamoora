@@ -127,7 +127,7 @@ export default function BookingsScreen() {
                   <Text style={{ fontSize: 11, color: C.green, marginTop: 3 }}>Refund approved — RM{rr.amount.toFixed(2)} on its way back.</Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 7, marginTop: 8 }}>
-                  {b.paymentStatus === 'unpaid' && ['confirmed', 'completed'].includes(b.status) && (
+                  {b.paymentStatus === 'unpaid' && ['pending', 'confirmed', 'completed'].includes(b.status) && (
                     <Btn label={hitpayConfigured() ? 'Pay now' : 'Pay now (mock)'} variant="p" size="sm" block onPress={() => setPayTarget(b.id)} />
                   )}
                   {b.paymentStatus === 'mock_paid' && rr?.status !== 'requested' && (
